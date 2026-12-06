@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ _("Poster") }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body class="poster-page">
+{# Printable poster for the range (admin): a QR code to join the wifi, one to open the site.
+   Texts in the page's language, with English below them for visitors. #}
+{% macro say(text) -%}
+  {{ _(text, **kwargs) }}{% if lang != 'en' %}<span class="en" lang="en">{{ english(text, **kwargs) }}</span>{% endif %}
+{%- endmacro %}
+<p class="no-print admin-link"><a href="{{ url_for('index') }}">&larr; {{ _("Back to all lanes") }}</a> ·
+  <a href="#" onclick="window.print(); return false;">{{ _("Print this poster") }}</a></p>
+<main class="poster">
+  <h1>{{ title }}</h1>
+  <p class="poster-lead">{{ say("See your card on your phone after every series.") }}</p>
+
+  <div class="poster-steps">
+    {% if wifi_svg %}
+    <section class="poster-step">
+      <h2><span class="num">1</span> {{ say("Join the wifi") }}</h2>
+      <div class="poster-qr">{{ wifi_svg|safe }}</div>
+      <p>{{ say("Scan with your phone's camera and tap Join.") }}</p>
+      <p class="poster-small">{{ _("Wifi") }}: <strong>{{ ssid }}</strong>{% if password %} · {{ _("Password") }}: <strong>{{ password }}</strong>{% endif %}</p>
+    </section>
+    {% endif %}
+    <section class="poster-step">
+      <h2><span class="num">{{ 2 if wifi_svg else 1 }}</span> {{ say("Open the site") }}</h2>
+      <div class="poster-qr">{{ site_svg|safe }}</div>
+      <p>{{ say("Scan, or type {site} in your browser.", site=site) }}</p>
+      <p class="poster-small">{{ say("Your phone may say this wifi has no internet: stay connected.") }}</p>
+    </section>
+  </div>
+  {% if not wifi_svg %}
+  <p class="no-print poster-note">{{ _("No wifi QR code: add wifi (ssid and password) to config.yaml on the Pi.") }}</p>
+  {% endif %}
+</main>
+</body>
+</html>

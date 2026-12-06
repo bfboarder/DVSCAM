@@ -39,7 +39,7 @@ def collect() -> dict[str, str]:
     for f in sorted((SERVER / "templates").rglob("*.html")):
         if f.parent.name == "help":
             continue                                    # the guide is one file per language
-        for m in re.finditer(r"\b(?:_|T)\(\s*" + STRING, f.read_text(encoding="utf-8")):   # T(): script in a page
+        for m in re.finditer(r"\b(?:_|T|say)\(\s*" + STRING, f.read_text(encoding="utf-8")):   # T(): script; say(): poster
             add(_unescape(m.group(1)), f.relative_to(ROOT).as_posix())
     for f in sorted((SERVER / "static").glob("*.js")):
         for m in re.finditer(r"\bT\(\s*" + STRING, f.read_text(encoding="utf-8")):
