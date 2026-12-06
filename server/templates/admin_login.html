@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% include "_brand.html" %}
+<main class="wrap">
+  <header class="top">
+    <a href="{{ url_for('index') }}" class="back" aria-label="Back to all lanes">&larr;</a>
+    <h1>Admin</h1>
+  </header>
+  <form method="post" class="panel">
+    <p>Camera test, Focus, firmware and Shut down Pi are for the range officer. Enter the PIN.</p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="row">
+      <label>PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" autofocus required></label>
+    </div>
+    {% if error %}<p class="low" style="color:var(--bad);font-weight:600">{{ error }}</p>{% endif %}
+    <div class="actions"><button class="primary" type="submit">Log in</button></div>
+    <p class="muted small">You stay logged in on this device for 12 hours.</p>
+  </form>
+</main>
+</body>
+</html>

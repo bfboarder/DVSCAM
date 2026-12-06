@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="280" viewBox="0 0 820 280" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/>
+    </marker>
+  </defs>
+
+  <!-- background, so it reads the same in light and dark mode -->
+  <rect x="0" y="0" width="820" height="280" rx="12" fill="#ffffff" stroke="#d8dde3"/>
+
+  <!-- cameras -->
+  <text x="110" y="34" text-anchor="middle" font-size="14" font-weight="600" fill="#5b6470">At the cards</text>
+  <g font-size="14" fill="#1f2933">
+    <rect x="30" y="50" width="160" height="40" rx="8" fill="#e8f1fb" stroke="#4a8bd6"/>
+    <text x="110" y="75" text-anchor="middle">Camera lane 1</text>
+    <rect x="30" y="100" width="160" height="40" rx="8" fill="#e8f1fb" stroke="#4a8bd6"/>
+    <text x="110" y="125" text-anchor="middle">Camera lane 2</text>
+    <text x="110" y="162" text-anchor="middle" font-size="18" fill="#5b6470">⋮</text>
+    <rect x="30" y="180" width="160" height="40" rx="8" fill="#e8f1fb" stroke="#4a8bd6"/>
+    <text x="110" y="205" text-anchor="middle">Camera lane 6</text>
+  </g>
+  <text x="110" y="248" text-anchor="middle" font-size="12" fill="#5b6470">ESP32-S3 + OV5640, on batteries</text>
+
+  <!-- arrows cameras to Pi -->
+  <g stroke="#5b6470" stroke-width="2" fill="none">
+    <path d="M190,70 C250,70 250,135 318,135" marker-end="url(#arrow)"/>
+    <path d="M190,120 C250,120 250,135 318,135" marker-end="url(#arrow)"/>
+    <path d="M190,200 C250,200 250,135 318,135" marker-end="url(#arrow)"/>
+  </g>
+  <text x="262" y="78" text-anchor="middle" font-size="12" fill="#5b6470">wifi</text>
+
+  <!-- Pi -->
+  <rect x="320" y="70" width="200" height="130" rx="10" fill="#fdecef" stroke="#c7254e" stroke-width="1.5"/>
+  <text x="420" y="102" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2933">Raspberry Pi 3B+</text>
+  <g font-size="13" fill="#1f2933" text-anchor="middle">
+    <text x="420" y="130">own wifi network (DVSCAM)</text>
+    <text x="420" y="152">server + vision</text>
+    <text x="420" y="174">finds the new holes</text>
+  </g>
+  <text x="420" y="225" text-anchor="middle" font-size="12" fill="#5b6470">about 50 m from the cards</text>
+
+  <!-- arrow Pi to viewers -->
+  <path d="M520,135 L598,135" stroke="#5b6470" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="559" y="125" text-anchor="middle" font-size="12" fill="#5b6470">wifi</text>
+
+  <!-- viewers -->
+  <text x="700" y="34" text-anchor="middle" font-size="14" font-weight="600" fill="#5b6470">At the firing line</text>
+  <rect x="600" y="85" width="200" height="100" rx="10" fill="#eaf6ec" stroke="#3c9a50" stroke-width="1.5"/>
+  <g font-size="14" fill="#1f2933" text-anchor="middle">
+    <text x="700" y="125">Phones and the screen</text>
+    <text x="700" y="148">in the browser</text>
+  </g>
+</svg>

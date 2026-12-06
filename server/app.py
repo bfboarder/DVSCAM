@@ -1,0 +1,1052 @@
+"""DVSCAM web server: one page per lane, runs on the Raspberry Pi (or your PC while developing)."""
+from __future__ import annotations
+
+import dataclasses
+import json
+import logging
+import math
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from pathlib import Path
+
+import cv2
+import numpy as np
+from flask import (Flask, Response, abort, jsonify, redirect, render_template, request, send_file,
+                   g, send_from_directory, session, url_for)
+
+from . import i18n, qr, recognise, targets, vision
+from .cameras import make_camera
+from .config import ROOT, load_config
+from .storage import Storage
+
+log = logging.getLogger("dvscam")
+
+
+def create_app(config_path: str | None = None) -> Flask:
+    config = load_config(config_path)
+    default_card = config["card_spec"]
+    bulls = config.get("card", {}).get("bulls") or []
+    default_hole_mm = float(config.get("hole_mm", 4.5))
+    threshold = int(config.get("diff_threshold", 28))
+    data_dir = config["data_dir"]
+    storage = Storage(data_dir)
+    keep_days = int(config.get("keep_days", 30))
+    card_types = targets.load()          # ring targets for the score (server/targets.json)
+    log.info("%d card types loaded", len(card_types))
+
+    def remove_old_cards() -> None:
+        """Delete the photos of cards older than keep_days, so the SD card does not fill up."""
+        try:
+            removed = storage.remove_old_cards(keep_days)
+            if removed:
+                log.info("Removed %d card(s) older than %d days", removed, keep_days)
+        except Exception:
+            log.exception("Removing old cards")
+
+    remove_old_cards()
+
+    lanes: dict[int, dict] = {}
+    for lane_cfg in config.get("lanes", []):
+        lane_id = int(lane_cfg["id"])
+        name = lane_cfg.get("name", f"Lane {lane_id}")
+        storage.ensure_lane(lane_id, name, lane_cfg.get("exposure", {"ae": -2}), lane_cfg.get("dark_exposure"),
+                            {"width_mm": default_card.width_mm, "height_mm": default_card.height_mm},
+                            default_hole_mm, default_card.px_per_mm)
+        lanes[lane_id] = {
+            "id": lane_id,
+            "name": name,
+            "camera": make_camera(lane_cfg.get("camera", {}), config.get("rotate", "none")),
+            "lock": threading.Lock(),  # one capture per lane at a time
+            "frame": None,             # (width, height) of the full camera frame
+        }
+
+    app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024   # firmware uploads (~1 MB)
+    firmware_dir = Path(data_dir) / "firmware"
+
+    # ---- admin PIN: keeps shooters out of Camera test, Focus, firmware and Shut down ------------
+    # Not real security (plain http on a closed wifi network), just a lock against curious fingers.
+    # Without admin_pin in config.yaml everything stays open.
+    admin_pin = str(config.get("admin_pin") or "").strip()
+    key_file = Path(data_dir) / "secret.key"          # signs the login cookie; kept, so a restart keeps you logged in
+    if not key_file.exists():
+        key_file.write_text(secrets.token_hex(32))
+    app.secret_key = key_file.read_text().strip()
+    app.permanent_session_lifetime = timedelta(hours=12)
+    ADMIN_PAGES = {"camera_page", "focus_page"}
+    # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
+    ADMIN_API = {"api_shutdown", "api_distance", "api_set_exposure",
+                 "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus"}
+
+    def is_admin() -> bool:
+        return not admin_pin or session.get("admin") == admin_pin
+
+    @app.before_request
+    def admin_lock():
+        if is_admin():
+            return None
+        if request.endpoint in ADMIN_PAGES:
+            return redirect(url_for("admin_login", next=request.full_path.rstrip("?")))
+        if request.endpoint in ADMIN_API:
+            return jsonify({"error": tr("Admin PIN needed: open Camera test and enter the PIN")}), 401
+        return None
+
+    @app.route("/admin", methods=["GET", "POST"])
+    def admin_login():
+        nxt = request.values.get("next") or "/"
+        if not nxt.startswith("/") or nxt.startswith("//"):
+            nxt = "/"                                       # only back to a page of this site
+        error = None
+        if request.method == "POST":
+            if secrets.compare_digest(request.form.get("pin", "").strip(), admin_pin):
+                session.permanent = True
+                session["admin"] = admin_pin
+                return redirect(nxt)
+            time.sleep(1)                                   # slows down guessing
+            error = "Wrong PIN"
+        return render_template("admin_login.html", title=title, next=nxt, error=error)
+
+    @app.get("/admin/logout")
+    def admin_logout():
+        session.pop("admin", None)
+        return redirect(url_for("index"))
+
+    # ---- language of the pages for shooters (i18n.py; English is in the code itself) ---------------
+    languages = i18n.Languages()
+
+    def lang() -> str:
+        if "lang" not in g:
+            g.lang = languages.pick(request.cookies.get("lang"), request.accept_languages)
+        return g.lang
+
+    def tr(text: str, **values) -> str:
+        """Text in the language of this request (English when there is no translation)."""
+        return languages.tr(lang(), text, **values)
+
+    @app.get("/lang/<code>")
+    def set_language(code: str):
+        """The language switch at the top of the pages: remembered on this phone for a year."""
+        nxt = request.args.get("next") or "/"
+        if not nxt.startswith("/") or nxt.startswith("//"):
+            nxt = "/"
+        resp = redirect(nxt)
+        if code in languages.names:
+            resp.set_cookie("lang", code, max_age=365 * 24 * 3600, samesite="Lax")
+        return resp
+
+    def lane_name(lane: dict) -> str:
+        """The lane's name: 'Lane 3' (also when config.yaml says so) in the page's language; a name
+        of its own (e.g. 'Demo') stays as it is."""
+        m = re.fullmatch(r"\s*Lane\s+(\d+)\s*", lane["name"])
+        return tr("Lane {n}", n=m.group(1)) if m else lane["name"]
+
+    @app.context_processor
+    def language_helper():
+        return {"_": tr, "lane_name": lane_name, "lang": lang(), "languages": languages.names, "i18n_js": languages.table(lang())}
+
+    @app.context_processor
+    def asset_helper():
+        """asset('style.css') -> /static/style.css?v=<change time>: a changed file is never taken from the browser cache."""
+        def asset(name: str) -> str:
+            try:
+                version = int((Path(app.static_folder) / name).stat().st_mtime)
+            except OSError:
+                version = 0
+            return url_for("static", filename=name, v=version)
+        return {"asset": asset, "brand": brand}
+    title = config.get("title", "DVS CAM")
+
+    # name and logo of the club in the header of every page. The logo is a local file (not in git):
+    # 'logo:' in config.yaml, or branding/logo.png if it exists
+    logo_path = Path(config.get("logo") or "branding/logo.png")
+    if not logo_path.is_absolute():
+        logo_path = ROOT / logo_path
+    brand = {"title": title, "subtitle": config.get("subtitle", ""), "logo": logo_path.is_file()}
+
+    @app.get("/logo")
+    def logo():
+        if not logo_path.is_file():
+            abort(404)
+        return send_file(logo_path, max_age=3600)
+
+    # "Add to home screen" on a phone: app name and square icons (made from the logo)
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        name = f"{title} – {brand['subtitle']}" if brand["subtitle"] else title
+        data = {
+            "name": name, "short_name": title, "start_url": "/", "scope": "/", "display": "standalone",
+            "background_color": "#18232e", "theme_color": "#18232e",
+            "icons": [{"src": url_for("app_icon", size=s), "sizes": f"{s}x{s}", "type": "image/png"}
+                      for s in (192, 512)],
+        }
+        return app.response_class(json.dumps(data), mimetype="application/manifest+json")
+
+    icons: dict[int, bytes] = {}
+
+    @app.get("/icon-<int:size>.png")
+    def app_icon(size: int):
+        if size not in (180, 192, 512):
+            abort(404)
+        if size not in icons:
+            icons[size] = make_icon(size, logo_path if logo_path.is_file() else None)
+        return app.response_class(icons[size], mimetype="image/png", headers={"Cache-Control": "max-age=3600"})
+
+    def get_lane(lane_id: int) -> dict:
+        if lane_id not in lanes:
+            abort(404, "Unknown lane")
+        return lanes[lane_id]
+
+    def rel(path) -> str:
+        return path.relative_to(data_dir).as_posix()
+
+    def frame_size(lane: dict) -> tuple[int, int]:
+        if lane["frame"] is None:
+            status = lane["camera"].status()
+            if not status.get("online"):
+                abort(503, "Camera not reachable")
+            lane["frame"] = (int(status["width"]), int(status["height"]))
+        return lane["frame"]
+
+    def lane_card(info: dict) -> vision.CardSpec:
+        c = info.get("card") or {}
+        return vision.CardSpec(
+            width_mm=float(c.get("width_mm", default_card.width_mm)),
+            height_mm=float(c.get("height_mm", default_card.height_mm)),
+            px_per_mm=float(info.get("px_per_mm") or default_card.px_per_mm),
+        )
+
+    def lane_target(info: dict) -> targets.Target | None:
+        """The card type chosen on this lane, or None (a card of a free size: no score)."""
+        return card_types.get(info.get("target_id") or "")
+
+    def save_frame_scale(lane_id: int, corners, width_mm: float, height_mm: float) -> None:
+        storage.set_frame_scale(lane_id, math.sqrt(cv2.contourArea(np.float32(corners)) / (width_mm * height_mm)))
+
+    def target_auto(info: dict) -> bool:
+        """Recognise the card at New card: on unless the shooter chose a card (or a free size) by hand."""
+        return info.get("target_auto") is None or bool(info["target_auto"])
+
+    def bull_expect(info: dict):
+        t = lane_target(info)
+        return (t.black_diameter, t.visuals) if t else None
+
+    def lane_bulls(info: dict, card: vision.CardSpec) -> list:
+        """Bulls of this lane's card: measured on the clean card (every 'New card'). Not measured yet:
+        the bulls from config.yaml, but only on the default card size they were written for."""
+        if info.get("bulls"):
+            return info["bulls"]
+        same = (abs(card.width_mm - default_card.width_mm) < 1 and abs(card.height_mm - default_card.height_mm) < 1)
+        return bulls if same else []
+
+    def measure_bulls(lane_id: int, image, corners, card: vision.CardSpec, origin=(0, 0)) -> list:
+        """Straighten `image` and measure the bulls on it; store them for the lane."""
+        try:
+            rect = vision.rectify(image, corners, card, origin)
+            found = vision.find_bulls(rect, card, bull_expect(storage.lane(lane_id)))
+        except Exception:
+            app.logger.exception("measuring bulls")
+            found = []
+        storage.set_bulls(lane_id, found or None)
+        return found
+
+    def measure_from_preview(lane_id: int) -> list | None:
+        """Measure the bull(s) on the photo the corners were tapped on (every 2nd pixel) for a quick answer;
+        every 'New card' measures them again on the full photo."""
+        info = storage.lane(lane_id)
+        preview = cv2.imread(str(storage.path("lane%d" % lane_id, "preview.jpg")), cv2.IMREAD_GRAYSCALE)
+        if preview is None or not info["corners"]:
+            storage.set_bulls(lane_id, None)
+            return None
+        card = lane_card(info)
+        half = [[x / 2, y / 2] for x, y in info["corners"]]
+        return measure_bulls(lane_id, preview, half, vision.CardSpec(card.width_mm, card.height_mm, card.px_per_mm / 2))
+
+    def capture(lane: dict, region=None, exposure=None, peek=False, scale=1):
+        camera = lane["camera"]
+        with lane["lock"]:
+            if peek and hasattr(camera, "peek"):
+                return camera.peek(region, exposure, scale)
+            return camera.capture(region, exposure, scale)
+
+    # ---- pages ---------------------------------------------------------------
+    @app.get("/")
+    def index():
+        return render_template("index.html", lanes=lanes.values(), title=title)
+
+    @app.get("/help")
+    def help_page():
+        """Guide for shooters, in English and Dutch (switch at the top)."""
+        page = f"help/{lang()}.html" if (Path(app.root_path) / app.template_folder / "help" / f"{lang()}.html").is_file() else "help/en.html"
+        return render_template("help.html", page=page, title=title, host=request.host, keep_days=keep_days)
+
+    @app.get("/lane/<int:lane_id>")
+    def lane_page(lane_id: int):
+        return render_template("lane.html", lane=get_lane(lane_id), title=title, targets=list(card_types.values()))
+
+    @app.get("/lane/<int:lane_id>/watch")
+    def watch_page(lane_id: int):
+        """Read only: for others who want to follow a lane on their own phone or a screen."""
+        return render_template("watch.html", lane=get_lane(lane_id), title=title)
+
+    @app.get("/lane/<int:lane_id>/watch/qr.svg")
+    def watch_qr(lane_id: int):
+        """QR code of the watch page, with the address this phone uses for the Pi (DVSCAM wifi or home)."""
+        get_lane(lane_id)
+        url = request.host_url.rstrip("/") + url_for("watch_page", lane_id=lane_id)
+        return Response(qr.svg(url), mimetype="image/svg+xml", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/lane/<int:lane_id>/camera")
+    def camera_page(lane_id: int):
+        return render_template("camera.html", lane=get_lane(lane_id), title=title)
+
+    @app.get("/lane/<int:lane_id>/focus")
+    def focus_page(lane_id: int):
+        return render_template("focus.html", lane=get_lane(lane_id), title=title)
+
+    # old Dutch URLs (bookmarks): /baan/N, /baan/N/camera, /baan/N/scherpstellen
+    @app.get("/baan/<int:lane_id>")
+    @app.get("/baan/<int:lane_id>/<page>")
+    def old_lane_urls(lane_id: int, page: str = ""):
+        target = {"": "lane_page", "camera": "camera_page", "scherpstellen": "focus_page"}.get(page)
+        if target is None:
+            abort(404)
+        return redirect(url_for(target, lane_id=lane_id), 301)
+
+    @app.get("/files/<path:filename>")
+    def files(filename: str):
+        return send_from_directory(data_dir, filename)
+
+    # ---- API: lane info and settings -----------------------------------------
+    @app.get("/api/lanes")
+    def api_lanes():
+        return jsonify([
+            {"id": l["id"], "name": lane_name(l), "calibrated": storage.get_corners(l["id"]) is not None}
+            for l in lanes.values()
+        ])
+
+    online_cache = {"time": 0.0, "lanes": {}}
+    online_lock = threading.Lock()
+
+    @app.get("/api/online")
+    def api_online():
+        """Which cameras answer, for the colours on the start page. Checked at most every 4 s,
+        all lanes at the same time, so several phones on the start page do not add load."""
+        def check(lane: dict) -> bool:
+            if lane["lock"].locked():           # taking a photo: busy, not gone
+                return True
+            return bool(lane["camera"].status(timeout=3).get("online"))
+
+        with online_lock:
+            if time.monotonic() - online_cache["time"] > 4:
+                with ThreadPoolExecutor(max_workers=max(1, len(lanes))) as pool:
+                    results = pool.map(check, lanes.values())
+                online_cache["lanes"] = {str(l["id"]): ok for l, ok in zip(lanes.values(), results)}
+                online_cache["time"] = time.monotonic()
+            return jsonify(online_cache["lanes"])
+
+    @app.get("/api/system/disk")
+    def api_disk():
+        """Free space where the photos are stored (start page)."""
+        usage = shutil.disk_usage(data_dir)
+        return jsonify({"free_gb": round(usage.free / 1e9, 1), "total_gb": round(usage.total / 1e9, 1),
+                        "keep_days": keep_days})
+
+    @app.post("/api/system/shutdown")
+    def api_shutdown():
+        """Switch the Pi off (button on the start page). Needs the sudoers rule from deploy/."""
+        if not sys.platform.startswith("linux"):
+            abort(501, "Shutting down only works on the Raspberry Pi")
+        allowed = subprocess.run(["sudo", "-n", "-l", "/usr/bin/systemctl", "poweroff"],
+                                 capture_output=True).returncode == 0
+        if not allowed:
+            abort(403, "The server may not switch the Pi off: install deploy/dvscam-shutdown.sudoers (see README)")
+        log.warning("Shutdown requested from %s", request.remote_addr)
+        # two seconds later, so this answer still reaches the browser
+        subprocess.Popen(["sh", "-c", "sleep 2; sudo -n /usr/bin/systemctl poweroff"], start_new_session=True)
+        return jsonify({"ok": True})
+
+    @app.get("/api/lanes/<int:lane_id>")
+    def api_lane(lane_id: int):
+        lane = get_lane(lane_id)
+        info = storage.lane(lane_id)
+        card_id = storage.current_card(lane_id)
+        return jsonify({
+            "id": lane_id,
+            "name": lane_name(lane),
+            "corners": info["corners"],
+            "exposure": info["exposure"],
+            "dark_exposure": info["dark_exposure"],
+            "bulls": lane_bulls(info, lane_card(info)),
+            "card": {**(info["card"] or {}), "px_per_mm": info["px_per_mm"]},
+            "hole_mm": info["hole_mm"],
+            "calibre": info.get("calibre"),
+            "distance_m": info.get("distance_m"),
+            "target": info.get("target_id") if lane_target(info) else None,
+            "target_name": tr(lane_target(info).name) if lane_target(info) else None,
+            "target_auto": target_auto(info),
+            "card_id": card_id,
+            "busy": lane["lock"].locked(),      # a photo is being taken (shown on the watch page)
+            "series": storage.series_for_card(card_id) if card_id else [],
+        })
+
+    @app.get("/api/lanes/<int:lane_id>/camera")
+    def api_camera_status(lane_id: int):
+        return jsonify(get_lane(lane_id)["camera"].status())
+
+    @app.post("/api/lanes/<int:lane_id>/corners")
+    def api_set_corners(lane_id: int):
+        get_lane(lane_id)
+        corners = (request.get_json(silent=True) or {}).get("corners")
+        if not (isinstance(corners, list) and len(corners) == 4):
+            abort(400, "Send 4 corners: top left, top right, bottom right, bottom left")
+        corners = [[float(x), float(y)] for x, y in corners]
+        storage.set_corners(lane_id, corners)
+        card = lane_card(storage.lane(lane_id))
+        save_frame_scale(lane_id, corners, card.width_mm, card.height_mm)
+        px = vision.suggest_px_per_mm(corners, card.width_mm, card.height_mm)
+        storage.set_px_per_mm(lane_id, px)
+        found = measure_from_preview(lane_id)
+        return jsonify({"ok": True, "px_per_mm": px, "bulls": found})
+
+    @app.post("/api/lanes/<int:lane_id>/target")
+    def api_target(lane_id: int):
+        """The card on this lane (lane page, for the shooter): a card type from the list, with a score,
+        or {"target": null, "width_mm", "height_mm"} for a card of a free size. Takes effect from the next
+        'New card'; another size also needs 'Set up card'."""
+        get_lane(lane_id)
+        body = request.get_json(silent=True) or {}
+        tid = body.get("target") or None
+        if tid == "auto":
+            storage.set_target_auto(lane_id, True)
+            info = storage.lane(lane_id)
+            return jsonify({"target": info.get("target_id") if lane_target(info) else None, "auto": True,
+                            **lane_card(info).__dict__, "size_changed": False})
+        storage.set_target_auto(lane_id, False)
+        if tid:
+            target = card_types.get(tid)
+            if target is None:
+                abort(400, "Unknown card type")
+            width, height = target.card
+        else:
+            try:
+                width = float(body["width_mm"])
+                height = float(body["height_mm"])
+            except (KeyError, TypeError, ValueError):
+                abort(400, "Fill in the width and height (numbers in mm)")
+            if not (50 <= width <= 1500 and 50 <= height <= 1500):
+                abort(400, "Card size must be between 50 and 1500 mm")
+        before = lane_card(storage.lane(lane_id))
+        storage.set_target(lane_id, tid)
+        storage.set_card_size(lane_id, {"width_mm": width, "height_mm": height})
+        info = storage.lane(lane_id)
+        px = info["px_per_mm"]
+        if info["corners"]:
+            px = vision.suggest_px_per_mm(info["corners"], width, height)
+            storage.set_px_per_mm(lane_id, px)
+        found = measure_from_preview(lane_id)     # other card: measure the bull(s) again
+        resized = abs(before.width_mm - width) > 1 or abs(before.height_mm - height) > 1
+        return jsonify({"target": tid, "auto": False, "width_mm": width, "height_mm": height, "px_per_mm": px,
+                        "bulls": found, "size_changed": resized})
+
+    @app.post("/api/lanes/<int:lane_id>/calibre")
+    def api_calibre(lane_id: int):
+        """Calibre (hole diameter) for this lane, set by the shooter. Takes effect from the next series,
+        also in the middle of a card: some shooters use several calibres on one card."""
+        get_lane(lane_id)
+        body = request.get_json(silent=True) or {}
+        try:
+            hole = float(body["hole_mm"])
+        except (KeyError, TypeError, ValueError):
+            abort(400, "Choose a calibre")
+        if not (2 <= hole <= 15):
+            abort(400, "Calibre must be between 2 and 15 mm")
+        name = str(body.get("name") or "").strip()[:40] or None    # None = own size in mm
+        storage.set_calibre(lane_id, hole, name)
+        return jsonify({"hole_mm": hole, "name": name})
+
+    @app.post("/api/lanes/<int:lane_id>/distance")
+    def api_distance(lane_id: int):
+        """Distance from the firing line to the card (Camera test page), to give group sizes in MOA and mrad.
+        Empty = not set: only the size in mm is shown."""
+        get_lane(lane_id)
+        value = (request.get_json(silent=True) or {}).get("distance_m")
+        if value in (None, ""):
+            distance = None
+        else:
+            try:
+                distance = float(value)
+            except (TypeError, ValueError):
+                abort(400, "Fill in the distance in metres")
+            if not (1 <= distance <= 1500):
+                abort(400, "Distance must be between 1 and 1500 m")
+        storage.set_distance(lane_id, distance)
+        return jsonify({"distance_m": distance})
+
+    @app.post("/api/lanes/<int:lane_id>/exposure")
+    def api_set_exposure(lane_id: int):
+        get_lane(lane_id)
+        body = request.get_json(silent=True) or {}
+        exposure = _clean_exposure(body.get("exposure")) or {"ae": -2}
+        dark = _clean_exposure(body.get("dark_exposure"))
+        storage.set_exposure(lane_id, exposure, dark)
+        return jsonify({"exposure": exposure, "dark_exposure": dark})
+
+    # ---- firmware updates over wifi ---------------------------------------------
+    def firmware_info() -> dict | None:
+        try:
+            return json.loads((firmware_dir / "firmware.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    @app.get("/firmware.bin")
+    def firmware_file():
+        """The cameras download their update from here."""
+        return send_from_directory(firmware_dir, "firmware.bin", mimetype="application/octet-stream")
+
+    @app.get("/api/firmware")
+    def api_firmware():
+        return jsonify(firmware_info() or {})
+
+    @app.post("/api/firmware")
+    def api_upload_firmware():
+        """Upload a firmware.bin built with `pio run -e ota` (form field 'file')."""
+        upload = request.files.get("file")
+        if upload is None:
+            abort(400, "Choose a firmware.bin file")
+        data = upload.read()
+        info = parse_firmware(data)
+        firmware_dir.mkdir(parents=True, exist_ok=True)
+        tmp = firmware_dir / "firmware.bin.tmp"
+        tmp.write_bytes(data)
+        tmp.replace(firmware_dir / "firmware.bin")
+        info.update(size_kb=len(data) // 1024, uploaded=time.strftime("%Y-%m-%d %H:%M"),
+                    filename=upload.filename or "firmware.bin")
+        (firmware_dir / "firmware.json").write_text(json.dumps(info), encoding="utf-8")
+        log.info("Firmware %s uploaded (%d kB)", info["version"], info["size_kb"])
+        return jsonify(info)
+
+    @app.post("/api/lanes/<int:lane_id>/firmware")
+    def api_update_firmware(lane_id: int):
+        """Tell this lane's camera to fetch /firmware.bin from this server and install it."""
+        lane = get_lane(lane_id)
+        camera = lane["camera"]
+        if not hasattr(camera, "update_firmware"):
+            abort(400, "This lane has no real camera")
+        info = firmware_info()
+        if not info or not (firmware_dir / "firmware.bin").exists():
+            abort(409, "Upload a firmware file first")
+        port = request.environ.get("SERVER_PORT", "80")
+        host = camera.local_address() + ("" if port == "80" else f":{port}")
+        url = f"http://{host}/firmware.bin"
+        with lane["lock"]:                       # no photo during the update
+            result = camera.update_firmware(url)
+        lane["frame"] = None
+        log.info("Lane %s: firmware %s installed from %s", lane_id, info["version"], url)
+        return jsonify({**result, "version": info["version"]})
+
+    # ---- API: test photos ------------------------------------------------------
+    @app.post("/api/lanes/<int:lane_id>/testshot")
+    def api_testshot(lane_id: int):
+        """Photo for the camera test page and for setting the corners. Stored as preview, not as series.
+
+        Body: {"region": "full" | "card", "exposure": {...} (optional, else the lane's setting)}
+        """
+        lane = get_lane(lane_id)
+        body = request.get_json(silent=True) or {}
+        info = storage.lane(lane_id)
+        exposure = _clean_exposure(body.get("exposure")) or info["exposure"]
+        region, scale = None, 2        # whole frame: every 2nd pixel (3 MB would be too slow)
+        if body.get("region") == "card" and info["corners"]:
+            region, scale = vision.card_region(info["corners"], frame_size(lane)), 1
+        result = capture(lane, region, exposure, peek=True, scale=scale)
+        path = storage.path("lane%d" % lane_id, "test.jpg")
+        cv2.imwrite(str(path), result.image, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        h, w = result.image.shape
+        return jsonify({
+            "image": rel(path),
+            "width": w, "height": h, "origin": result.origin,
+            "seconds": round(result.seconds, 2),
+            "kbytes": result.nbytes // 1024,
+            "scale": result.scale,
+            "exposure": exposure,
+            "mean": round(float(result.image.mean()), 1),
+            "clipped_pct": round(float((result.image >= 250).mean() * 100), 1),
+        })
+
+    @app.get("/api/lanes/<int:lane_id>/focus")
+    def api_focus(lane_id: int):
+        """One frame for focusing: a piece of the image at full resolution plus a sharpness score.
+
+        Query: x, y = centre of the piece in full-frame pixels (default: middle of the frame),
+               size = width of the piece in pixels (default 640, height 3/4 of it).
+        Returns the piece as JPEG; the numbers are in the X-* headers.
+        """
+        lane = get_lane(lane_id)
+        fw, fh = frame_size(lane)
+        size = max(160, min(int(request.args.get("size", 640)), fw))
+        w, h = size, size * 3 // 4
+        cx = int(request.args.get("x", fw // 2))
+        cy = int(request.args.get("y", fh // 2))
+        x = max(0, min(cx - w // 2, fw - w))
+        y = max(0, min(cy - h // 2, fh - h))
+        result = capture(lane, (x, y, w, h), storage.lane(lane_id)["exposure"], peek=True, scale=1)
+        img = result.image
+        score = vision.sharpness(img)
+        ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        resp = app.response_class(buf.tobytes(), mimetype="image/jpeg")
+        resp.headers.update({
+            "Cache-Control": "no-store",
+            "X-Sharpness": f"{score:.1f}",
+            "X-Seconds": f"{result.seconds:.2f}",
+            "X-Mean": f"{float(img.mean()):.0f}",
+            "X-Clipped": f"{float((img >= 250).mean() * 100):.1f}",
+            "X-Region": f"{x},{y},{img.shape[1]},{img.shape[0]}",
+            "X-Frame": f"{fw},{fh}",
+        })
+        return resp
+
+    # kept for the lane page: full-frame photo to tap the corners on
+    @app.post("/api/lanes/<int:lane_id>/preview")
+    def api_preview(lane_id: int):
+        lane = get_lane(lane_id)
+        result = capture(lane, None, storage.lane(lane_id)["exposure"], peek=True, scale=2)
+        path = storage.path("lane%d" % lane_id, "preview.jpg")
+        cv2.imwrite(str(path), result.image, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        h, w = result.image.shape
+        lane["frame"] = (w * result.scale, h * result.scale)
+        card = lane_card(storage.lane(lane_id))
+        try:
+            found = vision.auto_corners(result.image, card.width_mm, card.height_mm, lane_bulls(storage.lane(lane_id), card))
+        except Exception:                        # never let the guess break the manual way
+            app.logger.exception("automatic corners")
+            found = None
+        # the page shows the small image; corners are multiplied by `scale` before saving
+        return jsonify({"image": rel(path), "width": w, "height": h, "scale": result.scale,
+                        "auto": found})
+
+    # ---- API: cards and series -------------------------------------------------
+    @app.post("/api/lanes/<int:lane_id>/card")
+    def api_new_card(lane_id: int):
+        """New (clean) card: take the reference photo, series 0."""
+        lane = get_lane(lane_id)
+        if not storage.get_corners(lane_id):
+            abort(409, "Set up the card first: tap 'Set up card' and then the 4 corners.")
+        shooter = (request.get_json(silent=True) or {}).get("shooter")
+        if hasattr(lane["camera"], "restart"):  # test folder: start again at the first photo
+            lane["camera"].restart()
+        card_id = storage.new_card(lane_id, shooter)
+        result = _capture_series(lane, card_id, number=0)
+        remove_old_cards()
+        return jsonify(result)
+
+    @app.post("/api/lanes/<int:lane_id>/series")
+    def api_new_series(lane_id: int):
+        """Series done: take a photo and mark the holes that are new since the previous photo."""
+        lane = get_lane(lane_id)
+        card_id = storage.current_card(lane_id)
+        if card_id is None:
+            abort(409, "Start a new card first")
+        if not storage.get_corners(lane_id):
+            abort(409, "Set up the card first: tap 'Set up card' and then the 4 corners.")
+        previous = storage.last_series(card_id)
+        used = (previous.get("meta") or {}).get("corners")
+        if used and used != storage.get_corners(lane_id):
+            abort(409, "The card was set up again: start a new card first.")
+        return jsonify(_capture_series(lane, card_id, number=previous["number"] + 1, previous=previous))
+
+    # New card: has the card moved? Small shifts are followed; a big change needs 'Set up card'.
+    FOLLOW_MIN, FOLLOW_MAX = 0.02, 0.15      # corner shift as a part of the card's diagonal
+
+    def recognise_card(lane_id: int, image, corners, card: vision.CardSpec) -> dict:
+        """New card with 'Recognise automatically': which card type hangs there? Another type than before
+        is taken over with its size and corners. Returns a note for the series meta."""
+        small = image[::2, ::2]
+        half = [[x / 2, y / 2] for x, y in corners]
+        stored = storage.lane(lane_id).get("frame_scale")
+        scale = (stored if stored else math.sqrt(cv2.contourArea(np.float32(corners)) / (card.width_mm * card.height_mm))) / 2
+        try:
+            best, _ = recognise.recognise(small, scale, card_types, near=half)
+        except Exception:
+            app.logger.exception("recognising the card")
+            return {"sure": False}
+        info = storage.lane(lane_id)
+        if best is None:
+            return {"sure": False}
+        t = best.target
+        if t.id == info.get("target_id"):
+            return {"target": t.id, "same": True}
+        w, h = t.card
+        try:
+            found = vision.auto_corners(small, w, h, [[w / 2, h / 2, t.black_diameter / 2]] if t.visuals == 1 else None)
+        except Exception:
+            app.logger.exception("corners of the recognised card")
+            found = None
+        if not found or found["score"] < 0.4:
+            # the type is clear, the card itself not: take the type and size, so 'Set up card' looks for this card
+            storage.set_target(lane_id, t.id)
+            storage.set_card_size(lane_id, {"width_mm": w, "height_mm": h})
+            storage.set_px_per_mm(lane_id, vision.suggest_px_per_mm(corners, w, h))
+            log.info("Lane %s: card recognised as %s, but its corners were not found", lane_id, t.id)
+            return {"target": t.id, "name": t.name, "need_setup": True}
+        new = [[x * 2, y * 2] for x, y in found["corners"]]
+        storage.set_target(lane_id, t.id)
+        storage.set_card_size(lane_id, {"width_mm": w, "height_mm": h})
+        storage.set_corners(lane_id, new)
+        storage.set_px_per_mm(lane_id, vision.suggest_px_per_mm(new, w, h))
+        save_frame_scale(lane_id, new, w, h)
+        log.info("Lane %s: card recognised as %s (%.2f), corners found (%.2f)", lane_id, t.id, best.score, found["score"])
+        return {"target": t.id, "name": t.name, "switched": True}
+
+    def recheck_corners(lane_id: int, image, corners, card: vision.CardSpec):
+        """Look for the card on a whole-frame photo. Returns (corners to use, note or None)."""
+        try:
+            found = vision.auto_corners(image[::2, ::2], card.width_mm, card.height_mm,
+                                        lane_bulls(storage.lane(lane_id), card))
+        except Exception:
+            app.logger.exception("checking the card corners")
+            return corners, None
+        if not found:
+            return corners, None                     # not found: no proof that it moved, keep the set-up
+        new = [[x * 2, y * 2] for x, y in found["corners"]]
+        old = np.float32(corners)
+        diagonal = float(np.hypot(*(old[0] - old[2])))
+        shift = max(float(np.hypot(*(np.float32(a) - np.float32(b)))) for a, b in zip(new, corners))
+        if shift < FOLLOW_MIN * diagonal:
+            return corners, None                     # same place: keep the (tapped) corners
+        if shift > FOLLOW_MAX * diagonal:
+            return corners, "moved"                  # much further: maybe another card or a wrong find
+        storage.set_corners(lane_id, new)
+        storage.set_px_per_mm(lane_id, vision.suggest_px_per_mm(new, card.width_mm, card.height_mm))
+        log.info("Lane %s: card moved %.0f px, corners followed", lane_id, shift)
+        return new, "followed"
+
+    RESULT_KEYS = ("distance_m", "group_mm", "group_mrad", "group_moa", "offset_mm", "score", "x_count", "outside")
+
+    def series_results(holes: list, distance: float | None, card_bulls: list,
+                       target: targets.Target | None = None, calibre_mm: float | None = None) -> dict:
+        """Group size (mm, and MOA/mrad with a distance), where the group sits compared with the bull,
+        and with a card type the score of every hole (written into the holes) and of the series."""
+        out: dict = {}
+        if holes and distance:
+            out["distance_m"] = distance                  # the distance of this series, for MOA/mrad
+        for h in holes:
+            h.score, h.x, h.label = None, False, ""
+        if target and card_bulls and holes:
+            total = xs = outside = 0
+            for h in holes:
+                res = targets.score_hole(h.x_mm, h.y_mm, calibre_mm or default_hole_mm, card_bulls, target)
+                h.score, h.x, h.label = res["score"], res["x"], res["label"]
+                if res["score"] is None:
+                    outside += 1
+                else:
+                    total += res["score"]
+                    xs += res["x"]
+            out["score"] = total
+            out["x_count"] = xs
+            if outside:
+                out["outside"] = outside
+        # several bulls on the card: a group and clicks only when all holes are on the same bull
+        if len(card_bulls) > 1 and holes:
+            nearest = {min(range(len(card_bulls)), key=lambda i: math.hypot(card_bulls[i][0] - h.x_mm,
+                                                                             card_bulls[i][1] - h.y_mm))
+                       for h in holes}
+            if len(nearest) > 1:
+                return out
+        group = vision.group_size(holes)
+        if group:
+            out["group_mm"] = round(group[0], 1)
+            if distance:
+                angle = group[0] / (distance * 1000)          # radians (small angle)
+                out["group_mrad"] = round(angle * 1000, 2)
+                out["group_moa"] = round(math.degrees(angle) * 60, 2)
+        # where the group sits compared with the aiming point (the nearest bull): for scope clicks
+        offset = vision.group_offset(holes, card_bulls)
+        if offset:
+            out["offset_mm"] = [round(offset[0], 1), round(offset[1], 1)]
+        return out
+
+    def display_image(rect, dark, mask):
+        """The bull area from the long exposure, the rest from the normal one."""
+        return np.where(mask > 0, dark, rect) if dark is not None else rect
+
+    def render_series(path: Path, card, rect, dark, mask, holes: list, old_holes: list, line: bool = True) -> None:
+        group = vision.group_size(holes) if line else None
+        # a word on the photo (an 'outside insert' label) in the shooter's language; scores stay numbers
+        holes = [dataclasses.replace(h, label=tr(h.label)) if h.label and h.score is None else h for h in holes]
+        annotated = vision.annotate(display_image(rect, dark, mask), holes, old_holes, card, group)
+        path.write_bytes(vision.encode_jpeg(annotated))
+
+    def load_series_images(info: dict, card, series: dict):
+        """Straightened image, bull image (or None) and bull mask of a stored series."""
+        rect = cv2.imread(str(data_dir / series["rect_path"]), cv2.IMREAD_GRAYSCALE)
+        if rect is None:
+            abort(404, "The photo of this series is gone")
+        w, h = card.size_px
+        if rect.shape[:2] != (h, w):
+            abort(409, "The card size or corners changed after this series: it can no longer be edited")
+        dark = cv2.imread(str(data_dir / series["dark_path"]), cv2.IMREAD_GRAYSCALE) if series.get("dark_path") else None
+        mask = vision.bull_mask(card, lane_bulls(info, card))
+        if dark is not None and dark.shape != rect.shape:
+            dark = None
+        return rect, dark, mask
+
+    def card_series(lane_id: int, series_id: int) -> tuple[dict, list]:
+        """A series of this lane's current card, with all series of that card."""
+        card_id = storage.current_card(lane_id)
+        all_series = storage.series_for_card(card_id) if card_id else []
+        found = next((s for s in all_series if s["id"] == series_id), None)
+        if found is None:
+            abort(404, "Only series of the current card can be edited")
+        if found["number"] == 0 or not found.get("rect_path"):
+            abort(409, "This photo has no holes to edit")
+        return found, all_series
+
+    @app.get("/api/lanes/<int:lane_id>/series/<int:series_id>/clean.jpg")
+    def api_series_clean(lane_id: int, series_id: int):
+        """Photo of a series without its own marks (holes of earlier series in grey): for editing the holes.
+        With ?old=0 without any marks at all: to see the holes themselves."""
+        get_lane(lane_id)
+        series, all_series = card_series(lane_id, series_id)
+        info = storage.lane(lane_id)
+        card = lane_card(info)
+        rect, dark, mask = load_series_images(info, card, series)
+        old = [vision.Hole(**h) for s in all_series if s["number"] < series["number"] for h in s["holes"]]
+        if request.args.get("old") == "0":
+            old = []
+        img = vision.annotate(display_image(rect, dark, mask), [], old, card)
+        resp = app.response_class(vision.encode_jpeg(img), mimetype="image/jpeg")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.post("/api/lanes/<int:lane_id>/series/<int:series_id>/holes")
+    def api_series_holes(lane_id: int, series_id: int):
+        """Edit the holes of a series: remove false ones, add missed ones. The group, the scope clicks and
+        the marked photo are worked out again, also for the later series of this card (they show these holes grey)."""
+        get_lane(lane_id)
+        series, all_series = card_series(lane_id, series_id)
+        info = storage.lane(lane_id)
+        card = lane_card(info)
+        r_default = float(series["meta"].get("hole_mm") or info["hole_mm"] or default_hole_mm) / 2
+        try:
+            new_holes = []
+            for h in (request.get_json(silent=True) or {})["holes"]:
+                x, y = float(h["x_mm"]), float(h["y_mm"])
+                if not (0 <= x <= card.width_mm and 0 <= y <= card.height_mm):
+                    abort(400, "A hole is outside the card")
+                new_holes.append(vision.Hole(x_mm=round(x, 1), y_mm=round(y, 1),
+                                             r_mm=round(float(h.get("r_mm") or r_default), 2),
+                                             score=h.get("score"), manual=bool(h.get("manual"))))
+        except (KeyError, TypeError, ValueError):
+            abort(400, "Send the holes as a list of {x_mm, y_mm}")
+        if len(new_holes) > 200:
+            abort(400, "Too many holes")
+        new_holes.sort(key=lambda h: (h.y_mm, h.x_mm))
+
+        bulls_now = lane_bulls(info, card)
+        old: list = []
+        result = None
+        for s in all_series:
+            holes = new_holes if s["id"] == series_id else [vision.Hole(**h) for h in s["holes"]]
+            if s["number"] >= series["number"] and s.get("rect_path"):
+                rect, dark, mask = load_series_images(info, card, s)
+                meta = {k: v for k, v in s["meta"].items() if k not in RESULT_KEYS}
+                distance = s["meta"].get("distance_m") or info.get("distance_m")
+                meta.update(series_results(holes, distance, bulls_now, card_types.get(s["meta"].get("target") or ""),
+                                           s["meta"].get("hole_mm") or info["hole_mm"]))
+                if s["id"] == series_id:
+                    meta["edited"] = True
+                render_series(data_dir / s["annotated_path"], card, rect, dark, mask, holes, old, "group_mm" in meta)
+                storage.update_series_holes(s["id"], [h.to_dict() for h in holes], meta)
+                if s["id"] == series_id:
+                    result = {**s, "holes": [h.to_dict() for h in holes], "meta": meta}
+            old += holes
+        log.info("Lane %s, series %s edited: %d holes", lane_id, series["number"], len(new_holes))
+        return jsonify(result)
+
+    def _capture_series(lane: dict, card_id: int, number: int, previous: dict | None = None) -> dict:
+        lane_id = lane["id"]
+        info = storage.lane(lane_id)
+        corners = info["corners"]
+        card = lane_card(info)
+        hole_mm = float(info["hole_mm"] or default_hole_mm)
+        folder = ("lane%d" % lane_id, "card%d" % card_id)
+        meta: dict = {"hole_mm": hole_mm, "calibre": info.get("calibre")}   # calibre used for this series
+        target = lane_target(info)
+        if target:
+            meta["target"] = target.id
+        t_start = time.monotonic()
+
+        region = vision.card_region(corners, frame_size(lane)) if corners else None
+        if number == 0 and corners:
+            # clean card: the whole frame, to check where the card hangs now; then cut out the card
+            result = capture(lane, None, info["exposure"])
+            h, w = result.image.shape
+            lane["frame"] = (w, h)
+            rec = recognise_card(lane_id, result.image, corners, card) if target_auto(info) and card_types else {}
+            if rec:
+                meta["recognised"] = rec
+            if rec.get("switched"):
+                corners = storage.lane(lane_id)["corners"]       # the new card, its corners just found
+            else:
+                corners, note = recheck_corners(lane_id, result.image, corners, card)
+                if note:
+                    meta["card_check"] = note
+            info = storage.lane(lane_id)
+            card = lane_card(info)
+            target = lane_target(info)
+            meta.pop("target", None)
+            if target:
+                meta["target"] = target.id
+            x, y, bw, bh = (int(v) for v in vision.card_region(corners, (w, h)))
+            result.image = np.ascontiguousarray(result.image[y:y + bh, x:x + bw])
+            result.origin = (x, y)
+        else:
+            result = capture(lane, region, info["exposure"])
+        meta["corners"] = corners
+        meta.update(origin=result.origin, seconds=round(result.seconds, 2), kbytes=result.nbytes // 1024)
+        raw_path = storage.path(*folder, "s%02d_raw.png" % number)
+        cv2.imwrite(str(raw_path), result.image)
+
+        rect_rel = dark_rel = annotated_rel = None
+        holes: list[vision.Hole] = []
+        if corners:
+            rect = vision.rectify(result.image, corners, card, result.origin)
+            rect_path = storage.path(*folder, "s%02d_rect.png" % number)
+            cv2.imwrite(str(rect_path), rect)
+            rect_rel = rel(rect_path)
+
+            # optional second, longer exposure for the black bull(s): only the bull area is sent
+            dark = None
+            if number == 0:                    # clean card: measure its bull(s), for this card and its series
+                found = measure_bulls(lane_id, result.image, corners, card, result.origin)
+                info = storage.lane(lane_id)
+                if target and len(found) != target.visuals:
+                    meta["bull_check"] = {"found": len(found), "expected": target.visuals}
+            card_bulls = lane_bulls(info, card)
+            mask = vision.bull_mask(card, card_bulls)
+            if info["dark_exposure"] and card_bulls:
+                dark = np.zeros_like(rect)
+                for bull in card_bulls:
+                    box = vision.bull_region(corners, card, bull, frame_size(lane))
+                    part = capture(lane, box, info["dark_exposure"])
+                    meta["dark_seconds"] = round(meta.get("dark_seconds", 0) + part.seconds, 2)
+                    warped = vision.rectify(part.image, corners, card, part.origin)
+                    dark = np.where(mask > 0, warped, dark)
+                dark_path = storage.path(*folder, "s%02d_dark.png" % number)
+                cv2.imwrite(str(dark_path), dark)
+                dark_rel = rel(dark_path)
+
+            old_holes: list[vision.Hole] = []
+            before = None
+            if previous and previous.get("rect_path"):
+                before = cv2.imread(str(data_dir / previous["rect_path"]), cv2.IMREAD_GRAYSCALE)
+                if before is not None and before.shape != rect.shape:
+                    before = None   # card size changed during this card: nothing to compare with
+                    meta["note"] = "card size changed; start a new card"
+            if before is not None:
+                if dark is not None and previous.get("dark_path"):
+                    before_dark = cv2.imread(str(data_dir / previous["dark_path"]), cv2.IMREAD_GRAYSCALE)
+                    dbg_w, dbg_b = {}, {}
+                    white, _ = vision.find_new_holes(before, rect, card, hole_mm, threshold,
+                                                     cv2.bitwise_not(mask), debug=dbg_w)
+                    black, _ = vision.find_new_holes(before_dark, dark, card, hole_mm, threshold, mask, debug=dbg_b)
+                    meta["detect"] = {"white": dbg_w, "bull": dbg_b}
+                    holes = sorted(white + black, key=lambda h: (h.y_mm, h.x_mm))
+                else:
+                    dbg = {}
+                    holes, _ = vision.find_new_holes(before, rect, card, hole_mm, threshold, debug=dbg)
+                    meta["detect"] = dbg
+                for s in storage.series_for_card(card_id):
+                    old_holes += [vision.Hole(**h) for h in s["holes"]]
+
+            meta.update(series_results(holes, info.get("distance_m"), card_bulls, target, hole_mm))
+            annotated_path = storage.path(*folder, "s%02d_marked.jpg" % number)
+            render_series(annotated_path, card, rect, dark, mask, holes, old_holes, "group_mm" in meta)
+            annotated_rel = rel(annotated_path)
+
+        meta["total_seconds"] = round(time.monotonic() - t_start, 2)
+        storage.add_series(card_id, number, rel(raw_path), rect_rel, dark_rel, annotated_rel,
+                           [h.to_dict() for h in holes], meta)
+        log.info("Lane %s, card %s, series %s: %d new holes (%.1f s)",
+                 lane_id, card_id, number, len(holes), meta["total_seconds"])
+        return {
+            "card_id": card_id,
+            "number": number,
+            "raw": rel(raw_path),
+            "annotated": annotated_rel,
+            "holes": [h.to_dict() for h in holes],
+            "calibrated": corners is not None,
+            "meta": meta,
+        }
+
+    @app.errorhandler(Exception)
+    def handle_error(err):
+        code = getattr(err, "code", 500)
+        if not isinstance(code, int):
+            code = 500
+        if code == 500:
+            log.exception("Error")
+        message = getattr(err, "description", None) or str(err)
+        return jsonify({"error": tr(message)}), code
+
+    return app
+
+
+def make_icon(size: int, logo: Path | None) -> bytes:
+    """Square app icon: the logo on the dark header colour, or a simple target without a logo."""
+    bg = (0x2e, 0x23, 0x18)                                   # #18232e in BGR
+    icon = np.zeros((size, size, 3), np.uint8)
+    icon[:] = bg
+    picture = cv2.imread(str(logo), cv2.IMREAD_UNCHANGED) if logo else None
+    if picture is not None:
+        if picture.ndim == 2:
+            picture = cv2.cvtColor(picture, cv2.COLOR_GRAY2BGRA)
+        elif picture.shape[2] == 3:
+            picture = cv2.cvtColor(picture, cv2.COLOR_BGR2BGRA)
+        h, w = picture.shape[:2]
+        f = size * 0.78 / max(h, w)                           # margin, so round icon masks do not cut it
+        picture = cv2.resize(picture, (max(1, round(w * f)), max(1, round(h * f))), interpolation=cv2.INTER_AREA)
+        h, w = picture.shape[:2]
+        y, x = (size - h) // 2, (size - w) // 2
+        alpha = picture[:, :, 3:4].astype(np.float32) / 255
+        area = icon[y:y + h, x:x + w].astype(np.float32)
+        icon[y:y + h, x:x + w] = (picture[:, :, :3] * alpha + area * (1 - alpha)).astype(np.uint8)
+    else:
+        c = size // 2
+        cv2.circle(icon, (c, c), int(size * 0.36), (255, 255, 255), -1, cv2.LINE_AA)
+        cv2.circle(icon, (c, c), int(size * 0.22), (30, 30, 30), -1, cv2.LINE_AA)
+        cv2.circle(icon, (c, c), int(size * 0.07), (60, 140, 240), -1, cv2.LINE_AA)
+    ok, buf = cv2.imencode(".png", icon)
+    return buf.tobytes()
+
+
+def parse_firmware(data: bytes) -> dict:
+    """Check an uploaded firmware file and read its version from the text the firmware carries."""
+    if len(data) < 100_000 or data[0] != 0xE9:
+        abort(400, "This is not an ESP32 firmware file (use .pio/build/ota/firmware.bin)")
+    m = re.search(rb"DVSCAM-FW ([0-9][0-9.]*) (ota|usb) ", data)
+    if not m:
+        abort(400, "This is not DVSCAM firmware, or it is older than version 0.4.0")
+    version, kind = m.group(1).decode(), m.group(2).decode()
+    if kind != "ota":
+        abort(400, "This is the USB build; it would give every camera the lane number from config.h. "
+                   "Build the update file with: pio run -e ota")
+    return {"version": version, "kind": kind}
+
+
+def _clean_exposure(value) -> dict | None:
+    """Accept {"ae": n} or {"exp": n, "gain": n}; anything else -> None."""
+    if not isinstance(value, dict):
+        return None
+    if value.get("exp") not in (None, ""):
+        return {"exp": max(0, min(1200, int(value["exp"]))), "gain": max(0, min(30, int(value.get("gain") or 0)))}
+    if value.get("ae") not in (None, ""):
+        return {"ae": max(-2, min(2, int(value["ae"])))}
+    return None

@@ -1,0 +1,107 @@
+{# Guide for shooters in English: shown inside help.html. A new language: copy this file to help/<code>.html #}
+    <p class="lead">A camera in front of your card takes a photo after every series. On your phone you see
+      straight away where your new holes are: no walking to the card, and the range does not have to stop.</p>
+
+    <h2>1. Connect</h2>
+    <ol>
+      <li>Connect your phone to the wifi network <strong>DVSCAM</strong>. Ask the range officer for the password.</li>
+      <li>Open <strong>http://{{ host }}</strong> in your browser.</li>
+      <li>Tip: <em>Add to home screen</em> (in the browser menu) gives you an app icon for next time.</li>
+      <li>Your phone may say this network has no internet. That is right: choose to stay connected.</li>
+    </ol>
+
+    <h2>2. Choose your lane</h2>
+    <p>Tap the button with your lane number. <span class="tag ok">green</span> = the camera is working,
+      <span class="tag bad">red</span> = the camera is not reachable: tell the range officer.</p>
+
+    <h2>3. Start with a clean card</h2>
+    <ol>
+      <li>Hang a clean card.</li>
+      <li>Tap <strong>New card</strong>. The camera takes a reference photo of the clean card.</li>
+      <li>Wait for <em>New card ready. Good luck!</em></li>
+    </ol>
+    <p class="note">Always start a new card when you hang a new card, or when the card has moved.
+      The camera compares every photo with the previous one; a card that moved gives wrong holes.</p>
+    <p>New card checks where the card hangs. Moved a little? That is followed automatically.
+      Moved a lot, or does the message say so? Tap <strong>Set up card</strong>:</p>
+    <ol>
+      <li>The camera takes a photo and looks for the card. The orange frame should sit on the edges of the card.</li>
+      <li>A corner is off? Tap the right spot close to that corner. Not found at all? Tap the 4 corners:
+        top left, top right, bottom right, bottom left.</li>
+      <li>Tap <strong>Save</strong>, then <strong>New card</strong>.</li>
+    </ol>
+    <p class="note">Hung a card of another type or size? Choose it under <strong>Card</strong> first (step 4).</p>
+
+    <h2>4. Set your card, calibre and scope</h2>
+    <ul>
+      <li><strong>Card</strong>: normally <em>Recognise automatically</em>. At <strong>New card</strong> the camera
+        recognises the card (Woerden, the Woerden insert, 10 m air pistol, the 12 m cards…) and every hole gets a
+        score. You can also choose the card yourself. A card that is not in the list: choose <em>Other size…</em> and
+        fill in its width and height in mm (no score). The message after New card says what was recognised; if it
+        asks for it, tap <strong>Set up card</strong> and then <strong>New card</strong> again.</li>
+      <li><strong>Calibre</strong>: choose what you shoot. You can change it between series, also on the same card.
+        Shooting two calibres in one series? Choose the smaller one.</li>
+      <li><strong>Scope</strong>: choose the click size of your scope (1/4 MOA, 1/8 MOA or 0.1 mrad).
+        Your phone remembers it.</li>
+    </ul>
+
+    <h2>5. Shoot a series</h2>
+    <ol>
+      <li>Shoot your series.</li>
+      <li>Tap <strong>Series done</strong>. After a few seconds you see the card.</li>
+    </ol>
+    <ul>
+      <li><span class="tag orange">orange rings with a number</span>: your new holes from this series. The number is the
+        score (with a card from the list) or the hole's number.</li>
+      <li><span class="tag grey">grey rings</span>: holes from earlier series on this card.</li>
+      <li>The thin orange line joins the two holes furthest apart (on a card with 5 bulls only when all holes are on one bull).</li>
+    </ul>
+
+    <h2>6. Read the result</h2>
+    <ul>
+      <li><strong>Number of holes</strong> in this series.</li>
+      <li><strong>Score</strong> (with a card from the list): the number at each ring on the photo is the score of
+        that hole; <em>10x</em> is an inner ten. The edge of the hole counts: touching a ring line gives the higher
+        ring. With two or more series you also see the total of the card. On the Woerden insert card a hole outside
+        the insert shows <em>outside insert</em>. On the 12 m model 1986 card the camera gives at most 9: check a 10
+        on the card itself.</li>
+      <li><strong>Group size</strong>: the distance between the centres of the two holes furthest apart,
+        in mm, and in MOA and mrad.</li>
+      <li><strong>Scope correction</strong>, for example <em>Scope: 3 clicks up, 2 clicks left</em>: turn
+        your turrets this way to move the centre of your group onto the bull.
+        Check that your scope's click size is set right (step 4).</li>
+      <li>The list under the buttons shows every series of this card. Tap one to see it again.</li>
+    </ul>
+
+    <h2>7. Look closer</h2>
+    <ul>
+      <li><strong>Tap the photo</strong> to make it full screen. Tap again to zoom in on that spot.
+        Close it with ×.</li>
+      <li><strong>Hide marks</strong> shows the photo without rings, so you can see the holes themselves.</li>
+    </ul>
+
+    <h2>8. Something wrong? Edit holes</h2>
+    <p>The camera can miss a hole (for example two holes on top of each other) or see a hole that is not
+      there. Tap <strong>Edit holes</strong>:</p>
+    <ul>
+      <li>tap an orange ring to <strong>remove</strong> a false hole;</li>
+      <li>tap a missed hole to <strong>add</strong> it;</li>
+      <li><strong>Zoom</strong> helps to tap precisely, <strong>Undo</strong> takes back the last tap;</li>
+      <li><strong>Save</strong>: the score, group size and scope correction are worked out again.</li>
+    </ul>
+
+    <h2>Good to know</h2>
+    <ul>
+      <li>The screen of your phone stays on while the lane page is open.</li>
+      <li>Choose the language at the top right (NL / EN); your phone remembers it.</li>
+      <li>Do not touch the camera on the floor: the card would then have to be set up again.</li>
+      <li>Photos are deleted after {{ keep_days }} days. Want to keep a card? Make a screenshot.</li>
+      <li>Holes in the black are harder to see. Check them with zoom, and use <strong>Edit holes</strong>
+        if needed.</li>
+      <li>Someone else wants to follow your lane, on their own phone or a screen? On the start page, under
+        <em>Just watching?</em>, with the link at the bottom of your lane page, or let them scan the
+        <strong>QR code</strong> there. That page only shows the
+        results and updates by itself; it cannot change anything.</li>
+      <li><em>Camera offline</em> at the top of the lane page, or an error message: tell the range officer.</li>
+      <li>{{ title }} does not change the range rules. Follow the range officer's commands as always.</li>
+    </ul>

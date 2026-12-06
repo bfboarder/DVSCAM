@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera {{ lane_name(lane) }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% include "_brand.html" %}
+<main class="wrap" data-lane="{{ lane.id }}">
+  <header class="top">
+    <a href="{{ url_for('lane_page', lane_id=lane.id) }}" class="back" aria-label="Back to {{ lane_name(lane) }}">&larr;</a>
+    <h1>Camera {{ lane_name(lane) }}</h1>
+    <a class="link" href="{{ url_for('focus_page', lane_id=lane.id) }}">Focus</a>
+  </header>
+
+  <section class="panel">
+    <h2>Status</h2>
+    <table class="kv" id="status"><tr><td>Loading…</td></tr></table>
+  </section>
+
+  <section class="panel">
+    <h2>Set up card</h2>
+    <p class="muted" id="card-msg">Card: …</p>
+    <p class="muted small">The card type (or a free size) is chosen on the lane page, by the shooter.</p>
+    <div class="row">
+      <label for="distance">Distance to the card (m), for group sizes in MOA and mrad</label>
+      <div class="calibre-row" style="margin-top:0">
+        <input id="distance" type="number" min="1" max="1500" step="1" inputmode="decimal" placeholder="e.g. 100">
+        <button id="btn-distance" type="button">Save distance</button>
+      </div>
+    </div>
+    <p id="distance-msg" class="muted small" aria-live="polite"></p>
+    <p class="muted">After placing or moving the camera: find the card in the image and check the corners.</p>
+    <div class="actions">
+      <button type="button" class="primary"
+              onclick="location.href='{{ url_for('lane_page', lane_id=lane.id) }}#setup'">Set up card</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Exposure</h2>
+    <fieldset class="choice">
+      <legend>Normal photo</legend>
+      <label><input type="radio" name="mode" value="ae" checked> Automatic</label>
+      <label><input type="radio" name="mode" value="exp"> Fixed</label>
+    </fieldset>
+    <div id="ae-box" class="row">
+      <label for="ae">Level</label>
+      <select id="ae">
+        <option value="-2">−2 (darkest)</option><option value="-1">−1</option>
+        <option value="0">0</option><option value="1">+1</option><option value="2">+2</option>
+      </select>
+    </div>
+    <div id="exp-box" class="row" hidden>
+      <label for="exp">Shutter time <output id="exp-out">300</output></label>
+      <input id="exp" type="range" min="10" max="1200" step="10" value="300">
+      <label for="gain">Gain <output id="gain-out">0</output></label>
+      <input id="gain" type="range" min="0" max="30" step="1" value="0">
+    </div>
+
+    <label class="check"><input type="checkbox" id="dark-on"> Second, longer exposure for the black bull</label>
+    <div id="dark-box" class="row" hidden>
+      <label for="dexp">Bull shutter time <output id="dexp-out">900</output></label>
+      <input id="dexp" type="range" min="10" max="1200" step="10" value="900">
+      <label for="dgain">Bull gain <output id="dgain-out">0</output></label>
+      <input id="dgain" type="range" min="0" max="30" step="1" value="0">
+    </div>
+
+    <div class="actions">
+      <button id="btn-save" class="primary" type="button">Save for this lane</button>
+    </div>
+    <p id="save-msg" class="muted" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Test photo</h2>
+    <fieldset class="choice">
+      <legend>Region</legend>
+      <label><input type="radio" name="region" value="full" checked> Whole frame</label>
+      <label><input type="radio" name="region" value="card"> Card only</label>
+    </fieldset>
+    <div class="actions">
+      <button id="btn-shot" class="primary" type="button">Test photo</button>
+      <button id="btn-shot-dark" type="button">Test photo, bull exposure</button>
+    </div>
+    <p id="shot-info" class="result" aria-live="polite"></p>
+    <figure class="photo"><img id="shot" alt="Test photo from the camera" hidden></figure>
+  </section>
+
+  <section class="panel">
+    <h2>Wifi test</h2>
+    <p class="muted">Takes 10 photos in a row with the current settings and measures the time per photo.</p>
+    <div class="actions">
+      <button id="btn-wifi" class="primary" type="button">Start wifi test</button>
+    </div>
+    <p id="wifi-info" class="result" aria-live="polite"></p>
+    <ol id="wifi-list" class="history"></ol>
+  </section>
+
+  <section class="panel">
+    <h2>Firmware</h2>
+    <table class="kv" id="fw"><tr><td>Loading…</td></tr></table>
+    <p class="muted">Build the update file with <code>pio run -e ota</code>
+      (<code>esp32_arduino/.pio/build/ota/firmware.bin</code>) and upload it here once: it fits every lane.
+      The camera keeps its lane number and wifi. If the new firmware cannot get on the wifi,
+      the camera goes back to its old firmware by itself.</p>
+    <div class="actions">
+      <input type="file" id="fw-file" accept=".bin" aria-label="Firmware file">
+      <button id="btn-fw-upload" type="button">Upload</button>
+      <button id="btn-fw-update" class="primary" type="button" disabled>Update firmware</button>
+    </div>
+    <p id="fw-msg" class="result" aria-live="polite"></p>
+  </section>
+</main>
+<script src="{{ asset('camera.js') }}"></script>
+</body>
+</html>

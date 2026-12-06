@@ -1,0 +1,17 @@
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+<link rel="icon" href="{{ url_for('logo') if brand.logo else url_for('app_icon', size=192) }}">
+<link rel="manifest" href="{{ url_for('manifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('app_icon', size=180) }}">
+<meta name="theme-color" content="#18232e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ brand.title }}">
+<script>
+// texts in the chosen language (server/i18n/<code>.json); T("Series {n}", {n: 3}) -> "Serie 3"
+window.I18N = {{ i18n_js|tojson }};
+window.T = (text, values) => {
+  let out = window.I18N[text] || text;
+  for (const k in values || {}) out = out.split("{" + k + "}").join(values[k]);
+  return out;
+};
+</script>

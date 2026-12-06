@@ -1,0 +1,8 @@
+# Only on your PC, for tools/compare.py --pick (opens a window).
+# Install this instead of requirements.txt, not next to it:
+# opencv-python and opencv-python-headless cannot be installed together.
+flask>=3.0
+requests>=2.31
+pyyaml>=6.0
+numpy>=1.26
+opencv-python>=4.9
