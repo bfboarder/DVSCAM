@@ -205,9 +205,10 @@ def find_new_holes(
     noise = float(np.median(np.abs(g1b - g2b))) * 1.4826 + 0.5
     level = max(threshold, int(6 * noise))
     # In the black bull a hole only differs a little from the print (a dark background behind the
-    # card: 11-20 grey levels on a real card), so there the threshold follows the noise, with a third
-    # of the minimum as a floor.
-    level_bull = max(threshold // 3, int(5 * noise))
+    # card: 9-20 grey levels on a real card), so there the threshold follows the noise, with a quarter
+    # of the minimum as a floor. Single noisy pixels do not count: a spot must still be round and about
+    # the size of a hole.
+    level_bull = max(threshold // 4, int(4 * noise))
     # spots are found on the change in either direction, but a spot only counts when most of
     # it changed in the right direction (below). This keeps holes that cut a printed ring line
     # (partly lighter, partly darker) and drops spots that only changed the wrong way.
