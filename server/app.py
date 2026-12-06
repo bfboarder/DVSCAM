@@ -440,12 +440,37 @@ def create_app(config_path: str | None = None) -> Flask:
             abort(400, "Send 4 corners: top left, top right, bottom right, bottom left")
         corners = [[float(x), float(y)] for x, y in corners]
         storage.set_corners(lane_id, corners)
+        recognised = recognise_at_setup(lane_id, corners) if target_auto(storage.lane(lane_id)) and card_types else None
         card = lane_card(storage.lane(lane_id))
         save_frame_scale(lane_id, corners, card.width_mm, card.height_mm)
         px = vision.suggest_px_per_mm(corners, card.width_mm, card.height_mm)
         storage.set_px_per_mm(lane_id, px)
         found = measure_from_preview(lane_id)
-        return jsonify({"ok": True, "px_per_mm": px, "bulls": found})
+        return jsonify({"ok": True, "px_per_mm": px, "bulls": found, "recognised": recognised})
+
+    def recognise_at_setup(lane_id: int, corners) -> dict | None:
+        """'Set up card' with 'Recognise automatically': the tapped corners are the card's edges, so the
+        card type can be found without the scale of the last set-up (which is wrong when another card type
+        was set then). Another type is taken over with its size. Returns the type, or None when not sure."""
+        preview = cv2.imread(str(storage.path("lane%d" % lane_id, "preview.jpg")), cv2.IMREAD_GRAYSCALE)
+        if preview is None:
+            return None
+        info = storage.lane(lane_id)
+        stored = info.get("frame_scale")
+        try:
+            best, _ = recognise.recognise_framed(preview, [[x / 2, y / 2] for x, y in corners], card_types,
+                                                 stored / 2 if stored else None)
+        except Exception:
+            app.logger.exception("recognising the card at set-up")
+            return None
+        if best is None:
+            return None
+        t = best.target
+        if t.id != info.get("target_id"):
+            storage.set_target(lane_id, t.id)
+            storage.set_card_size(lane_id, {"width_mm": t.card[0], "height_mm": t.card[1]})
+            log.info("Lane %s: card recognised at set-up as %s (%.2f)", lane_id, t.id, best.score)
+        return {"target": t.id, "name": tr(t.name)}
 
     @app.post("/api/lanes/<int:lane_id>/target")
     def api_target(lane_id: int):
