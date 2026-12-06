@@ -299,7 +299,9 @@
       const r = await api("/corners", { method: "POST", body: JSON.stringify({ corners: full }) });
       $("setup").hidden = true;
       $("view").hidden = false;
-      $("result").textContent = T("Card set up ({scale} px/mm).", { scale: fmt(r.px_per_mm) }) + " " + bullText(r.bulls) + " " +
+      if (r.recognised) await refresh();      // the card type (and size) may have changed
+      $("result").textContent = T("Card set up ({scale} px/mm).", { scale: fmt(r.px_per_mm) }) + " " +
+        (r.recognised ? T("Recognised: {name}.", { name: r.recognised.name }) + " " : "") + bullText(r.bulls) + " " +
         T("Now start a new card.");
     } catch (e) { $("setup-msg").textContent = e.message; }
   });

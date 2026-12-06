@@ -1,4 +1,4 @@
-"""Recognise the card type on a whole-frame photo (New card).
+"""Recognise the card type on a photo: at New card (recognise) and at Set up card (recognise_framed).
 
 The camera does not move, so the lane's last 'Set up card' tells how many pixels one mm is where
 the card hangs. With that:
@@ -187,6 +187,41 @@ class Match:
     bulls: list[Bull]
 
 
+def _score_type(gray: np.ndarray, t: Target, bulls: list[Bull], px_per_mm: float) -> Match | None:
+    """How well the bulls (measured with px_per_mm) fit card type t, or None when they do not."""
+    # several bulls: their number says a lot, so the size may be off more (a camera moved a little)
+    tolerance = 0.25 if t.visuals > 1 else 0.15
+    same = [b for b in bulls if abs(b.diameter_mm / t.black_diameter - 1) <= tolerance]
+    if not same:
+        return None
+    if t.visuals > 1:
+        if not t.visuals - 1 <= len(same) <= t.visuals:
+            return None
+        sizes = [b.diameter_mm for b in same]
+        if max(sizes) / min(sizes) > 1.2:
+            return None                             # not equal bulls
+        size = abs(float(np.mean(sizes)) / t.black_diameter - 1)
+        fit = 1 - max(0.0, size - 0.05) / 0.25
+        return Match(t, fit * (1.0 if len(same) == t.visuals else 0.8), same)
+    # one bull: the biggest of the right size, then its rings
+    b = max(same, key=lambda b: b.diameter_mm)
+    if any(abs(o.diameter_mm / b.diameter_mm - 1) < 0.15 for o in bulls if o is not b):
+        return None                                 # several equal bulls: a card with more visuals
+    size = abs(b.diameter_mm / t.black_diameter - 1)
+    dips, reach = ring_dips(gray, b)
+    return Match(t, 0.3 * (1 - size / 0.15) + 0.7 * _ring_score(t, dips, reach, px_per_mm), [b])
+
+
+def _decide(matches: list[Match]) -> tuple[Match | None, list[Match]]:
+    """The best match, or None when it is not clearly the best (or not good enough)."""
+    matches.sort(key=lambda m: -m.score)
+    if not matches or matches[0].score < 0.6:
+        return None, matches
+    if len(matches) > 1 and matches[0].score - matches[1].score < 0.15:
+        return None, matches
+    return matches[0], matches
+
+
 def recognise(gray: np.ndarray, px_per_mm: float, types: dict[str, Target],
               near=None) -> tuple[Match | None, list[Match]]:
     """Best card type for this photo, or None when not sure. Also returns all candidates, best first.
@@ -198,33 +233,39 @@ def recognise(gray: np.ndarray, px_per_mm: float, types: dict[str, Target],
         centre = quad.mean(axis=0)
         area = (centre + (quad - centre) * 1.6).reshape(-1, 1, 2)
         bulls = [b for b in bulls if cv2.pointPolygonTest(area, (float(b.cx), float(b.cy)), False) >= 0]
-    matches: list[Match] = []
+    matches = [m for m in (_score_type(gray, t, bulls, px_per_mm) for t in types.values()) if m]
+    return _decide(matches)
+
+
+def recognise_framed(gray: np.ndarray, corners, types: dict[str, Target],
+                     stored_px_per_mm: float | None = None) -> tuple[Match | None, list[Match]]:
+    """Card type at 'Set up card': the corners are the card's edges, so each type gives its own scale
+    ("if this is that card, one mm is so many pixels"), and its bull and rings must fit with that scale.
+    Unlike recognise() this does not need the scale of an earlier set-up, which is wrong when the card
+    type set on the lane was not the card that hung there.
+    Some cards are nearly the same drawing at another size (10 m air pistol and 25 m precision pistol,
+    the Woerden insert and 25 m rapid fire). stored_px_per_mm, the scale of the last set-up, tells those
+    apart: it may be off by the card set on the lane, but not by a factor 2.5 like they are."""
+    quad = np.float32(corners)
+    area = float(cv2.contourArea(quad))
+    if area <= 0:
+        return None, []
+    side = lambda i, j: float(np.hypot(*(quad[i] - quad[j])))
+    aspect = (side(0, 1) + side(3, 2)) / (side(0, 3) + side(1, 2))
+    outline = quad.reshape(-1, 1, 2)
+    raw = [b for b in find_bulls(gray, 1.0)                       # diameter_mm is in px here
+           if cv2.pointPolygonTest(outline, (float(b.cx), float(b.cy)), False) >= 0]
+    matches = []
     for t in types.values():
-        # several bulls: their number says a lot, so the size may be off more (a camera moved a little)
-        tolerance = 0.25 if t.visuals > 1 else 0.15
-        same = [b for b in bulls if abs(b.diameter_mm / t.black_diameter - 1) <= tolerance]
-        if not same:
+        w, h = t.card
+        if abs(aspect / (w / h) - 1) > 0.2:                       # another shape (the camera looks at an angle)
             continue
-        if t.visuals > 1:
-            if not t.visuals - 1 <= len(same) <= t.visuals:
-                continue
-            sizes = [b.diameter_mm for b in same]
-            if max(sizes) / min(sizes) > 1.2:
-                continue                                # not equal bulls
-            size = abs(float(np.mean(sizes)) / t.black_diameter - 1)
-            fit = 1 - max(0.0, size - 0.05) / 0.25
-            matches.append(Match(t, fit * (1.0 if len(same) == t.visuals else 0.8), same))
-            continue
-        # one bull: the biggest of the right size, then its rings
-        b = max(same, key=lambda b: b.diameter_mm)
-        if any(abs(o.diameter_mm / b.diameter_mm - 1) < 0.15 for o in bulls if o is not b):
-            continue                                    # several equal bulls: a card with more visuals
-        size = abs(b.diameter_mm / t.black_diameter - 1)
-        dips, reach = ring_dips(gray, b)
-        matches.append(Match(t, 0.3 * (1 - size / 0.15) + 0.7 * _ring_score(t, dips, reach, px_per_mm), [b]))
-    matches.sort(key=lambda m: -m.score)
-    if not matches or matches[0].score < 0.6:
-        return None, matches
-    if len(matches) > 1 and matches[0].score - matches[1].score < 0.15:
-        return None, matches
-    return matches[0], matches
+        px = math.sqrt(area / (w * h))
+        bulls = [Bull(b.cx, b.cy, b.a, b.b, b.angle, b.diameter_mm / px) for b in raw]
+        m = _score_type(gray, t, bulls, px)
+        if m and stored_px_per_mm:
+            off = abs(math.log(px / stored_px_per_mm))
+            m.score -= 0.5 * max(0.0, off - math.log(1.4))       # more than 1.4 times off: less likely
+        if m:
+            matches.append(m)
+    return _decide(matches)
