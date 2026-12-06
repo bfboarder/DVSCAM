@@ -37,6 +37,8 @@ called `DVSCAM` / `dvscam` (without the space).
    1/4 MOA, 1/8 MOA or 0.1 mrad (the shooter picks their scope; the phone remembers it).
    **Edit holes** fixes a series by hand: tap a false mark to remove it, tap a missed hole to add it.
    **Hide marks** shows the photo without the rings, to look at the holes themselves.
+   A printable **poster** for the range (Admin on the start page) has a QR code that puts a phone on the
+   DVSCAM wifi and one that opens the site (`wifi:` in `config.yaml`, see `config.example.yaml`).
    Others can follow a lane on their own phone or a screen at **/lane/N/watch** (linked from the start page and
    at the bottom of the lane page): read only, it shows each new series by itself.
    A guide for shooters is at **/help** (linked from the start and lane pages; printable).

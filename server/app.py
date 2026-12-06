@@ -80,7 +80,7 @@ def create_app(config_path: str | None = None) -> Flask:
         key_file.write_text(secrets.token_hex(32))
     app.secret_key = key_file.read_text().strip()
     app.permanent_session_lifetime = timedelta(hours=12)
-    ADMIN_PAGES = {"camera_page", "focus_page"}
+    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
     ADMIN_API = {"api_shutdown", "api_distance", "api_set_exposure",
                  "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus"}
@@ -149,7 +149,7 @@ def create_app(config_path: str | None = None) -> Flask:
 
     @app.context_processor
     def language_helper():
-        return {"_": tr, "lane_name": lane_name, "lang": lang(), "languages": languages.names, "i18n_js": languages.table(lang())}
+        return {"_": tr, "english": lambda text, **values: i18n.fill(text, values), "lane_name": lane_name, "lang": lang(), "languages": languages.names, "i18n_js": languages.table(lang())}
 
     @app.context_processor
     def asset_helper():
@@ -279,6 +279,31 @@ def create_app(config_path: str | None = None) -> Flask:
     @app.get("/")
     def index():
         return render_template("index.html", lanes=lanes.values(), title=title)
+
+    # ---- poster for the range: a QR code to join the wifi and one to open the site ----------
+    wifi = config.get("wifi") or {}
+
+    def wifi_qr_text() -> str | None:
+        """The standard wifi QR text (phones join with one tap), or None without wifi in config.yaml."""
+        ssid, password = str(wifi.get("ssid") or ""), str(wifi.get("password") or "")
+        if not ssid:
+            return None
+
+        def esc(value: str) -> str:
+            """Backslash before the characters that have a meaning in the wifi QR text."""
+            return "".join("\\" + c if c in '\\;,:"' else c for c in value)
+
+        kind = "WPA" if password else "nopass"
+        return f"WIFI:T:{kind};S:{esc(ssid)};" + (f"P:{esc(password)};" if password else "") + ";"
+
+    @app.get("/poster")
+    def poster_page():
+        """Printable poster (admin): join the DVSCAM wifi, then open the site. Hang it at the lanes."""
+        site = str(wifi.get("site") or "http://192.168.0.1")
+        text = wifi_qr_text()
+        return render_template("poster.html", title=title, site=site, ssid=wifi.get("ssid"),
+                               wifi_svg=qr.svg(text) if text else None, site_svg=qr.svg(site),
+                               password=wifi.get("password") if wifi.get("show_password", True) else None)
 
     @app.get("/help")
     def help_page():

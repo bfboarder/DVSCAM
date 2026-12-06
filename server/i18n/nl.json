@@ -1,5 +1,6 @@
 {
   "_name": "Nederlands",
+  "Series {n}": "Serie {n}",
   "Show QR code to watch": "Toon QR-code om mee te kijken",
   "QR code: open the watch page of {lane}": "QR-code: open de kijkpagina van {lane}",
   "Help": "Handleiding",
@@ -56,6 +57,17 @@
   "Card, enlarged": "Kaart, vergroot",
   "Close": "Sluiten",
   "Tap to zoom in or out": "Tik om in of uit te zoomen",
+  "Poster": "Poster",
+  "Print this poster": "Deze poster afdrukken",
+  "See your card on your phone after every series.": "Zie je kaart op je telefoon na elke serie.",
+  "Join the wifi": "Verbind met de wifi",
+  "Scan with your phone's camera and tap Join.": "Scan met de camera van je telefoon en tik op Verbinden.",
+  "Wifi": "Wifi",
+  "Password": "Wachtwoord",
+  "Open the site": "Open de site",
+  "Scan, or type {site} in your browser.": "Scan, of typ {site} in je browser.",
+  "Your phone may say this wifi has no internet: stay connected.": "Je telefoon meldt misschien dat deze wifi geen internet heeft: blijf verbonden.",
+  "No wifi QR code: add wifi (ssid and password) to config.yaml on the Pi.": "Geen wifi-QR-code: zet wifi (ssid en password) in config.yaml op de Pi.",
   "watch": "meekijken",
   "watching": "meekijken",
   "Read only: this page follows the lane by itself.": "Alleen kijken: deze pagina volgt de baan vanzelf.",
@@ -73,7 +85,6 @@
   "Error {code}": "Fout {code}",
   "Show marks": "Markeringen tonen",
   "Clean card (reference)": "Schone kaart (referentie)",
-  "Series {n}": "Serie {n}",
   "New card ready. Good luck!": "Nieuwe kaart klaar. Succes!",
   "Scope clicks: the range officer has not set this lane's distance yet.": "Klikken: de baancommandant heeft de afstand van deze baan nog niet ingesteld.",
   "1 click up": "1 klik omhoog",
@@ -141,6 +152,7 @@
   "This is not an ESP32 firmware file (use .pio/build/ota/firmware.bin)": "Dit is geen ESP32-firmwarebestand (gebruik .pio/build/ota/firmware.bin)",
   "This is not DVSCAM firmware, or it is older than version 0.4.0": "Dit is geen DVSCAM-firmware, of hij is ouder dan versie 0.4.0",
   "This is the USB build; it would give every camera the lane number from config.h. Build the update file with: pio run -e ota": "Dit is de USB-build; die geeft elke camera het baannummer uit config.h. Maak het updatebestand met: pio run -e ota",
+  "Lane {n}": "Baan {n}",
   "Unknown lane": "Onbekende baan",
   "Shutting down only works on the Raspberry Pi": "Uitzetten werkt alleen op de Raspberry Pi",
   "The server may not switch the Pi off: install deploy/dvscam-shutdown.sudoers (see README)": "De server mag de Pi niet uitzetten: installeer deploy/dvscam-shutdown.sudoers (zie README)",
@@ -177,6 +189,5 @@
   "50 m small-bore rifle": "50 m kleinkaliber geweer",
   "25 m precision / 50 m pistol": "25 m precisie / 50 m pistool",
   "25 m rapid fire / duel pistol": "25 m snelvuur / duelpistool",
-  "300 m rifle": "300 m geweer",
-  "Lane {n}": "Baan {n}"
+  "300 m rifle": "300 m geweer"
 }
