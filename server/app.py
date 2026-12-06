@@ -729,12 +729,17 @@ def create_app(config_path: str | None = None) -> Flask:
         stored = storage.lane(lane_id).get("frame_scale")
         scale = (stored if stored else math.sqrt(cv2.contourArea(np.float32(corners)) / (card.width_mm * card.height_mm))) / 2
         try:
-            best, _ = recognise.recognise(small, scale, card_types, near=half)
+            best, matches = recognise.recognise(small, scale, card_types, near=half)
         except Exception:
             app.logger.exception("recognising the card")
             return {"sure": False}
         info = storage.lane(lane_id)
         if best is None:
+            # a tie, with the card set now among the best (the Woerden insert and the Woerden card look
+            # alike around the bull): that is no reason to doubt it
+            top = [m for m in matches if m.score >= 0.6 and matches[0].score - m.score < 0.15]
+            if any(m.target.id == info.get("target_id") for m in top):
+                return {"target": info["target_id"], "same": True, "tie": True}
             return {"sure": False}
         t = best.target
         if t.id == info.get("target_id"):
