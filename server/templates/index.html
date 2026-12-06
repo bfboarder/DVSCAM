@@ -18,6 +18,24 @@
   </nav>
   <p class="watch-links">{{ _("Just watching? Follow a lane without changing anything:") }}
     {% for lane in lanes %}<a href="{{ url_for('watch_page', lane_id=lane.id) }}">{{ lane_name(lane) }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <details class="invite">
+    <summary>{{ _("Invite someone: QR codes for the wifi and this site") }}</summary>
+    <div class="poster-steps">
+      {% if invite.wifi_svg %}
+      <section class="poster-step">
+        <h2><span class="num">1</span> {{ _("Join the wifi") }}</h2>
+        <div class="poster-qr">{{ invite.wifi_svg|safe }}</div>
+        <p>{{ _("Scan with your phone's camera and tap Join.") }}</p>
+        <p class="poster-small">{{ _("Wifi") }}: <strong>{{ invite.ssid }}</strong>{% if invite.password %} · {{ _("Password") }}: <strong>{{ invite.password }}</strong>{% endif %}</p>
+      </section>
+      {% endif %}
+      <section class="poster-step">
+        <h2><span class="num">{{ 2 if invite.wifi_svg else 1 }}</span> {{ _("Open the site") }}</h2>
+        <div class="poster-qr">{{ invite.site_svg|safe }}</div>
+        <p>{{ _("Scan, or type {site} in your browser.", site=invite.site) }}</p>
+      </section>
+    </div>
+  </details>
   <p class="help-link"><a href="{{ url_for('help_page') }}">{{ _("How does it work?") }}</a></p>
   <details class="system" id="admin">
     <summary>Admin</summary>

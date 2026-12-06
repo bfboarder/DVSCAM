@@ -278,7 +278,8 @@ def create_app(config_path: str | None = None) -> Flask:
     # ---- pages ---------------------------------------------------------------
     @app.get("/")
     def index():
-        return render_template("index.html", lanes=lanes.values(), title=title)
+        # the wifi QR code on the start page needs no PIN: whoever sees this page is on the wifi already
+        return render_template("index.html", lanes=lanes.values(), title=title, invite=invite)
 
     # ---- poster for the range: a QR code to join the wifi and one to open the site ----------
     wifi = config.get("wifi") or {}
@@ -296,14 +297,20 @@ def create_app(config_path: str | None = None) -> Flask:
         kind = "WPA" if password else "nopass"
         return f"WIFI:T:{kind};S:{esc(ssid)};" + (f"P:{esc(password)};" if password else "") + ";"
 
+    # made once: the wifi settings do not change while the server runs
+    _wifi_text = wifi_qr_text()
+    invite = {
+        "site": str(wifi.get("site") or "http://192.168.0.1"),
+        "ssid": wifi.get("ssid"),
+        "password": wifi.get("password") if wifi.get("show_password", True) else None,
+        "wifi_svg": qr.svg(_wifi_text) if _wifi_text else None,
+    }
+    invite["site_svg"] = qr.svg(invite["site"])
+
     @app.get("/poster")
     def poster_page():
         """Printable poster (admin): join the DVSCAM wifi, then open the site. Hang it at the lanes."""
-        site = str(wifi.get("site") or "http://192.168.0.1")
-        text = wifi_qr_text()
-        return render_template("poster.html", title=title, site=site, ssid=wifi.get("ssid"),
-                               wifi_svg=qr.svg(text) if text else None, site_svg=qr.svg(site),
-                               password=wifi.get("password") if wifi.get("show_password", True) else None)
+        return render_template("poster.html", title=title, **invite)
 
     @app.get("/help")
     def help_page():
