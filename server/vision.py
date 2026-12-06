@@ -205,17 +205,23 @@ def find_new_holes(
     noise = float(np.median(np.abs(g1b - g2b))) * 1.4826 + 0.5
     level = max(threshold, int(6 * noise))
     # In the black bull a hole only differs a little from the print (a dark background behind the
-    # card: 15-20 grey levels on a real card), so there the threshold follows the noise, with half
-    # the minimum as a floor.
-    level_bull = max(threshold // 2, int(6 * noise))
+    # card: 14-20 grey levels on a real card), so there the threshold follows the noise, with a third
+    # of the minimum as a floor.
+    level_bull = max(threshold // 3, int(6 * noise))
     # spots are found on the change in either direction, but a spot only counts when most of
     # it changed in the right direction (below). This keeps holes that cut a printed ring line
     # (partly lighter, partly darker) and drops spots that only changed the wrong way.
     # In the black bull a hole can look lighter (paper edge) OR darker (dark background behind the
     # card): there both directions count.
     absdiff = np.maximum(darker, lighter)
-    right_way = np.where(dark_area, absdiff > level_bull, diff > level)
-    either = absdiff > np.where(dark_area, level_bull, level)
+    # There only the middle of a hole passes that threshold, so a spot grows from those pixels to its
+    # neighbours above half of it: then it gets about the size of the hole.
+    seeds = dark_area & (absdiff > level_bull)
+    low = (dark_area & (absdiff > max(level_bull // 2, int(4 * noise)))).astype(np.uint8)
+    n, labels = cv2.connectedComponents(low)
+    grown = np.isin(labels, np.unique(labels[seeds & (low > 0)])) & (labels > 0) if n > 1 else seeds
+    right_way = np.where(dark_area, grown, diff > level)
+    either = np.where(dark_area, grown, absdiff > level)
     mask = ((right_way | either) * 255).astype(np.uint8)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
