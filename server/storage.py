@@ -72,6 +72,11 @@ class Storage:
             old_path.rename(db_path)
         self._db = sqlite3.connect(db_path, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
+        # WAL with synchronous=NORMAL: a commit no longer waits until the SD card has written everything
+        # (that wait took up to 9 s on a Pi, with the lock held, so other lanes and the watch pages waited too).
+        # After a power cut the database stays sound; at worst the last series is missing.
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.executescript(SCHEMA)
         for table, column, kind in MIGRATIONS:  # databases from an older version
             cols = {r["name"] for r in self._db.execute(f"PRAGMA table_info({table})")}
