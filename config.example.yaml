@@ -6,6 +6,13 @@ subtitle: ""              # e.g. the name of your club, shown under the title
 data_dir: data            # photos and database
 keep_days: 30             # delete cards (photos) older than this; the current card of a lane is always kept; 0 = never
 # admin_pin: "1234"       # PIN for Camera test, Focus, firmware and Shut down Pi; leave out = no PIN
+# Poster for the range (Admin on the start page -> Poster): a QR code to join this wifi and one to
+# open the site. Without wifi, the poster only has the site QR code. The poster shows the password.
+# wifi:
+#   ssid: DVSCAM
+#   password: "the wifi password of the access point"
+#   site: http://192.168.0.1     # address of the Pi on this wifi
+#   show_password: true          # also print the password as text under the QR code
 
 # Default card for new lanes. Can be changed per lane on the Camera test page (Set up card).
 card:
