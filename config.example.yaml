@@ -1,0 +1,46 @@
+# Copy to config.yaml and edit.
+
+title: DVS CAM            # name shown on the site
+subtitle: ""              # e.g. the name of your club, shown under the title
+# logo: branding/logo.png # picture in the header (default: branding/logo.png, if that file exists)
+data_dir: data            # photos and database
+keep_days: 30             # delete cards (photos) older than this; the current card of a lane is always kept; 0 = never
+# admin_pin: "1234"       # PIN for Camera test, Focus, firmware and Shut down Pi; leave out = no PIN
+
+# Default card for new lanes. Can be changed per lane on the Camera test page (Set up card).
+card:
+  width_mm: 450
+  height_mm: 420
+  px_per_mm: 2.0          # starting value; calculated per lane once the card corners are set
+  # Black bull(s) on the card: [x_mm, y_mm, radius_mm], measured from the top left.
+  # Only needed for the second (long) exposure. This is the bull of the example photos.
+  bulls:
+    - [225, 210, 100]
+
+# Camera mounted turned in its housing: turn every photo. left = 90 degrees counter-clockwise,
+# right = 90 degrees clockwise, 180, or none. Can also be set per camera (rotate: under camera:).
+rotate: none
+
+hole_mm: 4.5              # default calibre (.177 = 4.5 mm); the shooter can change it on the lane page
+diff_threshold: 28        # sensitivity: lower = more sensitive, more risk of false holes
+
+lanes:
+  # Developing on your PC: a folder with photos acts as the camera.
+  # The photos are sorted by name and "taken" one by one.
+  - id: 1
+    name: Lane 1
+    camera:
+      folder: examples        # example photos; put your own photos in testdata/
+    exposure: {ae: -2}        # starting value; can be changed on the camera test page
+
+  # Real ESP32 camera. Exposure:
+  #   {ae: -2}             automatic, -2 (dark) to 2 (bright)
+  #   {exp: 300, gain: 0}  fixed: shutter time 0-1200, gain 0-30 (most repeatable)
+  # dark_exposure: second, longer exposure for the black bull only (optional)
+  # - id: 2
+  #   name: Lane 2
+  #   camera:
+  #     url: http://192.168.0.102
+  #     ota_token: change-me-too   # only if OTA_TOKEN is set in the camera's config.h
+  #   exposure: {exp: 300, gain: 0}
+  #   dark_exposure: {exp: 900, gain: 0}

@@ -1,0 +1,155 @@
+/* hidden must win over display: grid/flex below */
+[hidden] { display: none !important; }
+
+:root {
+  --bg: #f6f4ef; --card: #ffffff; --ink: #1f2937; --muted: #5b6472;
+  --accent: #f08a3c; --accent-ink: #1f2937; --line: #e4e0d6; --ok: #1f7a4a; --bad: #b42318;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 18px; }
+.muted { color: var(--muted); }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.top h1 { flex: 1; }
+.back { font-size: 24px; text-decoration: none; color: var(--ink); min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+.pill { font-size: 13px; padding: 4px 10px; border-radius: 12px; background: var(--line); }
+.pill.ok { background: #d9f2e4; color: var(--ok); }
+.pill.bad { background: #fde2df; color: var(--bad); }
+.lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.lane-btn { display: grid; place-items: center; min-height: 72px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; font-size: 20px; font-weight: 600; color: var(--ink); text-decoration: none;
+  align-content: center; gap: 2px; }
+.system { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
+.system button { font-size: 14px; }
+.system .low { color: #c62828; font-weight: 600; }
+.lane-state { font-size: 13px; font-weight: 500; color: var(--muted); }
+.lane-btn.online { background: #e3f4ea; border: 2px solid var(--ok); }
+.lane-btn.online .lane-state { color: var(--ok); }
+.lane-btn.offline { background: #fbe9e7; border: 2px solid var(--bad); }
+.lane-btn.offline .lane-state { color: var(--bad); }
+.photo { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.photo img { width: 100%; height: auto; display: block; border-radius: 6px; }
+.photo figcaption { padding: 8px 4px 0; font-size: 14px; }
+.result { font-size: 18px; font-weight: 600; min-height: 1.4em; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+button { min-height: 48px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+  font-size: 16px; color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; flex: 1; }
+button:disabled { opacity: 0.5; cursor: default; }
+.history { padding-left: 20px; }
+.history li { margin: 4px 0; }
+.history button { min-height: 36px; padding: 0 10px; font-size: 14px; }
+.pick { position: relative; }
+.pick img { width: 100%; display: block; border-radius: 6px; touch-action: manipulation; }
+.pick svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px 12px; margin: 12px 0; }
+.kv { border-collapse: collapse; width: 100%; }
+.kv td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.kv td:first-child { color: var(--muted); width: 45%; }
+.choice { border: none; padding: 0; margin: 8px 0; display: flex; gap: 16px; flex-wrap: wrap; }
+.choice legend { font-weight: 600; margin-bottom: 4px; }
+.choice label, .check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.row { display: grid; gap: 6px; margin: 8px 0; }
+.row input[type=range] { width: 100%; min-height: 32px; }
+select { min-height: 44px; font-size: 16px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); }
+.top .link { font-size: 14px; color: var(--ink); }
+details.panel summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 0.35em; font-weight: 600; }
+.row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.row label input { display: block; width: 100%; min-height: 44px; font-size: 16px; margin-top: 4px; padding: 0 8px;
+  border-radius: 8px; border: 1px solid var(--line); box-sizing: border-box; }
+
+/* header with the club name and logo, on every page */
+.brand { background: linear-gradient(135deg, #18232e, #2b3a48); color: #fff; border-bottom: 3px solid var(--accent); }
+.brand-in { max-width: 760px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 12px;
+  color: inherit; text-decoration: none; }
+/* language switch, at the right of the top bar (all languages in server/i18n/) */
+.brand-bar { max-width: 760px; margin: 0 auto; display: flex; align-items: center; }
+.brand-bar .brand-in { margin: 0; flex: 1; min-width: 0; }
+.lang-switch { display: flex; gap: 2px; padding-right: 12px; }
+.lang-switch a { color: #c9d3dc; text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 6px;
+  text-transform: uppercase; }
+.lang-switch a.on { color: #fff; border-bottom: 2px solid var(--accent); }
+.brand-logo { height: 36px; width: auto; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.06em; }
+.brand-sub { font-size: 13px; color: #c9d3dc; }
+.brand.big .brand-in { padding: 20px 16px; gap: 18px; }
+.brand.big .brand-logo { height: 88px; }
+.brand.big .brand-title { font-size: 32px; }
+.brand.big .brand-sub { font-size: 17px; }
+.pick-lane { margin: 20px 0 0; font-size: 18px; color: var(--muted); font-weight: 600; }
+.lane-btn { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); transition: transform 0.1s; }
+.lane-btn:active { transform: scale(0.98); }
+
+/* lane page: calibre, can be changed between series */
+.calibre-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.calibre-row label { font-weight: 600; }
+.calibre-row select { flex: 1; min-width: 0; }
+.calibre-row input { width: 90px; min-height: 44px; font-size: 16px; padding: 0 8px; border-radius: 8px;
+  border: 1px solid var(--line); }
+.small { font-size: 13px; margin: 4px 0 0; min-height: 1.2em; }
+
+/* start page: admin block, closed by default */
+details.system summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted);
+  font-size: 14px; }
+/* lane page: link for the range officer, at the bottom */
+.admin-link { margin: 24px 0 8px; font-size: 14px; text-align: center; }
+.admin-link a { color: var(--muted); }
+#photo { cursor: zoom-in; }
+/* watch page (read only): the link on the lane page and the links on the start page */
+.watch-share { margin-top: 20px; text-align: center; color: var(--muted); }
+.watch-share a { color: var(--muted); word-break: break-all; }
+.qr-box { text-align: center; margin: 8px 0; }
+.qr { display: block; width: min(280px, 75vw); height: auto; margin: 12px auto 0; border-radius: 8px; }
+.watch-links { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+.watch-links a { color: var(--ink); white-space: nowrap; }
+/* enlarged card: full screen, tap to zoom in */
+.zoom { position: fixed; inset: 0; z-index: 10; background: #000; display: flex; flex-direction: column; }
+.zoom-box { flex: 1; overflow: auto; display: grid; place-items: center; -webkit-overflow-scrolling: touch; }
+.zoom-box img { width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; display: block; }
+.zoom-box.in { display: block; }
+.zoom-box.in img { width: 300%; max-width: none; max-height: none; cursor: zoom-out; }
+.zoom-close { position: absolute; top: 10px; right: 10px; width: 48px; padding: 0; font-size: 28px; line-height: 1;
+  background: rgba(255, 255, 255, 0.9); border: none; border-radius: 24px; }
+.zoom-hint { margin: 0; padding: 8px; text-align: center; color: #c9d3dc; font-size: 13px; }
+
+/* focusing page */
+.focus-score { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.focus-score .label { display: block; font-size: 13px; color: var(--muted); }
+.focus-score strong { font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.focus-score strong.good { color: #3c8d4e; }
+.focus-score button { margin-left: auto; }
+.focus-graph { width: 100%; height: 80px; display: block; margin: 8px 0; }
+.inline { display: inline-flex; align-items: center; gap: 6px; }
+.focus-view { overflow: auto; border-radius: 6px; background: #000; }
+.focus-view img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.focus-view.zoom img { width: 200%; max-width: none; }
+#overview-img { width: 100%; display: block; border-radius: 6px; cursor: crosshair; margin-top: 8px; }
+/* keep-the-screen-on video: playing, but out of sight */
+.keepawake { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
+/* lane page: edit the holes of a series */
+.photo-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.edit-btn { min-height: 40px; font-size: 14px; margin: 0 0 4px; }
+.edit-box { overflow: auto; max-height: 70vh; border-radius: 6px; -webkit-overflow-scrolling: touch; }
+.edit-box.in #edit-pick { width: 300%; }
+#edit-img { cursor: crosshair; }
+
+.help-link { margin: 20px 0 0; text-align: center; font-size: 16px; }
+.help-link a { color: var(--ink); font-weight: 600; }
+.help h2 { margin: 24px 0 6px; }
+.help ol, .help ul { padding-left: 22px; line-height: 1.5; }
+.help li { margin: 4px 0; }
+.help .lead { font-size: 17px; line-height: 1.5; }
+.help .note { background: #fff4e8; border-left: 4px solid var(--accent); padding: 8px 12px; border-radius: 6px; }
+.tag { padding: 1px 8px; border-radius: 10px; font-size: 14px; white-space: nowrap; }
+.tag.ok { background: #d9f2e4; color: var(--ok); }
+.tag.bad { background: #fde2df; color: var(--bad); }
+.tag.orange { background: #fde7d4; color: #b4570f; }
+.tag.grey { background: #eceae4; color: #5b6472; }
+@media print {
+  .brand, .lang-switch, .back, .admin-link { display: none !important; }
+  .help h2 { break-after: avoid; }
+}

@@ -1,0 +1,5 @@
+# Lets the DVSCAM server switch the Pi off (button "Shut down Pi" on the start page).
+# USER is replaced by your user name (see README), then installed with:
+#   sed "s/USER/$USER/g" deploy/dvscam-shutdown.sudoers | sudo tee /etc/sudoers.d/dvscam-shutdown
+#   sudo chmod 440 /etc/sudoers.d/dvscam-shutdown
+USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff

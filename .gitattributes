@@ -1,0 +1,7 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+# files that are used on the Pi as they are: always LF line endings
+deploy/* text eol=lf
+# 3D models: never touch line endings
+*.stl binary
+*.mp4 binary

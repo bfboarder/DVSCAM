@@ -1,0 +1,19 @@
+<header class="brand{{ ' big' if big else '' }}">
+  <div class="brand-bar">
+    <a class="brand-in" href="{{ url_for('index') }}">
+      {% if brand.logo %}<img class="brand-logo" src="{{ url_for('logo') }}" alt="">{% endif %}
+      <span class="brand-text">
+        <span class="brand-title">{{ brand.title }}</span>
+        {% if brand.subtitle %}<span class="brand-sub">{{ brand.subtitle }}</span>{% endif %}
+      </span>
+    </a>
+    {% if languages|length > 1 %}
+    <nav class="lang-switch" aria-label="Language">
+      {% for code, name in languages.items() %}
+      <a href="{{ url_for('set_language', code=code, next=request.full_path.rstrip('?')) }}" lang="{{ code }}"
+         title="{{ name }}" class="{{ 'on' if code == lang else '' }}">{{ code }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+</header>

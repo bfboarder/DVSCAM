@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Local settings and data
+config.yaml
+esp32/config.py
+data/
+results/
+
+# Your own logo (not in git: it belongs to your club)
+branding/*
+!branding/README.md
+
+# Your own test photos (keep the folder itself)
+testdata/*
+!testdata/README.md
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Arduino/PlatformIO
+esp32_arduino/src/config.h
+esp32_arduino/.pio/
+esp32_arduino/.vscode/
+
+# Reports: intermediate files
+docs/reports/*.png
+
+# Deploy zip and loose test photos in the root folder
+ZIP/
+/*.jpg
+
+# Personal working notes (local only)
+CLAUDE.md
+docs/overdracht.md
+
+esp32_arduino/src/config.h.*
+
+# Housing STL files (~210 MB): in the GitHub release, not in the repository
+hardware/housing/*.stl

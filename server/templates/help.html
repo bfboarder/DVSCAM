@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ _("Help") }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% include "_brand.html" %}
+<main class="wrap help">
+  <header class="top">
+    <a href="{{ url_for('index') }}" class="back" aria-label="{{ _("Back to all lanes") }}">&larr;</a>
+    <h1>{{ _("Guide for shooters") }}</h1>
+  </header>
+
+  <article>
+{% include page %}
+  </article>
+
+  <p class="admin-link"><a href="#" onclick="window.print(); return false;">{{ _("Print this guide") }}</a></p>
+</main>
+</body>
+</html>

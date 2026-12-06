@@ -1,0 +1,6 @@
+# Server (Raspberry Pi and PC)
+flask>=3.0
+requests>=2.31
+pyyaml>=6.0
+numpy>=1.26
+opencv-python-headless>=4.9

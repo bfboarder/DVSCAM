@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus {{ lane_name(lane) }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% include "_brand.html" %}
+<main class="wrap" data-lane="{{ lane.id }}">
+  <header class="top">
+    <a href="{{ url_for('camera_page', lane_id=lane.id) }}" class="back" aria-label="Back to the camera test">&larr;</a>
+    <h1>Focus {{ lane_name(lane) }}</h1>
+  </header>
+
+  <section class="panel">
+    <div class="focus-score">
+      <div><span class="label">Sharpness</span><strong id="score">–</strong></div>
+      <div><span class="label">Best</span><strong id="best">–</strong></div>
+      <button id="reset" type="button">Clear best</button>
+    </div>
+    <canvas id="graph" class="focus-graph" width="600" height="80" aria-label="Sharpness over time"></canvas>
+    <p class="muted">Turn the lens slowly and wait for each new image. The higher the number, the sharper.
+      Go just past the highest point, then turn back.</p>
+  </section>
+
+  <section class="panel">
+    <div class="actions">
+      <button id="toggle" class="primary" type="button">Start live view</button>
+      <button id="overview" type="button">Pick spot on overview</button>
+      <label class="inline">Crop
+        <select id="size">
+          <option value="320">small (320 px)</option>
+          <option value="640" selected>normal (640 px)</option>
+          <option value="1024">large (1024 px)</option>
+        </select>
+      </label>
+      <label class="inline"><input type="checkbox" id="zoom"> 2× zoom</label>
+    </div>
+    <p id="info" class="muted">Full-resolution crop from the middle of the image.</p>
+    <div class="focus-view" id="view"><img id="live" alt="Live crop"></div>
+    <div id="overview-box" hidden>
+      <p class="muted">Tap the spot you want to focus on, for example the rings or the numbers.</p>
+      <img id="overview-img" class="tap" alt="Overview of the whole frame">
+    </div>
+  </section>
+</main>
+<script src="{{ asset('focus.js') }}"></script>
+</body>
+</html>
