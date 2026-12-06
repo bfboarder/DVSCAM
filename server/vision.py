@@ -215,14 +215,19 @@ def find_new_holes(
     # In the black bull a hole can look lighter (paper edge) OR darker (dark background behind the
     # card): there both directions count.
     absdiff = np.maximum(darker, lighter)
+    # The low threshold only well inside the black: its edge to the paper moves a little between photos.
+    rim = max(1, int(round(1.5 * card.px_per_mm)))
+    core = cv2.erode(dark_area.astype(np.uint8),
+                     cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * rim + 1, 2 * rim + 1))) > 0
     # There only the middle of a hole passes that threshold, so a spot grows from those pixels to its
     # neighbours above half of it: then it gets about the size of the hole.
-    seeds = dark_area & (absdiff > level_bull)
-    low = (dark_area & (absdiff > max(level_bull // 2, int(4 * noise)))).astype(np.uint8)
+    seeds = core & (absdiff > level_bull)
+    low = (core & (absdiff > max(level_bull // 2, int(4 * noise)))).astype(np.uint8)
     n, labels = cv2.connectedComponents(low)
     grown = np.isin(labels, np.unique(labels[seeds & (low > 0)])) & (labels > 0) if n > 1 else seeds
-    right_way = np.where(dark_area, grown, diff > level)
-    either = np.where(dark_area, grown, absdiff > level)
+    rim_way = absdiff > level * 1.2                     # the edge of the black: the strict threshold
+    right_way = np.where(core, grown, np.where(dark_area, rim_way, diff > level))
+    either = np.where(core, grown, absdiff > level)
     mask = ((right_way | either) * 255).astype(np.uint8)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
@@ -248,7 +253,10 @@ def find_new_holes(
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     for contour in contours:
         area = cv2.contourArea(contour)
-        if not (min_area <= area <= max_area):
+        (cx, cy), r = cv2.minEnclosingCircle(contour)
+        # in the black only the middle of a hole shows the dark background: the spot is smaller there
+        smallest = 0.2 * expected if core[min(int(cy), core.shape[0] - 1), min(int(cx), core.shape[1] - 1)] else min_area
+        if not (smallest <= area <= max_area):
             rejected += 1
             continue
         perimeter = cv2.arcLength(contour, True)
