@@ -1,7 +1,8 @@
 [Unit]
 Description=DVSCAM server
-After=network-online.target
-Wants=network-online.target
+# Not network-online.target: the server listens on all addresses and only talks to the cameras when
+# a photo is taken, so it need not wait for the wifi (that wait can take a minute at start).
+After=network.target
 
 [Service]
 # USER is replaced by your user name (see README):
