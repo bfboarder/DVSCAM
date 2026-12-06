@@ -165,6 +165,11 @@ sudo nmcli con add type wifi ifname wlan1 con-name dvscam-ap autoconnect yes ssi
 The Pi is then `http://192.168.0.1`. Phones get an address from .10 to .99; the camera of lane N
 has the fixed address 192.168.0.(100 + N), so lanes 1 to 6 are .101 to .106.
 
+Put the adapter in a **USB 2 port** (black, not blue on a Pi 4 or 5). In a USB 3 port the Pi 5 said the
+network was up, but nothing was sent: USB 3 is known to interfere with 2.4 GHz wifi. The built-in
+wifi also had trouble connecting while the adapter was in a USB 3 port. A USB extension cable helps
+too: it puts the antenna away from the Pi.
+
 ## Cameras
 
 How to build, flash and update the camera firmware is in
