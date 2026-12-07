@@ -54,6 +54,7 @@ MIGRATIONS = [
     ("lanes", "target_id", "TEXT"),
     ("lanes", "target_auto", "INTEGER"),
     ("lanes", "frame_scale", "REAL"),
+    ("lanes", "rotate", "TEXT"),
     ("series", "dark_path", "TEXT"),
     ("series", "meta", "TEXT"),
 ]
@@ -149,6 +150,13 @@ class Storage:
     def set_distance(self, lane_id: int, distance_m: float | None) -> None:
         with self._lock:
             self._db.execute("UPDATE lanes SET distance_m = ? WHERE id = ?", (distance_m, lane_id))
+            self._db.commit()
+
+    def set_rotate(self, lane_id: int, rotate: str) -> None:
+        """How the photos are turned (instead of 'rotate' in config.yaml). The corners and bulls belong to
+        the old position, so they are cleared: 'Set up card' is needed again."""
+        with self._lock:
+            self._db.execute("UPDATE lanes SET rotate = ?, corners = NULL, bulls = NULL WHERE id = ?", (rotate, lane_id))
             self._db.commit()
 
     def set_bulls(self, lane_id: int, bulls: list | None) -> None:

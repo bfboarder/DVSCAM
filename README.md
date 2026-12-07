@@ -183,7 +183,7 @@ number; after that, updates go over wifi from the **Camera test** page.
 | Camera | ESP32-S3 N16R8 with OV5640, external IPEX antenna (diymore/GoouuuTech) |
 | Lens | M12 × 0.5, 12 mm, in a printed lens extender (`hardware/lens_extender/`) |
 | Power | 4 × AA NiMH 2800 mAh, straight on 5 V (no alkaline: the voltage is too high) |
-| Housing | 3D print (PETG), STL files in the [release](https://github.com/bfboarder/DVSCAM/releases/latest), see `hardware/housing/`; the camera sits turned, see `rotate` in `config.yaml` |
+| Housing | 3D print (PETG), STL files in the [release](https://github.com/bfboarder/DVSCAM/releases/latest), see `hardware/housing/`; the camera sits turned: choose *Turn the photos* on the Camera test page, or `rotate` in `config.yaml` |
 
 Base unit: Raspberry Pi 3B+ (1 GB is enough: a series takes ~1.5 s) with Raspberry Pi OS Lite 64-bit,
 and a USB wifi adapter with antenna as the access point (tested: BrosTrend AXE3000, MT7921AU).
