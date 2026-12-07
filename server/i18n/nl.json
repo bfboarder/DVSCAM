@@ -191,5 +191,6 @@
   "25 m precision / 50 m pistol": "25 m precisie / 50 m pistool",
   "25 m rapid fire / duel pistol": "25 m snelvuur / duelpistool",
   "300 m rifle": "300 m geweer",
-  "Recognised: {name}.": "Herkend: {name}."
+  "Recognised: {name}.": "Herkend: {name}.",
+  "Choose none, left, right or 180": "Kies none, left, right of 180"
 }

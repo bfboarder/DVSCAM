@@ -20,13 +20,14 @@ of the target card.
 ### The camera is turned 90 degrees
 
 In this housing the camera sits 90 degrees turned. The OV5640 can only mirror the image, not turn
-it, so the server turns every photo. Set this in `config.yaml` on the Pi:
+it, so the server turns every photo. Choose this per lane on the **Camera test** page (*Turn the
+photos*), or set the starting value for all lanes in `config.yaml` on the Pi:
 
 ```yaml
 rotate: left      # 90 degrees counter-clockwise; also right, 180 or none
 ```
 
-The image is then 1920 × 2560 (portrait). After changing `rotate`, run **Set up card** again for
+The image is then 1920 × 2560 (portrait). After changing it, run **Set up card** again for
 each lane, because the old card corners no longer fit.
 
 ## Raspberry Pi 3B+ (base unit)

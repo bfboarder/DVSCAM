@@ -26,6 +26,7 @@ card:
 
 # Camera mounted turned in its housing: turn every photo. left = 90 degrees counter-clockwise,
 # right = 90 degrees clockwise, 180, or none. Can also be set per camera (rotate: under camera:).
+# This is the starting value: a choice made on the Camera test page goes before it.
 rotate: none
 
 hole_mm: 4.5              # default calibre (.177 = 4.5 mm); the shooter can change it on the lane page
