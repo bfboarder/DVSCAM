@@ -73,6 +73,7 @@
     if (!lane.corners) document.querySelector("input[name=region][value=card]").disabled = true;
     showCardSize(lane.card);
     $("distance").value = lane.distance_m ?? "";
+    $("rotate").value = lane.rotate;
     syncControls();
   }
 
@@ -100,6 +101,19 @@
         ? `Saved: ${fmt(r.distance_m)} m. Group sizes also in MOA and mrad from the next series.`
         : "No distance: group sizes in mm only.";
     } catch (e) { $("distance-msg").textContent = e.message; }
+  });
+
+  // ---- how the camera sits in its housing ---------------------------------------------
+  $("btn-rotate").addEventListener("click", async () => {
+    try {
+      const r = await api("/rotate", { rotate: $("rotate").value });
+      if (!r.changed) { $("rotate-msg").textContent = "Nothing changed."; return; }
+      $("rotate-msg").textContent = "Saved. Check the test photo below, then run Set up card and New card.";
+      document.querySelector("input[name=region][value=full]").checked = true;   // the corners are cleared
+      document.querySelector("input[name=region][value=card]").disabled = true;
+      await shot(exposure());
+      status();
+    } catch (e) { $("rotate-msg").textContent = e.message; }
   });
 
   // ---- test photos --------------------------------------------------------------

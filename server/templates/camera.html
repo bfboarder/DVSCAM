@@ -32,6 +32,19 @@
       </div>
     </div>
     <p id="distance-msg" class="muted small" aria-live="polite"></p>
+    <div class="row">
+      <label for="rotate">Turn the photos (how the camera sits in its housing)</label>
+      <div class="calibre-row" style="margin-top:0">
+        <select id="rotate">
+          <option value="none">Not turned</option>
+          <option value="left">90° to the left (counter-clockwise)</option>
+          <option value="right">90° to the right (clockwise)</option>
+          <option value="180">Upside down (180°)</option>
+        </select>
+        <button id="btn-rotate" type="button">Save</button>
+      </div>
+    </div>
+    <p id="rotate-msg" class="muted small" aria-live="polite">Another choice clears the card corners of this lane: run Set up card again.</p>
     <p class="muted">After placing or moving the camera: find the card in the image and check the corners.</p>
     <div class="actions">
       <button type="button" class="primary"
