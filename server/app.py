@@ -22,7 +22,7 @@ from flask import (Flask, Response, abort, jsonify, redirect, render_template, r
                    g, send_from_directory, session, url_for)
 
 from . import i18n, qr, recognise, targets, vision
-from .cameras import make_camera
+from .cameras import make_camera, rotation
 from .config import ROOT, load_config
 from .storage import Storage
 
@@ -66,6 +66,9 @@ def create_app(config_path: str | None = None) -> Flask:
             "lock": threading.Lock(),  # one capture per lane at a time
             "frame": None,             # (width, height) of the full camera frame
         }
+        chosen = storage.lane(lane_id).get("rotate")      # set on the Camera test page: goes before config.yaml
+        if chosen:
+            lanes[lane_id]["camera"].rotate = rotation(chosen)
 
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024   # firmware uploads (~1 MB)
@@ -82,7 +85,7 @@ def create_app(config_path: str | None = None) -> Flask:
     app.permanent_session_lifetime = timedelta(hours=12)
     ADMIN_PAGES = {"camera_page", "focus_page", "poster_page"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
-    ADMIN_API = {"api_shutdown", "api_distance", "api_set_exposure",
+    ADMIN_API = {"api_shutdown", "api_distance", "api_rotate", "api_set_exposure",
                  "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus"}
 
     def is_admin() -> bool:
@@ -420,6 +423,7 @@ def create_app(config_path: str | None = None) -> Flask:
             "hole_mm": info["hole_mm"],
             "calibre": info.get("calibre"),
             "distance_m": info.get("distance_m"),
+            "rotate": lane["camera"].rotate,
             "target": info.get("target_id") if lane_target(info) else None,
             "target_name": tr(lane_target(info).name) if lane_target(info) else None,
             "target_auto": target_auto(info),
@@ -545,6 +549,26 @@ def create_app(config_path: str | None = None) -> Flask:
                 abort(400, "Distance must be between 1 and 1500 m")
         storage.set_distance(lane_id, distance)
         return jsonify({"distance_m": distance})
+
+    @app.post("/api/lanes/<int:lane_id>/rotate")
+    def api_rotate(lane_id: int):
+        """How the camera sits in its housing (Camera test page): none, left, right or 180. Goes before
+        'rotate' in config.yaml. Another position clears the corners: the card must be set up again."""
+        lane = get_lane(lane_id)
+        value = (request.get_json(silent=True) or {}).get("rotate")
+        try:
+            if value is None:
+                raise ValueError
+            rotate = rotation(value)
+        except ValueError:
+            abort(400, "Choose none, left, right or 180")
+        with lane["lock"]:                        # not halfway a photo
+            changed = rotate != lane["camera"].rotate
+            if changed:
+                storage.set_rotate(lane_id, rotate)
+                lane["camera"].rotate = rotate
+                lane["frame"] = None              # width and height may be swapped
+        return jsonify({"rotate": rotate, "changed": changed})
 
     @app.post("/api/lanes/<int:lane_id>/exposure")
     def api_set_exposure(lane_id: int):
