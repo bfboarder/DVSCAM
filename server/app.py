@@ -470,7 +470,28 @@ def create_app(config_path: str | None = None) -> Flask:
         px = vision.suggest_px_per_mm(corners, card.width_mm, card.height_mm)
         storage.set_px_per_mm(lane_id, px)
         found = measure_from_preview(lane_id)
-        return jsonify({"ok": True, "px_per_mm": px, "bulls": found, "recognised": recognised})
+        wrong = None
+        if not recognised:
+            preview = cv2.imread(str(storage.path("lane%d" % lane_id, "preview.jpg")), cv2.IMREAD_GRAYSCALE)
+            wrong = wrong_card(lane_id, preview, corners)
+        return jsonify({"ok": True, "px_per_mm": px, "bulls": found, "recognised": recognised, "wrong_card": wrong})
+
+    def wrong_card(lane_id: int, small, corners) -> dict | None:
+        """Does another card hang there than the type set on the lane? small: the whole frame at half size.
+        Only a warning: the shooter decides. Returns the set type and the types that fit better, or None."""
+        chosen = lane_target(storage.lane(lane_id))
+        if small is None or chosen is None:
+            return None
+        try:
+            better = recognise.better_types(small, [[x / 2, y / 2] for x, y in corners], chosen, recognisable_types())
+        except Exception:                        # never let this check stop a new card
+            app.logger.exception("checking the chosen card")
+            return None
+        if not better:
+            return None
+        log.info("Lane %s: %s is set, but this looks like %s", lane_id, chosen.id, ", ".join(t.id for t in better))
+        return {"chosen": {"id": chosen.id, "name": chosen.name},
+                "better": [{"id": t.id, "name": t.name} for t in better]}
 
     def recognise_at_setup(lane_id: int, corners) -> dict | None:
         """'Set up card' with 'Recognise automatically': the tapped corners are the card's edges, so the
@@ -500,7 +521,9 @@ def create_app(config_path: str | None = None) -> Flask:
     def api_target(lane_id: int):
         """The card on this lane (lane page, for the shooter): a card type from the list, with a score,
         or {"target": null, "width_mm", "height_mm"} for a card of a free size. Takes effect from the next
-        'New card'; another size also needs 'Set up card'."""
+        'New card'; another size also needs 'Set up card'.
+        "framed": true comes from the warning for a wrong card: the corners already are the edges of this card,
+        so no new set-up is needed, and 'Recognise automatically' stays as it was."""
         get_lane(lane_id)
         body = request.get_json(silent=True) or {}
         tid = body.get("target") or None
@@ -509,12 +532,13 @@ def create_app(config_path: str | None = None) -> Flask:
             info = storage.lane(lane_id)
             return jsonify({"target": info.get("target_id") if lane_target(info) else None, "auto": True,
                             **lane_card(info).__dict__, "size_changed": False})
-        storage.set_target_auto(lane_id, False)
+        framed = bool(tid and body.get("framed") and storage.get_corners(lane_id))
+        if tid and tid not in card_types:
+            abort(400, "Unknown card type")
+        if not framed:
+            storage.set_target_auto(lane_id, False)
         if tid:
-            target = card_types.get(tid)
-            if target is None:
-                abort(400, "Unknown card type")
-            width, height = target.card
+            width, height = card_types[tid].card
         else:
             try:
                 width = float(body["width_mm"])
@@ -531,10 +555,12 @@ def create_app(config_path: str | None = None) -> Flask:
         if info["corners"]:
             px = vision.suggest_px_per_mm(info["corners"], width, height)
             storage.set_px_per_mm(lane_id, px)
+        if framed:
+            save_frame_scale(lane_id, info["corners"], width, height)
         found = measure_from_preview(lane_id)     # other card: measure the bull(s) again
         resized = abs(before.width_mm - width) > 1 or abs(before.height_mm - height) > 1
-        return jsonify({"target": tid, "auto": False, "width_mm": width, "height_mm": height, "px_per_mm": px,
-                        "bulls": found, "size_changed": resized})
+        return jsonify({"target": tid, "auto": target_auto(info), "width_mm": width, "height_mm": height, "px_per_mm": px,
+                        "bulls": found, "size_changed": resized and not framed})
 
     # ---- own cards (/cards, admin) ------------------------------------------------------------------
     @app.get("/cards")
@@ -1128,6 +1154,11 @@ def create_app(config_path: str | None = None) -> Flask:
             meta.pop("target", None)
             if target:
                 meta["target"] = target.id
+            # chosen by hand, or not recognised: does the card set on the lane fit what hangs there?
+            if not rec.get("target") and meta.get("card_check") != "moved":
+                wrong = wrong_card(lane_id, result.image[::2, ::2], corners)
+                if wrong:
+                    meta["wrong_card"] = wrong
             x, y, bw, bh = (int(v) for v in vision.card_region(corners, (w, h)))
             result.image = np.ascontiguousarray(result.image[y:y + bh, x:x + bw])
             result.origin = (x, y)

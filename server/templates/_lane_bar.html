@@ -1,0 +1,9 @@
+{# one slim bar instead of the logo and a title below it: leaves room for the photo #}
+<header class="brand">
+  <div class="brand-bar lane-bar">
+    <a href="{{ url_for('index') }}" class="back" aria-label="{{ _("Back to all lanes") }}">&larr;</a>
+    <h1>{{ lane_name(lane) }}</h1>
+    <span id="{{ pill_id }}" class="pill">{{ pill_text }}</span>
+    {% include "_lang.html" %}
+  </div>
+</header>
