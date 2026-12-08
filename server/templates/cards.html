@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ _("Cards") }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% include "_brand.html" %}
+<main class="wrap">
+  <header class="top">
+    <a href="{{ url_for('index') }}" class="back" aria-label="{{ _("Back to all lanes") }}">&larr;</a>
+    <h1>{{ _("Cards") }}</h1>
+  </header>
+  <p id="msg" class="card-msg" role="status" hidden></p>
+
+  <div id="lists">
+    <section class="panel">
+      <h2>{{ _("Own cards") }}</h2>
+      <p class="muted" id="no-own" hidden>{{ _("No own cards yet. Make a new one, or copy a standard card and change what is different.") }}</p>
+      <ul class="card-list" id="own"></ul>
+      <div class="actions"><button type="button" class="primary" id="btn-new">{{ _("New card type") }}</button></div>
+      <div class="actions">
+        <a class="button" id="btn-export" href="{{ url_for('api_export_cards') }}" hidden>{{ _("Download all own cards") }}</a>
+        <button type="button" id="btn-import">{{ _("Add cards from a file") }}</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="muted small">{{ _("With a downloaded file, another club can add your cards to its own system.") }}</p>
+    </section>
+    <section class="panel">
+      <h2>{{ _("Standard cards") }}</h2>
+      <ul class="card-list" id="standard"></ul>
+    </section>
+  </div>
+
+  <form id="form" class="panel" hidden novalidate>
+    <h2 id="form-title"></h2>
+    <p class="muted">{{ _("Measure the card with a ruler. Everything is in mm, and rings are diameters: straight across, from edge to edge.") }}</p>
+    <figure class="card-preview">
+      <svg id="preview" role="img" aria-label="{{ _("Drawing of the card") }}"></svg>
+      <figcaption class="muted small" id="preview-text"></figcaption>
+    </figure>
+
+    <div class="field" data-field="name">
+      <label for="f-name">{{ _("Name") }}</label>
+      <input id="f-name" maxlength="60" autocomplete="off">
+    </div>
+    <div class="row two">
+      <div class="field" data-field="card">
+        <label for="f-w">{{ _("Card width (mm)") }}</label>
+        <input id="f-w" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="f-h">{{ _("Card height (mm)") }}</label>
+        <input id="f-h" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="field" data-field="black_diameter">
+        <label for="f-black">{{ _("Diameter of the black (mm)") }}</label>
+        <input id="f-black" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="field" data-field="visuals">
+        <label for="f-visuals">{{ _("Number of black bulls on the card") }}</label>
+        <input id="f-visuals" inputmode="numeric" autocomplete="off">
+      </div>
+    </div>
+
+    <fieldset class="rings field" data-field="rings">
+      <legend>{{ _("Diameter of each ring (mm)") }}</legend>
+      <p class="muted small">{{ _("Are all rings the same distance apart? Fill in the two smallest rings, then tap the button. Leave rings that are not on the card empty.") }}</p>
+      <div class="ring-grid" id="rings"></div>
+      <div class="actions">
+        <button type="button" id="btn-fill">{{ _("Work out the other rings") }}</button>
+        <button type="button" id="btn-clear">{{ _("Clear the rings") }}</button>
+      </div>
+      <p id="fill-msg" class="muted small" aria-live="polite"></p>
+    </fieldset>
+
+    <details id="more">
+      <summary>{{ _("More settings") }}</summary>
+      <div class="row two">
+        <div class="field" data-field="inner_ten">
+          <label for="f-inner">{{ _("Diameter of the inner ten, X (mm)") }}</label>
+          <input id="f-inner" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-xrule">{{ _("When is it an X?") }}</label>
+          <select id="f-xrule">
+            <option value="touch">{{ _("The hole touches the inner ten") }}</option>
+            <option value="inside">{{ _("The hole is completely inside it") }}</option>
+          </select>
+        </div>
+        <div class="field" data-field="max_score">
+          <label for="f-max">{{ _("Highest score the camera may give") }}</label>
+          <input id="f-max" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="field" data-field="ring_line">
+          <label for="f-line">{{ _("Thickness of the ring lines (mm)") }}</label>
+          <input id="f-line" inputmode="decimal" autocomplete="off">
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="f-outside"> {{ _("Insert card: a hole outside the rings is not a miss") }}</label>
+    </details>
+
+    <label class="check"><input type="checkbox" id="f-recognise"> {{ _("Recognise this card automatically") }}</label>
+    <div class="field">
+      <label for="f-replaces">{{ _("Use instead of a standard card") }}</label>
+      <select id="f-replaces"><option value="">{{ _("No, next to the standard cards") }}</option></select>
+    </div>
+    <p id="form-error" class="field-error" role="alert"></p>
+    <div class="actions">
+      <button type="submit" class="primary" id="btn-save">{{ _("Save") }}</button>
+      <button type="button" id="btn-cancel">{{ _("Cancel") }}</button>
+    </div>
+  </form>
+</main>
+<script src="{{ asset('cards.js') }}"></script>
+</body>
+</html>

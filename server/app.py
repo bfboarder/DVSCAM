@@ -38,8 +38,10 @@ def create_app(config_path: str | None = None) -> Flask:
     data_dir = config["data_dir"]
     storage = Storage(data_dir)
     keep_days = int(config.get("keep_days", 30))
-    card_types = targets.load()          # ring targets for the score (server/targets.json)
-    log.info("%d card types loaded", len(card_types))
+    standard_types = targets.load()      # ring targets for the score (server/targets.json)
+    own_cards = targets.OwnTargets(Path(data_dir) / "my_targets.json", standard_types)     # made on /cards
+    card_types = {**standard_types, **own_cards.types()}        # a new dict after every change on /cards
+    log.info("%d card types loaded, %d of them own cards", len(card_types), len(own_cards.cards))
 
     def remove_old_cards() -> None:
         """Delete the photos of cards older than keep_days, so the SD card does not fill up."""
@@ -83,10 +85,11 @@ def create_app(config_path: str | None = None) -> Flask:
         key_file.write_text(secrets.token_hex(32))
     app.secret_key = key_file.read_text().strip()
     app.permanent_session_lifetime = timedelta(hours=12)
-    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page"}   # the poster shows the wifi password
+    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
     ADMIN_API = {"api_shutdown", "api_distance", "api_rotate", "api_set_exposure",
-                 "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus"}
+                 "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus",
+                 "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards"}
 
     def is_admin() -> bool:
         return not admin_pin or session.get("admin") == admin_pin
@@ -229,6 +232,15 @@ def create_app(config_path: str | None = None) -> Flask:
         """The card type chosen on this lane, or None (a card of a free size: no score)."""
         return card_types.get(info.get("target_id") or "")
 
+    def offered_types() -> dict[str, targets.Target]:
+        """The cards a shooter can choose: own cards first, without standard cards an own card replaces."""
+        replaced = {t.replaces for t in card_types.values() if t.replaces}
+        offered = {tid: t for tid, t in card_types.items() if tid not in replaced}
+        return dict(sorted(offered.items(), key=lambda item: item[0] in standard_types))
+
+    def recognisable_types() -> dict[str, targets.Target]:
+        return {tid: t for tid, t in offered_types().items() if t.recognise}
+
     def save_frame_scale(lane_id: int, corners, width_mm: float, height_mm: float) -> None:
         storage.set_frame_scale(lane_id, math.sqrt(cv2.contourArea(np.float32(corners)) / (width_mm * height_mm)))
 
@@ -323,7 +335,12 @@ def create_app(config_path: str | None = None) -> Flask:
 
     @app.get("/lane/<int:lane_id>")
     def lane_page(lane_id: int):
-        return render_template("lane.html", lane=get_lane(lane_id), title=title, targets=list(card_types.values()))
+        lane = get_lane(lane_id)
+        offered = offered_types()
+        now = lane_target(storage.lane(lane_id))            # also when it is no longer offered
+        if now:
+            offered.setdefault(now.id, now)
+        return render_template("lane.html", lane=lane, title=title, targets=list(offered.values()))
 
     @app.get("/lane/<int:lane_id>/watch")
     def watch_page(lane_id: int):
@@ -356,6 +373,9 @@ def create_app(config_path: str | None = None) -> Flask:
 
     @app.get("/files/<path:filename>")
     def files(filename: str):
+        """Only the photos of the lanes: the data folder also has the database and the login key."""
+        if not re.fullmatch(r"lane\d+/(?:card\d+/)?\w+\.(?:jpg|png)", filename):
+            abort(404)
         return send_from_directory(data_dir, filename)
 
     # ---- API: lane info and settings -----------------------------------------
@@ -462,7 +482,7 @@ def create_app(config_path: str | None = None) -> Flask:
         info = storage.lane(lane_id)
         stored = info.get("frame_scale")
         try:
-            best, _ = recognise.recognise_framed(preview, [[x / 2, y / 2] for x, y in corners], card_types,
+            best, _ = recognise.recognise_framed(preview, [[x / 2, y / 2] for x, y in corners], recognisable_types(),
                                                  stored / 2 if stored else None)
         except Exception:
             app.logger.exception("recognising the card at set-up")
@@ -515,6 +535,124 @@ def create_app(config_path: str | None = None) -> Flask:
         resized = abs(before.width_mm - width) > 1 or abs(before.height_mm - height) > 1
         return jsonify({"target": tid, "auto": False, "width_mm": width, "height_mm": height, "px_per_mm": px,
                         "bulls": found, "size_changed": resized})
+
+    # ---- own cards (/cards, admin) ------------------------------------------------------------------
+    @app.get("/cards")
+    def cards_page():
+        return render_template("cards.html", title=title)
+
+    def say(p: tuple[str, dict]) -> str:
+        return tr(p[0], **p[1])
+
+    def refuse(e: targets.Invalid):
+        return jsonify({"error": tr("Check the fields in red"), "fields": {k: say(p) for k, p in e.errors.items()}}), 400
+
+    def cards_changed() -> None:
+        nonlocal card_types
+        card_types = {**standard_types, **own_cards.types()}
+
+    def lanes_with(tid: str) -> list[int]:
+        return [i for i in lanes if storage.lane(i).get("target_id") == tid]
+
+    def card_names(ids: list[int]) -> str:
+        return ", ".join(lane_name(lanes[i]) for i in ids)
+
+    @app.get("/api/cards")
+    def api_cards():
+        """All cards for the /cards page: {"own": [...], "standard": [...], "messages": [...]}."""
+        replaced = {t.replaces: t.id for t in card_types.values() if t.replaces}
+        standard = [{**t.to_dict(), "name": tr(t.name), "x_rule": t.x_rule, "ring_line": t.ring_line,
+                     "replaced": t.id in replaced} for t in standard_types.values()]
+        own = [{**c, "ring_line": max(c["ring_line"]) if c.get("ring_line") else None,
+                "lanes": card_names(lanes_with(tid))} for tid, c in own_cards.cards.items()]
+        return jsonify({"own": own, "standard": standard, "messages": own_cards.messages})
+
+    def saved(tid: str, note: str = ""):
+        card = card_types[tid]
+        notes = [note] if note else []
+        if card.recognise:
+            other = targets.lookalike(card, recognisable_types().values())
+            if other:
+                notes.append(tr("This card looks almost the same as \"{name}\" to the camera, so neither may be recognised by itself. Use it instead of that card, or switch off the recognition of this one.",
+                                name=tr(other.name)))
+        return jsonify({"id": tid, "notes": notes})
+
+    @app.post("/api/cards")
+    def api_add_card():
+        try:
+            tid = own_cards.save(request.get_json(silent=True))
+        except targets.Invalid as e:
+            return refuse(e)
+        cards_changed()
+        log.info("Own card added: %s", tid)
+        return saved(tid)
+
+    @app.put("/api/cards/<tid>")
+    def api_change_card(tid: str):
+        before = card_types.get(tid)
+        try:
+            own_cards.save(request.get_json(silent=True), tid)
+        except targets.Invalid as e:
+            return refuse(e)
+        except KeyError:
+            abort(404, "Unknown card type")
+        cards_changed()
+        log.info("Own card changed: %s", tid)
+        # lanes with this card: the corners stay (they are the card's edges), the size and the bulls follow
+        now, used = card_types[tid], lanes_with(tid)
+        if now.card == before.card and now.black_diameter == before.black_diameter and now.visuals == before.visuals:
+            used = []
+        for lane_id in used:
+            storage.set_card_size(lane_id, {"width_mm": now.card[0], "height_mm": now.card[1]})
+            corners = storage.lane(lane_id)["corners"]
+            if corners:
+                storage.set_px_per_mm(lane_id, vision.suggest_px_per_mm(corners, *now.card))
+                save_frame_scale(lane_id, corners, *now.card)
+            measure_from_preview(lane_id)
+        return saved(tid, tr("This card is in use on {lanes}: tap New card there before the next series.", lanes=card_names(used)) if used else "")
+
+    @app.delete("/api/cards/<tid>")
+    def api_delete_card(tid: str):
+        if tid not in own_cards.cards:
+            abort(404, "Unknown card type")
+        used = lanes_with(tid)
+        if used:
+            return jsonify({"error": tr("This card is in use on {lanes}: choose another card there first.", lanes=card_names(used))}), 409
+        own_cards.delete(tid)
+        cards_changed()
+        log.info("Own card deleted: %s", tid)
+        return jsonify({"ok": True})
+
+    @app.get("/cards/export")
+    def api_export_cards():
+        """Own cards as a file to share: all of them, or one with ?id=."""
+        tid = request.args.get("id")
+        if tid and tid not in own_cards.cards:
+            abort(404, "Unknown card type")
+        chosen = [own_cards.cards[tid]] if tid else list(own_cards.cards.values())
+        chosen = [{k: v for k, v in c.items() if k != "replaces"} for c in chosen]
+        text = json.dumps({"format": targets.FILE_FORMAT, "unit": "mm", "targets": chosen}, ensure_ascii=False, indent=2)
+        name = f"dvscam-{tid.removeprefix('own_').replace('_', '-')}.json" if tid else "dvscam-cards.json"
+        return Response(text + "\n", mimetype="application/json",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.post("/api/cards/import")
+    def api_import_cards():
+        """A file made with the download button (here or at another club). Cards are added, never replaced."""
+        raw = request.get_data()
+        if len(raw) > 1024 * 1024:
+            abort(400, "This file is too big for a list of cards")
+        try:
+            data = json.loads(raw.decode("utf-8-sig"))
+        except (ValueError, RecursionError):
+            abort(400, "This is not a file with cards")
+        try:
+            result = own_cards.add_from_file(data)
+        except targets.Invalid as e:
+            return jsonify({"error": say(next(iter(e.errors.values())))}), 400
+        cards_changed()
+        log.info("Own cards from a file: %d added", len(result["added"]))
+        return jsonify({**result, "wrong": [{"name": n, "error": say(p)} for n, p in result["wrong"]]})
 
     @app.post("/api/lanes/<int:lane_id>/calibre")
     def api_calibre(lane_id: int):
@@ -753,7 +891,7 @@ def create_app(config_path: str | None = None) -> Flask:
         stored = storage.lane(lane_id).get("frame_scale")
         scale = (stored if stored else math.sqrt(cv2.contourArea(np.float32(corners)) / (card.width_mm * card.height_mm))) / 2
         try:
-            best, matches = recognise.recognise(small, scale, card_types, near=half)
+            best, matches = recognise.recognise(small, scale, recognisable_types(), near=half)
         except Exception:
             app.logger.exception("recognising the card")
             return {"sure": False}
