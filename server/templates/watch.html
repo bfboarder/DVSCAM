@@ -11,10 +11,7 @@
 <main class="wrap" data-lane="{{ lane.id }}">
   <p class="muted small">{{ _("Read only: this page follows the lane by itself.") }}</p>
 
-  <figure class="photo">
-    <img id="photo" alt="{{ _("Card on this lane") }}" hidden title="{{ _("Tap to enlarge") }}">
-    <figcaption id="caption" class="muted">{{ _("No card on this lane yet.") }}</figcaption>
-  </figure>
+  {% with no_photo = _("No card on this lane yet.") %}{% include "_photo.html" %}{% endwith %}
   <p id="result" class="result" aria-live="polite"></p>
   <div class="photo-tools">
     <button id="btn-marks" type="button" class="edit-btn" hidden>{{ _("Hide marks") }}</button>
@@ -22,7 +19,6 @@
   </div>
   <p id="card-info" class="muted small"></p>
   <p id="offset" class="small"></p>
-  <ol id="history" class="history"></ol>
 
   {% include "_qr.html" %}
   <p class="admin-link"><a href="{{ url_for('help_page') }}">{{ _("Help") }}</a></p>
