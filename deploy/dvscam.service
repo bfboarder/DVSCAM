@@ -5,8 +5,8 @@ Description=DVSCAM server
 After=network.target
 
 [Service]
-# USER is replaced by your user name (see README):
-#   sed -i "s/USER/$USER/g" deploy/dvscam.service
+# USER is replaced by your user name (see docs/guide.md):
+#   sed "s/USER/$USER/g" deploy/dvscam.service | sudo tee /etc/systemd/system/dvscam.service
 User=USER
 WorkingDirectory=/home/USER/dvscam
 # Python and the packages from apt (no venv)

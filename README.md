@@ -49,6 +49,11 @@ called `DVSCAM` / `dvscam` (without the space).
 4. **Camera test** (for the range officer or admin; behind a PIN when `admin_pin` is set in `config.yaml`): status and signal strength, exposure, test photos, a
    wifi test, distance to the card, **Set up card** (automatic corners with a check) and **Focus** (live view with a sharpness score).
 
+## Installation and admin
+
+The **[installation and admin guide](docs/guide.md)** takes you from an empty Raspberry Pi or a Windows PC to a working lane,
+and covers flashing the cameras, updates, backups and solving problems.
+
 ## Folders
 
 | Folder | Contents |
@@ -62,7 +67,7 @@ called `DVSCAM` / `dvscam` (without the space).
 | `testdata/` | Put your own test photos here (not committed) |
 | `deploy/` | Start automatically on the Pi (systemd) |
 | `windows/` | Installer for a Windows PC |
-| `docs/` | Test plan, images for this README |
+| `docs/` | [Installation and admin guide](docs/guide.md), test plan, images |
 | `docs/reports/` | White paper and roadmap (PDF + the Python scripts that make them) |
 | `hardware/lens_extender/` | 3D-printed lens extender for the M12 lens (OpenSCAD, STL, generator) |
 | `hardware/housing/` | 3D-printed camera and Pi housing (the STL files are in the [release](https://github.com/bfboarder/DVSCAM/releases/latest)) |
@@ -136,121 +141,11 @@ python tools/compare.py examples/02_series1.jpg examples/03_series2.jpg --corner
 python tools/compare.py testdata/clean.jpg testdata/shot.jpg --pick
 ```
 
-## On the Raspberry Pi
-
-Raspberry Pi OS **64-bit** (Bookworm, Trixie or newer). All packages come from apt, no venv needed:
-
-```bash
-sudo apt install -y python3-flask python3-opencv python3-numpy python3-yaml python3-requests
-```
-
-Get the code on the Pi:
-
-```bash
-git clone https://github.com/bfboarder/DVSCAM.git ~/dvscam && cd ~/dvscam
-cp config.example.yaml config.yaml   # fill in the camera addresses (nano config.yaml)
-python3 -m server                    # test: http://<pi-address>:8000, stop with Ctrl+C
-```
-
-Start automatically at boot (on port 80, so just `http://<pi-address>`):
-
-```bash
-sed -i "s/USER/$USER/g" deploy/dvscam.service
-sudo cp deploy/dvscam.service /etc/systemd/system/
-sudo systemctl enable --now dvscam
-systemctl status dvscam          # should say "active (running)"
-journalctl -u dvscam -f          # follow the log
-```
-
-Optional, for the **Shut down Pi** button on the start page: allow the server to switch the Pi off
-(only that command):
-
-```bash
-sed "s/USER/$USER/g" deploy/dvscam-shutdown.sudoers | sudo tee /etc/sudoers.d/dvscam-shutdown
-sudo chmod 440 /etc/sudoers.d/dvscam-shutdown
-```
-
-To update: `git pull && sudo systemctl restart dvscam`.
-
-### Own wifi network
-
-The Pi runs its own 2.4 GHz network for the cameras and the phones, on a USB wifi adapter
-(the built-in wifi stays free, e.g. for your home network). With NetworkManager (the default on
-Raspberry Pi OS); the adapter may have another name than `wlan1`, see `nmcli device`:
-
-```bash
-sudo nmcli con add type wifi ifname wlan1 con-name dvscam-ap autoconnect yes ssid DVSCAM \
-  mode ap wifi.band bg wifi.channel 6 \
-  ipv4.method shared ipv4.addresses 192.168.0.1/24 ipv4.shared-dhcp-range 192.168.0.10,192.168.0.99 \
-  wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
-  wifi-sec.psk "<choose a password>"
-```
-
-The Pi is then `http://192.168.0.1`. Phones get an address from .10 to .99; the camera of lane N
-has the fixed address 192.168.0.(100 + N), so lanes 1 to 6 are .101 to .106.
-
-`proto rsn`, `pairwise ccmp` and `group ccmp` mean WPA2 with AES only. Without them a camera was connected to
-the network, but the Pi could not find it. For a network that is already there:
-
-```bash
-sudo nmcli con modify dvscam-ap wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp
-sudo nmcli con up dvscam-ap
-```
-
-Put the adapter in a **USB 2 port** (black, not blue on a Pi 4 or 5). In a USB 3 port the Pi 5 said the
-network was up, but nothing was sent: USB 3 is known to interfere with 2.4 GHz wifi. The built-in
-wifi also had trouble connecting while the adapter was in a USB 3 port. A USB extension cable helps
-too: it puts the antenna away from the Pi.
-
-## On a Windows PC
-
-A Windows 10 or 11 PC (64-bit) can do the work of the Pi. Run `DVSCAM-Setup-<version>.exe`; Python and everything else
-is in it. Windows warns about an unknown publisher, because the file is not signed: *More info* → *Run anyway*.
-
-- The **DVS CAM** shortcut starts the server and opens the site. Right-click the icon next to the clock for the
-  address for phones, the settings, *Start with Windows* (off by default), *Restart* and *Quit*.
-- To stop it: *Quit* at the icon, or **Stop DVS CAM** on the start page under Admin (only on the PC itself). Closing
-  the browser does not stop it, so phones keep working.
-- Settings, photos and your own cards are in `C:\ProgramData\DVSCAM`. They stay there after an update (run the new
-  Setup) and after uninstalling. Lanes 1 to 6 are already set to the cameras' fixed addresses.
-- The lane *Demo* works without a camera.
-- While someone uses the site, the PC does not go to sleep by itself. Closing the lid of a laptop still does that.
-- The firewall lets devices on the same network open the site, on any network the PC is on. Set `admin_pin`, and
-  choose *Quit* when you do not need it.
-
-### A new camera
-
-Start page → **Admin** → **New camera** puts the firmware on a board over USB; no PlatformIO needed. It only works in
-the browser of the PC itself.
-
-1. Connect the antenna and the USB cable (the socket marked UART or COM).
-2. Choose the lane and the wifi network. The network of the PC is already filled in, and the PC's own password is used
-   when you leave the password empty. The camera only uses 2.4 GHz.
-3. Choose the address: *From the router* on a home network, *Fixed* (192.168.0.101 for lane 1, and so on) on a
-   separate camera network.
-4. **Flash the camera**. This replaces everything on the board. The page shows when the camera is on the wifi, and keeps
-   its address for that lane.
-
-Is a camera offline later, because the router gave it another address? **Find cameras** on the same page finds it again.
-
-### A separate network for the cameras
-
-The PC does not make the wifi network. Use a small router: 2.4 GHz, WPA2 (AES), address 192.168.0.1,
-and DHCP from .10 to .99. Give the PC a fixed address, for example
-192.168.0.2, so the address for phones stays the same. Do not use it at the same time as the Pi's own network.
-
-To make the installer yourself (Python 3.12, PlatformIO for the camera firmware, and `winget install JRSoftware.InnoSetup`):
+To make the Windows installer (Python 3.12, PlatformIO for the camera firmware, and `winget install JRSoftware.InnoSetup`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 ```
-
-## Cameras
-
-How to build, flash and update the camera firmware is in
-[esp32_arduino/README.md](esp32_arduino/README.md). Flash each board once over USB with its lane
-number; after that, updates go over wifi from the **Camera test** page. The Windows version can flash a new board
-from the browser, see [A new camera](#a-new-camera).
 
 ## Hardware (per lane)
 
