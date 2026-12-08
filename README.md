@@ -65,6 +65,24 @@ called `DVSCAM` / `dvscam` (without the space).
 | `hardware/lens_extender/` | 3D-printed lens extender for the M12 lens (OpenSCAD, STL, generator) |
 | `hardware/housing/` | 3D-printed camera and Pi housing (the STL files are in the [release](https://github.com/bfboarder/DVSCAM/releases/latest)) |
 
+## Your own cards
+
+The standard cards are in `server/targets.json`. Does your club use another one? Add it on the website, no
+files to edit: start page → **Admin** → **Cards** (or `/cards`; behind the PIN when `admin_pin` is set).
+
+1. Tap **New card type**, or **Copy** next to a card that looks like it.
+2. Fill in the card size, the diameter of the black and the diameter of the rings, in mm. With rings at equal
+   distances, fill in the 10 and the 9 and let the page work out the rest.
+3. Compare the drawing (to scale) with the real card and tap **Save**. Shooters can choose it right away, and it
+   takes part in the automatic recognition.
+
+Is a standard card a different size at your club? Copy it, change the size and choose it under *Use instead of a
+standard card*. The camera can only read cards with a round, black bull.
+
+**Download** makes a file you can send to another club, which adds it with **Add cards from a file**. That never
+replaces a card that is already there. Own cards are kept in `data/my_targets.json`, so an update of the software
+does not touch them; copy that file along when you make a backup.
+
 ## Languages
 
 The code and the admin pages (Camera test, Focus) are in English. The pages for shooters (start page, lane
