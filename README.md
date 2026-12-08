@@ -178,11 +178,23 @@ The Pi runs its own 2.4 GHz network for the cameras and the phones, on a USB wif
 Raspberry Pi OS); the adapter may have another name than `wlan1`, see `nmcli device`:
 
 ```bash
-sudo nmcli con add type wifi ifname wlan1 con-name dvscam-ap autoconnect yes ssid DVSCAM   mode ap wifi.band bg wifi.channel 6   ipv4.method shared ipv4.addresses 192.168.0.1/24 ipv4.shared-dhcp-range 192.168.0.10,192.168.0.99   wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<choose a password>"
+sudo nmcli con add type wifi ifname wlan1 con-name dvscam-ap autoconnect yes ssid DVSCAM \
+  mode ap wifi.band bg wifi.channel 6 \
+  ipv4.method shared ipv4.addresses 192.168.0.1/24 ipv4.shared-dhcp-range 192.168.0.10,192.168.0.99 \
+  wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
+  wifi-sec.psk "<choose a password>"
 ```
 
 The Pi is then `http://192.168.0.1`. Phones get an address from .10 to .99; the camera of lane N
 has the fixed address 192.168.0.(100 + N), so lanes 1 to 6 are .101 to .106.
+
+`proto rsn`, `pairwise ccmp` and `group ccmp` mean WPA2 with AES only. Without them a camera was connected to
+the network, but the Pi could not find it. For a network that is already there:
+
+```bash
+sudo nmcli con modify dvscam-ap wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp
+sudo nmcli con up dvscam-ap
+```
 
 Put the adapter in a **USB 2 port** (black, not blue on a Pi 4 or 5). In a USB 3 port the Pi 5 said the
 network was up, but nothing was sent: USB 3 is known to interfere with 2.4 GHz wifi. The built-in
