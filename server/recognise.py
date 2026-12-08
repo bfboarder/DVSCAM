@@ -7,7 +7,8 @@ the card hangs. With that:
   3. for one bull, the ring lines on the paper around it are compared with each candidate's rings:
      their distance to the centre divided by the radius of the black does not depend on the scale.
 Woerden (black 195, rings 4-1 around it) and its loose insert (black 195, no rings around it) differ
-only in step 3. An insert on its mother card looks like a Woerden card, and scores the same.
+only in step 3, and so do the 25 m precision card and its insert. An insert on its mother card looks like
+the mother card, and scores the same.
 """
 from __future__ import annotations
 
@@ -174,10 +175,14 @@ def _ring_score(target: Target, dips: list[float], reach: float, px_per_mm: floa
     near = lambda x, xs: any(abs(x - y) <= 0.03 for y in xs)
     stray = [d for d in dips if not near(d, rings)]
     visible = (target.ring_line or 0.3) * px_per_mm >= 0.8
-    seen = sum(near(e, dips) for e in rings)
-    expect = rings if visible or (seen >= 3 and seen >= 0.6 * len(rings)) else []
+    # rings wider than the card are only in its corners (an insert card): seeing them is fine, missing them too
+    whole = [e for e in rings if e * black <= min(target.card)]
+    seen = sum(near(e, dips) for e in whole)
+    expect = whole if visible or (seen >= 3 and seen >= 0.6 * len(whole)) else []
+    # several ring lines further out than this card reaches: a bigger card (the mother card of an insert)
+    beyond = [d for d in stray if d * black > math.hypot(*target.card)]
     if not expect:                                      # no rings around the black (or out of view)
-        return max(0.0, 1.0 - 0.3 * len([d for d in stray if d < 1.6]))
+        return max(0.0, 1.0 - 0.3 * len([d for d in stray if d < 1.6]) - (0.3 * len(beyond) if len(beyond) > 1 else 0))
     hit = sum(near(e, dips) for e in expect) / len(expect)
     return max(0.0, hit - 0.15 * len(stray))
 
