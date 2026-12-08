@@ -42,8 +42,10 @@
     <p id="disk" class="muted"></p>
     <p><a href="{{ url_for('poster_page') }}">Poster for the range (wifi and site QR codes)</a></p>
     <p><a href="{{ url_for('cards_page') }}">Cards: add your own card types</a></p>
+    {% if can_shutdown %}
     <button id="btn-shutdown" type="button">Shut down Pi</button>
     <p id="shutdown-msg" class="muted" aria-live="polite"></p>
+    {% endif %}
   </details>
 </main>
 <script>
@@ -63,16 +65,16 @@ async function refresh() {
 refresh();
 setInterval(refresh, 5000);
 
-// free space on the SD card; red when it gets low
+// free space on the disk (SD card); red when it gets low
 fetch("/api/system/disk").then((r) => r.json()).then((d) => {
   const el = document.getElementById("disk");
-  el.textContent = `SD card: ${d.free_gb} GB free of ${d.total_gb} GB` +
+  el.textContent = `Disk: ${d.free_gb} GB free of ${d.total_gb} GB` +
     (d.keep_days > 0 ? ` · photos are kept for ${d.keep_days} days` : " · old photos are never removed");
   el.classList.toggle("low", d.free_gb < 2);
   if (d.free_gb < 2) document.getElementById("admin").open = true;   // nearly full: show it
 }).catch(() => {});
 
-document.getElementById("btn-shutdown").addEventListener("click", async () => {
+document.getElementById("btn-shutdown")?.addEventListener("click", async () => {
   if (!confirm("Shut down the Pi? All lanes stop working until it is switched on again.")) return;
   const msg = document.getElementById("shutdown-msg");
   try {
