@@ -30,6 +30,24 @@ rotate: left      # 90 degrees counter-clockwise; also right, 180 or none
 The image is then 1920 × 2560 (portrait). After changing it, run **Set up card** again for
 each lane, because the old card corners no longer fit.
 
+### Upright version
+
+The same housing on its short side: antenna at the top, USB at the bottom. The lid
+(`dvscam_top.stl`) stays the same; the base and the stand are different:
+
+| File | Part |
+|---|---|
+| `dvscam_base_upright.stl` | base with the hinge at the USB end |
+| `dvscam_stand_upright.stl` | stand with higher ears: ~34 mm under the housing for a USB plug |
+
+Both are separate files in the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest), printed and
+tested. To change a size, make them again with `python make_upright.py` (needs `dvscam_base.stl` in this folder and
+`pip install numpy manifold3d`). The hinge uses two M4 bolts (12 mm) and nuts, one on each side.
+Print both flat on their underside, as the files are.
+
+The photo is then landscape (2560 × 1920). Choose *none* or *180* for *Turn the photos*, whichever
+shows the card the right way up, and run **Set up card** again.
+
 ## Raspberry Pi 3B+ (base unit)
 
 For the Pi itself, which runs the server and the wifi network.
