@@ -6,8 +6,10 @@ To stop: choose Quit at the icon, or Stop DVS CAM on the start page under Admin.
 
 Try it without a camera: open the lane "Demo", tap Set up card, Save, New card and then Series done.
 
-With cameras you also need a wifi network for them, for example a small travel router:
-- the name and password that are in the firmware of the cameras, 2.4 GHz, WPA2 (AES)
+A new camera: connect the board with a USB cable and choose New camera on the start page under Admin. It can use the wifi network of this PC.
+
+For a separate camera network, for example with a small travel router:
+- 2.4 GHz, WPA2 (AES); fill in its name and password at New camera, and choose the fixed address
 - address of the router 192.168.0.1, addresses for other devices from .10 to .99
 - connect this PC to that network; the cameras are 192.168.0.101 (lane 1) to 192.168.0.106 (lane 6)
 

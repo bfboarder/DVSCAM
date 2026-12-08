@@ -55,6 +55,7 @@ MIGRATIONS = [
     ("lanes", "target_auto", "INTEGER"),
     ("lanes", "frame_scale", "REAL"),
     ("lanes", "rotate", "TEXT"),
+    ("lanes", "camera_url", "TEXT"),
     ("series", "dark_path", "TEXT"),
     ("series", "meta", "TEXT"),
 ]
@@ -105,7 +106,7 @@ class Storage:
     def lane(self, lane_id: int) -> dict:
         row = self._one("SELECT * FROM lanes WHERE id = ?", (lane_id,))
         d = dict(row)
-        for key in ("corners", "exposure", "dark_exposure", "card", "bulls"):
+        for key in ("corners", "exposure", "dark_exposure", "card", "bulls", "camera_url"):
             d[key] = json.loads(d[key]) if d[key] else None
         return d
 
@@ -158,6 +159,11 @@ class Storage:
         with self._lock:
             self._db.execute("UPDATE lanes SET rotate = ?, corners = NULL, bulls = NULL WHERE id = ?", (rotate, lane_id))
             self._db.commit()
+
+    def set_camera_url(self, lane_id: int, url: str, config_url: str) -> None:
+        """Address of the camera, found or given when it was flashed. config_url: the address in config.yaml at
+        that moment; when somebody changes that later, config.yaml goes first again."""
+        self._update(lane_id, camera_url={"url": url, "config": config_url})
 
     def set_bulls(self, lane_id: int, bulls: list | None) -> None:
         with self._lock:

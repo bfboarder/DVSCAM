@@ -218,11 +218,28 @@ is in it. Windows warns about an unknown publisher, because the file is not sign
 - The firewall lets devices on the same network open the site, on any network the PC is on. Set `admin_pin`, and
   choose *Quit* when you do not need it.
 
-The PC does not make the wifi network. Use a small router: the name and password that are in the camera firmware, 2.4 GHz,
-WPA2 (AES), address 192.168.0.1, and DHCP from .10 to .99. Give the PC a fixed address, for example
+### A new camera
+
+Start page → **Admin** → **New camera** puts the firmware on a board over USB; no PlatformIO needed. It only works in
+the browser of the PC itself.
+
+1. Connect the antenna and the USB cable (the socket marked UART or COM).
+2. Choose the lane and the wifi network. The network of the PC is already filled in, and the PC's own password is used
+   when you leave the password empty. The camera only uses 2.4 GHz.
+3. Choose the address: *From the router* on a home network, *Fixed* (192.168.0.101 for lane 1, and so on) on a
+   separate camera network.
+4. **Flash the camera**. This replaces everything on the board. The page shows when the camera is on the wifi, and keeps
+   its address for that lane.
+
+Is a camera offline later, because the router gave it another address? **Find cameras** on the same page finds it again.
+
+### A separate network for the cameras
+
+The PC does not make the wifi network. Use a small router: 2.4 GHz, WPA2 (AES), address 192.168.0.1,
+and DHCP from .10 to .99. Give the PC a fixed address, for example
 192.168.0.2, so the address for phones stays the same. Do not use it at the same time as the Pi's own network.
 
-To make the installer yourself (Python 3.12 and `winget install JRSoftware.InnoSetup`):
+To make the installer yourself (Python 3.12, PlatformIO for the camera firmware, and `winget install JRSoftware.InnoSetup`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
@@ -232,7 +249,8 @@ powershell -ExecutionPolicy Bypass -File windows\build.ps1
 
 How to build, flash and update the camera firmware is in
 [esp32_arduino/README.md](esp32_arduino/README.md). Flash each board once over USB with its lane
-number; after that, updates go over wifi from the **Camera test** page.
+number; after that, updates go over wifi from the **Camera test** page. The Windows version can flash a new board
+from the browser, see [A new camera](#a-new-camera).
 
 ## Hardware (per lane)
 
