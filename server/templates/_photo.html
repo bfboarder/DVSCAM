@@ -1,0 +1,9 @@
+{# the card, with the series of this card to leaf through: swipe, the arrows or the arrow keys #}
+<figure class="photo">
+  <div class="photo-box">
+    <img id="photo" alt="{{ _("Card on this lane") }}" hidden title="{{ _("Tap to enlarge") }}">
+    <button id="btn-prev" class="leaf prev" type="button" aria-label="{{ _("Previous series") }}" hidden>&lsaquo;</button>
+    <button id="btn-next" class="leaf next" type="button" aria-label="{{ _("Next series") }}" hidden>&rsaquo;</button>
+  </div>
+  <figcaption class="muted"><span id="caption" aria-live="polite">{{ no_photo }}</span><span id="dots" class="dots" aria-hidden="true"></span></figcaption>
+</figure>

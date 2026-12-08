@@ -102,6 +102,19 @@ details.panel summary { cursor: pointer; min-height: 44px; display: flex; align-
   .lane-bar .lang-switch a { padding: 8px 4px; font-size: 12px; }
 }
 .wrap > .small:has(+ .photo) { margin: 0 0 8px; }
+.photo-box { position: relative; }
+.photo figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.photo-box #photo { touch-action: pan-y pinch-zoom; }      /* sideways is for leafing through the series */
+.dots { display: flex; gap: 6px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: #c9c4b8; }
+.dots i.on { background: var(--accent); }
+.leaf { position: absolute; top: 50%; transform: translateY(-50%); width: 52px; height: 72px; padding: 0 0 6px;
+  font-size: 44px; line-height: 1; border: none; background: rgba(255, 255, 255, 0.8); }
+.leaf.prev { left: 4px; }
+.leaf.next { right: 4px; }
+@media (max-width: 599px) {                     /* phone: swipe; the arrows only for a keyboard or screen reader */
+  .leaf:not(:focus-visible) { opacity: 0; pointer-events: none; }
+}
 .series-btn { width: 100%; min-height: 56px; margin-top: 10px; font-size: 18px; }
 
 /* lane page: calibre, can be changed between series */
