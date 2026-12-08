@@ -149,6 +149,41 @@ details.system summary { cursor: pointer; min-height: 44px; display: flex; align
 .tag.bad { background: #fde2df; color: var(--bad); }
 .tag.orange { background: #fde7d4; color: #b4570f; }
 .tag.grey { background: #eceae4; color: #5b6472; }
+/* own card types (/cards) */
+a.button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; }
+.card-msg { white-space: pre-line; background: #d9f2e4; border-radius: 10px; padding: 10px 14px; overflow-wrap: anywhere; }
+.card-msg.bad { background: #fde2df; }
+.card-list { list-style: none; padding: 0; margin: 0; }
+.card-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--line); }
+.card-list li > div:first-child { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.card-list span { display: block; }
+.card-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-tools button, .card-tools .button { min-height: 44px; padding: 0 12px; font-size: 14px; }
+.card-preview { margin: 0 0 12px; text-align: center; }
+.card-preview svg { width: 100%; max-height: 44vh; display: block; }
+.card-preview .paper { fill: #fbf8f0; stroke: #b9b2a2; }
+.card-preview .black { fill: #23272c; }
+.card-preview .ring { fill: none; }
+.card-preview .ring.on-black { stroke: #f4f1e8; }
+.card-preview .ring.on-paper { stroke: #23272c; }
+.card-preview .num { text-anchor: middle; dominant-baseline: central; }
+.card-preview .num.on-black { fill: #f4f1e8; }
+.card-preview .num.on-paper { fill: #23272c; }
+.field { margin: 8px 0; min-width: 0; }
+.field input, .field select { display: block; width: 100%; min-height: 44px; font-size: 16px; margin-top: 4px; padding: 0 8px;
+  border-radius: 8px; border: 1px solid var(--line); }
+.row.two { align-items: end; }
+.row.two .field.wrong { align-self: start; }
+.rings { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 8px; }
+.rings legend { font-weight: 600; padding: 0 4px; }
+.ring-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.field.wrong input { border-color: var(--bad); }
+.field-error { color: var(--bad); font-weight: 600; font-size: 14px; margin: 4px 0 0; }
+#more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+#more summary::before { content: "▸"; }
+#more[open] summary::before { content: "▾"; }
 /* start page: the same QR codes as the poster, folded away */
 details.invite { margin: 20px 0 0; text-align: center; }
 details.invite summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center;
