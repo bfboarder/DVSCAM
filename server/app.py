@@ -87,7 +87,7 @@ def create_app(config_path: str | None = None) -> Flask:
     app.permanent_session_lifetime = timedelta(hours=12)
     ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
-    ADMIN_API = {"api_shutdown", "api_distance", "api_rotate", "api_set_exposure",
+    ADMIN_API = {"api_shutdown", "api_stop", "api_distance", "api_rotate", "api_set_exposure",
                  "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus",
                  "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards"}
 
@@ -295,7 +295,7 @@ def create_app(config_path: str | None = None) -> Flask:
     def index():
         # the wifi QR code on the start page needs no PIN: whoever sees this page is on the wifi already
         return render_template("index.html", lanes=lanes.values(), title=title, invite=invitation(),
-                               can_shutdown=sys.platform.startswith("linux"))
+                               can_shutdown=sys.platform.startswith("linux"), can_stop=can_stop())
 
     # ---- poster for the range: a QR code to join the wifi and one to open the site ----------
     wifi = config.get("wifi") or {}
@@ -434,6 +434,20 @@ def create_app(config_path: str | None = None) -> Flask:
         log.warning("Shutdown requested from %s", request.remote_addr)
         # two seconds later, so this answer still reaches the browser
         subprocess.Popen(["sh", "-c", "sleep 2; sudo -n /usr/bin/systemctl poweroff"], start_new_session=True)
+        return jsonify({"ok": True})
+
+    # the Windows version (windows/launcher.py) sets STOP_PROGRAM, and IS_THIS_PC to check an address
+    def can_stop() -> bool:
+        """Only on the PC itself: a phone must not stop the server for everyone."""
+        return "STOP_PROGRAM" in app.config and app.config["IS_THIS_PC"](request.remote_addr)
+
+    @app.post("/api/system/stop")
+    def api_stop():
+        """Stop the program (button on the start page, Windows version)."""
+        if not can_stop():
+            abort(403, "Stopping only works on the PC that runs DVS CAM")
+        log.info("Stopped from the start page")
+        app.config["STOP_PROGRAM"]()
         return jsonify({"ok": True})
 
     @app.get("/api/lanes/<int:lane_id>")

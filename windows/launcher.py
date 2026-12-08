@@ -103,14 +103,20 @@ def read_port() -> int:
         return DEFAULT_PORT                                     # a broken file is reported when the server starts
 
 
+def own_addresses() -> list[str]:
+    try:
+        return socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        return []
+
+
+def is_this_pc(address: str | None) -> bool:
+    return bool(address) and (address.startswith("127.") or address in own_addresses() or address == lan_address())
+
+
 def lan_address() -> str | None:
     """This PC's address for phones: on the camera network (192.168.0.x) if it is there."""
-    found = []
-    try:
-        found = [ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
-                 if not ip.startswith(("127.", "169.254."))]
-    except OSError:
-        pass
+    found = [ip for ip in own_addresses() if not ip.startswith(("127.", "169.254."))]
     for ip in found:
         if ip.startswith("192.168.0."):
             return ip
@@ -193,7 +199,10 @@ def run_icon(server, port: int) -> None:
         item("Quit", lambda icon: stop(icon)),
     )
     picture = Image.open(io.BytesIO(make_icon(192, None)))
-    pystray.Icon("DVSCAM", picture, NAME, menu).run()
+    icon = pystray.Icon("DVSCAM", picture, NAME, menu)
+    # 'Stop DVS CAM' on the start page: one second later, so the answer still reaches the browser
+    server.app.config.update(IS_THIS_PC=is_this_pc, STOP_PROGRAM=lambda: threading.Timer(1, stop, [icon]).start())
+    icon.run()
 
 
 def main() -> None:
