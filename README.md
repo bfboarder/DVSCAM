@@ -61,6 +61,7 @@ called `DVSCAM` / `dvscam` (without the space).
 | `examples/` | Generated example photos to try things right away |
 | `testdata/` | Put your own test photos here (not committed) |
 | `deploy/` | Start automatically on the Pi (systemd) |
+| `windows/` | Installer for a Windows PC |
 | `docs/` | Test plan, images for this README |
 | `docs/reports/` | White paper and roadmap (PDF + the Python scripts that make them) |
 | `hardware/lens_extender/` | 3D-printed lens extender for the M12 lens (OpenSCAD, STL, generator) |
@@ -200,6 +201,30 @@ Put the adapter in a **USB 2 port** (black, not blue on a Pi 4 or 5). In a USB 3
 network was up, but nothing was sent: USB 3 is known to interfere with 2.4 GHz wifi. The built-in
 wifi also had trouble connecting while the adapter was in a USB 3 port. A USB extension cable helps
 too: it puts the antenna away from the Pi.
+
+## On a Windows PC
+
+A Windows 10 or 11 PC (64-bit) can do the work of the Pi. Run `DVSCAM-Setup-<version>.exe`; Python and everything else
+is in it. Windows warns about an unknown publisher, because the file is not signed: *More info* → *Run anyway*.
+
+- The **DVS CAM** shortcut starts the server and opens the site. Right-click the icon next to the clock for the
+  address for phones, the settings, *Start with Windows* (off by default), *Restart* and *Quit*.
+- Settings, photos and your own cards are in `C:\ProgramData\DVSCAM`. They stay there after an update (run the new
+  Setup) and after uninstalling. Lanes 1 to 6 are already set to the cameras' fixed addresses.
+- The lane *Demo* works without a camera.
+- While someone uses the site, the PC does not go to sleep by itself. Closing the lid of a laptop still does that.
+- The firewall lets devices on the same network open the site, on any network the PC is on. Set `admin_pin`, and
+  choose *Quit* when you do not need it.
+
+The PC does not make the wifi network. Use a small router: the name and password that are in the camera firmware, 2.4 GHz,
+WPA2 (AES), address 192.168.0.1, and DHCP from .10 to .99. Give the PC a fixed address, for example
+192.168.0.2, so the address for phones stays the same. Do not use it at the same time as the Pi's own network.
+
+To make the installer yourself (Python 3.12 and `winget install JRSoftware.InnoSetup`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\build.ps1
+```
 
 ## Cameras
 

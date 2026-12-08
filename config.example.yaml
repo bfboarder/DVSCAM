@@ -11,7 +11,7 @@ keep_days: 30             # delete cards (photos) older than this; the current c
 # wifi:
 #   ssid: DVSCAM
 #   password: "the wifi password of the access point"
-#   site: http://192.168.0.1     # address of the Pi on this wifi
+#   site: http://192.168.0.1     # address of the Pi on this wifi; auto = the address your browser uses
 #   show_password: true          # also print the password as text under the QR code
 
 # Default card for new lanes. Can be changed per lane on the Camera test page (Set up card).
