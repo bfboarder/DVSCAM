@@ -30,6 +30,9 @@ esp32_arduino/src/config.h
 esp32_arduino/.pio/
 esp32_arduino/.vscode/
 
+# Windows installer: what windows/build.ps1 makes
+windows/build/
+
 # Reports: intermediate files
 docs/reports/*.png
 
