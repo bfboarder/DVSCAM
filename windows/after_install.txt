@@ -2,6 +2,8 @@ DVS CAM is installed.
 
 Start it with the DVS CAM shortcut. The site opens in your browser, and an icon appears next to the clock (perhaps behind the little arrow). Right-click the icon for the settings, the address for phones, "Start with Windows" and Quit.
 
+To stop: choose Quit at the icon, or Stop DVS CAM on the start page under Admin. Closing the browser does not stop it, so phones keep working.
+
 Try it without a camera: open the lane "Demo", tap Set up card, Save, New card and then Series done.
 
 With cameras you also need a wifi network for them, for example a small travel router:

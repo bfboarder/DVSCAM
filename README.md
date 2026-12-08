@@ -209,6 +209,8 @@ is in it. Windows warns about an unknown publisher, because the file is not sign
 
 - The **DVS CAM** shortcut starts the server and opens the site. Right-click the icon next to the clock for the
   address for phones, the settings, *Start with Windows* (off by default), *Restart* and *Quit*.
+- To stop it: *Quit* at the icon, or **Stop DVS CAM** on the start page under Admin (only on the PC itself). Closing
+  the browser does not stop it, so phones keep working.
 - Settings, photos and your own cards are in `C:\ProgramData\DVSCAM`. They stay there after an update (run the new
   Setup) and after uninstalling. Lanes 1 to 6 are already set to the cameras' fixed addresses.
 - The lane *Demo* works without a camera.
