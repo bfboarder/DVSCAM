@@ -1,0 +1,347 @@
+# Installation and admin guide
+
+For the person who installs DVS CAM at a range and looks after it. Shooters do not need this: their guide is on
+the site itself, under **How does it work?** (`/help`).
+
+**Contents**
+
+1. [What you need](#1-what-you-need)
+2. [Install the server](#2-install-the-server): [Raspberry Pi](#raspberry-pi) or [Windows PC](#windows-pc)
+3. [Settings](#3-settings)
+4. [Put the firmware on the cameras](#4-put-the-firmware-on-the-cameras)
+5. [Place and set up a camera](#5-place-and-set-up-a-camera)
+6. [On a shooting day](#6-on-a-shooting-day)
+7. [Admin tasks](#7-admin-tasks)
+8. [When something does not work](#8-when-something-does-not-work)
+
+## 1. What you need
+
+| Part | Notes |
+|---|---|
+| One camera per lane | ESP32-S3 N16R8 board with an OV5640 camera and a 12 mm M12 lens, in a [printed housing](../hardware/housing/README.md) |
+| Power per camera | USB, for example a power bank, or 4 × AA NiMH. See the warnings below |
+| One server | a Raspberry Pi (3B+ or newer), or a Windows 10 or 11 PC (64-bit) |
+| A 2.4 GHz wifi network | the Pi makes its own with a USB wifi adapter; with a Windows PC you need a small router |
+| A Windows PC, once | the easiest way to put the firmware on the cameras, also when you use a Pi |
+| Phones, or a screen | any recent browser; nothing to install |
+
+**Before you connect a camera**
+
+- Connect the antenna before the power. Sending without an antenna can damage the board.
+- Use **USB or batteries, never both at the same time**.
+- Batteries go on the 5V and GND pins: check plus and minus first, use a plug that only fits one way, and put a
+  resettable fuse of about 500 mA in the plus wire. Only rechargeable **NiMH**: four alkaline cells give 6.4 V, which is too much.
+  This battery connection has not been tested yet; USB has.
+
+You can try everything without a camera: the Windows version has a lane *Demo*, and the Pi's example settings use
+the photos in `examples/`.
+
+## 2. Install the server
+
+Choose one of the two. Do not run both on the same camera network.
+
+| | Raspberry Pi | Windows PC |
+|---|---|---|
+| Installing | with commands, step by step | one Setup file |
+| Wifi for the cameras | its own network, no router needed | needs a router |
+| Best for | a fixed place on the range | trying it out, or a laptop you already have |
+
+### Raspberry Pi
+
+**1. Prepare the Pi.** Put Raspberry Pi OS **64-bit** (Bookworm, Trixie or newer) on an SD card with Raspberry Pi
+Imager. Set a user name and password, your home wifi and SSH there. Lite is enough; choose the desktop version
+for a screen at the range. Start the Pi and log in.
+
+**2. Install the software.** Everything comes from apt:
+
+```bash
+sudo apt update
+sudo apt install -y git python3-flask python3-opencv python3-numpy python3-yaml python3-requests
+git clone https://github.com/bfboarder/DVSCAM.git ~/dvscam
+cd ~/dvscam
+cp config.example.yaml config.yaml
+python3 -m server
+```
+
+Open `http://<address of the Pi>:8000` on another device. Do you see the site? Stop it with Ctrl+C.
+
+**3. Start it automatically**, on port 80, so the address needs no number:
+
+```bash
+sed "s/USER/$USER/g" deploy/dvscam.service | sudo tee /etc/systemd/system/dvscam.service
+sudo systemctl enable --now dvscam
+systemctl status dvscam          # should say "active (running)"
+```
+
+**4. Allow the Shut down Pi button** (recommended: pulling the plug can damage the SD card). The server may run only this one command:
+
+```bash
+sed "s/USER/$USER/g" deploy/dvscam-shutdown.sudoers | sudo tee /etc/sudoers.d/dvscam-shutdown
+sudo chmod 440 /etc/sudoers.d/dvscam-shutdown
+```
+
+**5. Make the wifi network.** Put the USB wifi adapter (tested: BrosTrend AXE3000) in a **USB 2 port**: the black one, not the blue one. In a
+USB 3 port the Pi 5 said the network was up, but nothing was sent. `nmcli device` shows the name of the adapter;
+below it is `wlan1`. Choose your own password:
+
+```bash
+sudo nmcli con add type wifi ifname wlan1 con-name dvscam-ap autoconnect yes ssid DVSCAM \
+  mode ap wifi.band bg wifi.channel 6 \
+  ipv4.method shared ipv4.addresses 192.168.0.1/24 ipv4.shared-dhcp-range 192.168.0.10,192.168.0.99 \
+  wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
+  wifi-sec.psk "<choose a password>"
+sudo nmcli con up dvscam-ap
+```
+
+Join the network `DVSCAM` with your phone and open `http://192.168.0.1`.
+
+- The built-in wifi stays free for your home network. If that also uses 192.168.0.x addresses, the two clash.
+- `proto rsn`, `pairwise ccmp` and `group ccmp` mean WPA2 with AES only. Without them a camera joined the network,
+  but the Pi could not find it. For a network that is already there:
+  `sudo nmcli con modify dvscam-ap wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp`, then `sudo nmcli con up dvscam-ap`.
+- Names like `wlan0` and `wlan1` can swap after a restart. To tie the network to the adapter itself, use its MAC address
+  (`ip link`): `sudo nmcli con modify dvscam-ap connection.interface-name "" wifi.mac-address <MAC>`.
+- A USB extension cable puts the antenna higher and away from the Pi.
+
+### Windows PC
+
+**1. Run `DVSCAM-Setup-<version>.exe`** from the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest).
+Python and everything else is in it. Windows warns about an unknown publisher, because the file is not signed: *More info* → *Run anyway*.
+
+**2. Start DVS CAM** with the shortcut. The site opens, and an icon appears next to the clock (perhaps behind the
+little arrow). Right-click it for:
+
+| Menu | What it does |
+|---|---|
+| *On a phone: http://…* | the address to open on phones |
+| *Settings* | opens `config.yaml`; choose *Restart* after a change |
+| *Folder with settings and photos* | `C:\ProgramData\DVSCAM` |
+| *Start with Windows* | off by default |
+| *Quit* | stops the server. Closing the browser does not stop it |
+
+**3. Choose the network.** The PC does not make a wifi network itself:
+
+- **At home, or to try it:** use the wifi the PC is already on. The cameras get their address from the router.
+- **On the range:** use a small router of your own: 2.4 GHz, WPA2 (AES), router address 192.168.0.1, DHCP from .10 to .99.
+  Give the PC a fixed address, for example 192.168.0.2, so the address for phones stays the same.
+
+Good to know: the firewall rule lets every device on the same network open the site, whatever network the PC is on. Set a PIN
+(below) and choose *Quit* when you do not need it. The PC stays awake while someone uses the site, but closing the
+lid of a laptop still puts it to sleep.
+
+## 3. Settings
+
+All settings are in one text file, `config.yaml`:
+
+| | Where | After a change |
+|---|---|---|
+| Pi | `nano ~/dvscam/config.yaml` | `sudo systemctl restart dvscam` |
+| Windows | icon next to the clock → *Settings* | icon → *Restart* |
+
+Spaces at the start of a line matter; do not use tabs. The settings you are most likely to change:
+
+| Setting | Meaning |
+|---|---|
+| `title`, `subtitle` | name of the site, and for example the name of your club |
+| `admin_pin` | PIN for the admin pages. **Set this**: without it every shooter can change the cameras |
+| `wifi:` `ssid`, `password`, `site` | for the QR codes on the start page and the poster. This does not change the wifi itself. Everyone who can open the site can see this password |
+| `keep_days` | cards older than this are deleted (30); the current card of a lane is always kept; 0 = never delete |
+| `hole_mm` | calibre to start with; the shooter chooses on the lane page |
+| `lanes` | one entry per lane |
+
+Your club's logo goes in `branding/logo.png`, next to `config.yaml`.
+
+**Lanes.** The Windows version already has lanes 1 to 6. On the Pi, replace everything under `lanes:`. The camera of lane N has the
+address 192.168.0.(100 + N):
+
+```yaml
+lanes:
+  - {id: 1, name: Lane 1, camera: {url: "http://192.168.0.101"}, exposure: {ae: -2}}
+  - {id: 2, name: Lane 2, camera: {url: "http://192.168.0.102"}, exposure: {ae: -2}}
+```
+
+The PIN keeps curious fingers away, but it is not strong security: the site uses plain http. Keep the network closed
+and do not make the site reachable from the internet.
+
+## 4. Put the firmware on the cameras
+
+Every new board needs this once, over USB. It gives the board its lane number and wifi network.
+
+### From the browser (Windows version)
+
+Also the easiest way when your server is a Pi: install the Windows version on any PC, and use it only for this.
+
+1. Connect the antenna, then the USB cable. Two USB sockets on the board? Use the one marked **UART** or **COM**.
+2. On that PC, open the start page → **Admin** → **New camera**. The board appears in the list by itself.
+3. Choose the lane, the wifi network and the kind of address:
+
+   | Your server | Wifi network | Address |
+   |---|---|---|
+   | Pi | `DVSCAM`, with the password you chose for it | *Fixed* |
+   | Windows PC with its own router (192.168.0.x) | the network of that router | *Fixed* |
+   | Windows PC on a home network | already filled in; leave the password empty to use the one Windows knows | *From the router* |
+
+4. Click **Flash the camera**. This replaces everything on the board. It takes about a minute.
+5. Wait for **The camera is ready**. Put a label with the lane number on the camera.
+
+Flashing for the Pi while the PC is on another network? Then the page says that this PC cannot reach the camera. That is normal:
+check on the Pi's site that the lane turns green.
+
+### With PlatformIO
+
+For developers, or without a Windows PC: see [the firmware README](../esp32_arduino/README.md).
+
+## 5. Place and set up a camera
+
+Agree on the place with the range officer, and only go to the cards when the range is safe.
+
+**Place it**
+
+- On the floor, about **2.5 m** in front of the card and about 50 cm to the side of the line of fire, aimed up at the
+  middle of the card. The distance matters: a lens that is sharp at 2.5 m is clearly less sharp at 3 m.
+- Light on the card from the front, next to the camera. Avoid light from behind the card and moving shadows.
+- The camera must not move during a card. Mark its place on the floor.
+
+**Set it up.** Choose the lane on the start page, then **Camera test** at the bottom of the lane page:
+
+1. **Status:** *Reachable* must say yes. Signal: above −67 dBm is excellent, down to −80 is usable, below that is weak.
+2. **Turn the photos:** take a **Test photo**, whole frame. Is the card on its side or upside down? Choose another setting and **Save**.
+   In the flat housing this is normally *90° to the left*, in the upright housing *180°*.
+3. **Aim:** the whole card must be in the photo, with some space around it.
+4. **Focus** (link at the top): **Start live view**, pick a spot with rings or numbers, and turn the lens about 1/16 turn
+   at a time. Wait for a new image each time. Go just past the highest number, then turn back. Fix the lens with a drop of glue or nail varnish.
+5. **Exposure:** start with *Automatic, −2*. A little too bright is fine, as long as the black stays grey and the rings can be seen. Are holes in the
+   black hard to see? Switch on *Second, longer exposure for the black bull*; in a dark place shutter time 1200 and gain 15
+   worked well. Then **Save for this lane**.
+6. **Distance to the card:** the distance from the shooter to the card, in metres. It is used for MOA, mrad and scope clicks.
+7. **Set up card:** check that the orange frame is on the edges of the card, and **Save**.
+8. **Wifi test:** 10 photos in a row. All 10 should arrive.
+
+**Try it:** on the lane page leave *Card* on *Recognise automatically*, tap **New card**, make a hole in the card (or
+shoot a series), and tap **Series done**.
+
+After moving the camera, do steps 3, 4 and 7 again. Changing *Turn the photos* clears the corners, so then do step 7 again.
+
+## 6. On a shooting day
+
+**Before**
+
+1. Switch on the server, then the cameras.
+2. Put the cameras on their marks.
+3. Open the start page: every lane you use must be **green**.
+4. On every lane: **New card** with a clean card. Does it ask for it? Tap **Set up card** first.
+5. Hang up the poster: start page → **Admin** → **Poster**. It has QR codes for the wifi and the site.
+
+**During:** shooters do everything themselves. Others can follow a lane with the links under *Just watching?*, for example
+on a big screen. That page cannot change anything.
+
+**After**
+
+1. Switch off the cameras and charge the batteries.
+2. Pi: start page → **Admin** → **Shut down Pi**. Wait until its green light stays off before you take the power away.
+   Windows: *Quit* at the icon, or **Stop DVS CAM** under Admin on the PC itself.
+
+## 7. Admin tasks
+
+Admin pages ask for the PIN once; the browser remembers it for 12 hours. On a shared screen, log out with `/admin/logout`.
+
+### Your own cards
+
+Start page → **Admin** → **Cards**: add, copy and change card types, and share them with another club as a file. See
+[Your own cards](../README.md#your-own-cards).
+
+### Update the server
+
+Make a backup first (below).
+
+- **Pi:** connect it to the internet, then `cd ~/dvscam && git pull && sudo systemctl restart dvscam`.
+- **Windows:** run the new Setup. Settings, photos and cards stay.
+
+### Update the cameras over wifi
+
+Only needed when there is new firmware. The cameras keep their lane number and wifi.
+
+1. Get the file `firmware.bin`: the Windows version has it in `C:\Program Files\DVSCAM\_internal\firmware`, or build it with `pio run -e ota`.
+2. **Camera test** of any lane → **Firmware** → choose the file → **Upload**. Once is enough for all lanes.
+3. Per lane: **Update firmware**. The camera is back after about 15 seconds. Try one lane first.
+
+If the new firmware cannot get on the wifi, the camera goes back to its old firmware by itself.
+
+### Replace a camera
+
+Flash the new board with the **same lane number** and switch the old one off. Then do
+[step 5](#5-place-and-set-up-a-camera) again. Nothing changes in `config.yaml`.
+
+### Change the wifi name or password
+
+The cameras do not follow by themselves: flash every camera again over USB with the new name and password. Change `wifi:` in `config.yaml` too, and print a new
+poster.
+
+### Backup
+
+Copy these, with the server stopped (otherwise the database can be incomplete):
+
+- `config.yaml`: the settings. It contains your PIN and wifi password, so keep the copy private.
+- `data/`: photos, the database with the set-up of every lane, and your own cards (`my_targets.json`).
+- `branding/`: the logo.
+
+On Windows all three are in `C:\ProgramData\DVSCAM`. On the Pi:
+
+```bash
+cd ~/dvscam
+sudo systemctl stop dvscam
+tar -czf ~/dvscam-backup.tar.gz config.yaml data $(ls -d branding 2>/dev/null)
+sudo systemctl start dvscam
+```
+
+Copy that file to another computer. To put it back: install the server, stop it, unpack the file in `~/dvscam`
+(`tar -xzf ~/dvscam-backup.tar.gz -C ~/dvscam`) and start it again.
+
+### Remove it (Windows)
+
+Uninstall DVS CAM in the Windows settings. Photos and settings stay in `C:\ProgramData\DVSCAM`; delete that folder
+yourself if you do not need them.
+
+## 8. When something does not work
+
+### The site
+
+| Problem | What to do |
+|---|---|
+| The site does not open on a phone | Is the phone on the right wifi? "No internet" is normal there: stay connected, and switch off mobile data if needed. Type `http://` in front of the address |
+| Nobody can open the site (Pi) | `systemctl status dvscam`. After a change in `config.yaml` it is often a typing mistake; the log says where: `journalctl -u dvscam -n 50` |
+| Nobody can open the site (Windows) | Is the icon next to the clock there? Look in `dvscam.log` in `C:\ProgramData\DVSCAM` |
+| The wifi network DVSCAM is not there | Is the adapter in a USB 2 port? `nmcli device` should show `dvscam-ap`; start it with `sudo nmcli con up dvscam-ap` |
+| PIN forgotten | Look at `admin_pin` in `config.yaml` |
+
+### A camera
+
+| Problem | What to do |
+|---|---|
+| A lane is red | Check the power and the antenna; switch the camera off and on and wait a minute. Windows with addresses from the router: **New camera** → **Find cameras** |
+| Often red, or slow photos | Weak signal: put the antennas of the camera and the server higher, with nothing in between |
+| The first photo after switching on takes very long | Is the lens cap still on? A black photo is full of noise, and too big to send |
+| The card is on its side or upside down | **Camera test** → *Turn the photos*, then **Set up card** |
+| Photos are not sharp | Is the camera at the distance it was focused for? Otherwise use **Focus** |
+
+### Flashing a camera
+
+| Problem | What to do |
+|---|---|
+| No board found | Try another cable: some only charge. Windows may need the driver of the USB chip (CH343 or CH340, from wch-ic.com) |
+| The board does not answer | Hold BOOT, press RST (or EN) once, let go of BOOT, and try again |
+| The port is in use | Close other programs that use it, such as the Serial Monitor in VS Code |
+| It cannot join the wifi | Check the name and the password (capitals count), the antenna, and that the network sends on 2.4 GHz |
+| The camera module does not answer | Take the power off and check the flat cable |
+
+### Holes and scores
+
+| Problem | What to do |
+|---|---|
+| Holes are missed or false | Fix the series with **Edit holes**. Does it happen often? Check focus, light and exposure. Holes in the black: use the second exposure |
+| Many false holes at once | The card or the camera moved: **Set up card**, then **New card** |
+| Wrong scores | Is the right card type chosen? Is the calibre right? |
+| The card is not recognised | Choose it under *Card* on the lane page, then **Set up card** and **New card**. Not in the list? Add it under **Cards** |
+
+Still stuck? Open an [issue](https://github.com/bfboarder/DVSCAM/issues) with what you did, the message you saw and the last lines
+of the log. Remove passwords first.
