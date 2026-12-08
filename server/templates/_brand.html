@@ -7,13 +7,6 @@
         {% if brand.subtitle %}<span class="brand-sub">{{ brand.subtitle }}</span>{% endif %}
       </span>
     </a>
-    {% if languages|length > 1 %}
-    <nav class="lang-switch" aria-label="Language">
-      {% for code, name in languages.items() %}
-      <a href="{{ url_for('set_language', code=code, next=request.full_path.rstrip('?')) }}" lang="{{ code }}"
-         title="{{ name }}" class="{{ 'on' if code == lang else '' }}">{{ code }}</a>
-      {% endfor %}
-    </nav>
-    {% endif %}
+    {% include "_lang.html" %}
   </div>
 </header>

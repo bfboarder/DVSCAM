@@ -276,3 +276,14 @@ def recognise_framed(gray: np.ndarray, corners, types: dict[str, Target],
         if m:
             matches.append(m)
     return _decide(matches)
+
+
+def better_types(gray: np.ndarray, corners, chosen: Target, types: dict[str, Target]) -> list[Target]:
+    """Is another card chosen than the one that hangs there? The types that clearly fit better than the chosen
+    one, best first (several when they look alike); empty when the chosen one is fine or nothing fits well.
+    The stored scale is not used: it was made with the size of the chosen card."""
+    _, matches = recognise_framed(gray, corners, {**types, chosen.id: chosen})
+    top = [m for m in matches if m.score >= 0.6 and matches[0].score - m.score < 0.15]
+    if any(m.target.id == chosen.id for m in top):
+        return []
+    return [m.target for m in top]

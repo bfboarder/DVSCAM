@@ -7,20 +7,19 @@
 {% include "_head.html" %}
 </head>
 <body>
-{% include "_brand.html" %}
+{% with pill_id = "cam-status", pill_text = _("camera…") %}{% include "_lane_bar.html" %}{% endwith %}
 <main class="wrap" data-lane="{{ lane.id }}">
-  <header class="top">
-    <a href="{{ url_for('index') }}" class="back" aria-label="{{ _("Back to all lanes") }}">&larr;</a>
-    <h1>{{ lane_name(lane) }}</h1>
-    <span id="cam-status" class="pill">{{ _("camera…") }}</span>
-  </header>
-
   <section id="view">
     <figure class="photo">
       <img id="photo" alt="{{ _("Card on this lane") }}" hidden title="{{ _("Tap to enlarge") }}">
       <figcaption id="caption" class="muted">{{ _("No photo yet. Start a new card.") }}</figcaption>
     </figure>
+    <button id="btn-series" class="primary series-btn" type="button">{{ _("Series done") }}</button>
     <p id="result" class="result" aria-live="polite"></p>
+    <div id="wrong-card" class="warning" role="status" hidden>
+      <p id="wrong-card-text"></p>
+      <div id="wrong-card-buttons"></div>
+    </div>
     <div class="photo-tools">
       <button id="btn-marks" type="button" class="edit-btn" hidden>{{ _("Hide marks") }}</button>
       <button id="btn-edit" type="button" class="edit-btn" hidden>{{ _("Edit holes") }}</button>
@@ -95,7 +94,6 @@
     </div>
     <p id="correction" class="small" aria-live="polite"></p>
     <div class="actions">
-      <button id="btn-series" class="primary" type="button">{{ _("Series done") }}</button>
       <button id="btn-card" type="button">{{ _("New card") }}</button>
       <button id="btn-setup" type="button">{{ _("Set up card") }}</button>
     </div>
@@ -110,7 +108,7 @@
 
   <section id="edit" hidden>
     <h2 id="edit-title">{{ _("Edit holes") }}</h2>
-    <p class="muted">{{ _("Tap an orange ring to remove a false hole. Tap a missed hole to add it. Zoom helps to tap precisely. Grey rings are holes of earlier series.") }}</p>
+    <p class="muted">{{ _("Tap an orange ring to remove a false hole. Tap a missed hole to add it. Zoom helps to tap precisely. Blue dots are holes of earlier series.") }}</p>
     <div id="edit-box" class="edit-box">
       <div class="pick" id="edit-pick">
         <img id="edit-img" alt="{{ _("This series, to tap the holes on") }}">

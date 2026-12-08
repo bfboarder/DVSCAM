@@ -29,7 +29,8 @@
     $("btn-marks").textContent = hideMarks ? T("Show marks") : T("Hide marks");
     $("photo").hidden = false;
     $("caption").textContent = s.number === 0 ? T("Clean card (reference)") : T("Series {n}", { n: s.number });
-    if (s.number === 0) $("result").textContent = recognisedText(s.meta) + cardCheckText(s.meta) + bullCheckText(s.meta) +
+    if (s.number === 0) $("result").textContent = recognisedText(s.meta) + cardCheckText(s.meta) +
+      (s.meta && s.meta.wrong_card ? "" : bullCheckText(s.meta)) +
       T("New card ready. Good luck!");
     else $("result").textContent = DVS.seriesText(s, seriesList);
     shown = s;
@@ -87,11 +88,36 @@
       T("is the right card chosen, and the card set up? Without the bull there is no score.") + " ";
   }
 
+  // another card hangs there than the one set on the lane: say so with every series of that card
+  let wrongCard = null;       // {chosen: {id, name}, better: [{id, name}, ...]}
+  let laneTarget = null;
+  function showWrongCard() {
+    $("wrong-card").hidden = !wrongCard;
+    $("wrong-card-buttons").replaceChildren();
+    if (!wrongCard) return;
+    const now = wrongCard.better.find((t) => t.id === laneTarget);
+    if (now) {
+      $("wrong-card-text").textContent = T("Card: {name}.", { name: T(now.name) }) + " " + T("Now tap New card.");
+      return;
+    }
+    $("wrong-card-text").textContent = T("Wrong card chosen? This looks like {name}, but {chosen} is set. The score and the group size will then be wrong.",
+      { name: wrongCard.better.map((t) => T(t.name)).join(" / "), chosen: T(wrongCard.chosen.name) });
+    for (const t of wrongCard.better) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = T("Use {name}", { name: T(t.name) });
+      b.addEventListener("click", () => saveTarget({ target: t.id, framed: true }));
+      $("wrong-card-buttons").append(b);
+    }
+  }
+
   let laneCard = null;
   async function refresh() {
     const lane = await api("");
     laneCard = lane.card;
     seriesList = lane.series;
+    const clean = lane.series.find((s) => s.number === 0);
+    wrongCard = (clean && clean.meta && clean.meta.wrong_card) || null;
     showTarget(lane.target, lane.card, lane.target_auto);
     showCalibre(lane.hole_mm, lane.calibre);
     DVS.fillHistory($("history"), lane.series,
@@ -303,6 +329,8 @@
       $("result").textContent = T("Card set up ({scale} px/mm).", { scale: fmt(r.px_per_mm) }) + " " +
         (r.recognised ? T("Recognised: {name}.", { name: r.recognised.name }) + " " : "") + bullText(r.bulls) + " " +
         T("Now start a new card.");
+      wrongCard = r.wrong_card;
+      showWrongCard();
     } catch (e) { $("setup-msg").textContent = e.message; }
   });
 
@@ -349,6 +377,8 @@
   };
   function showTarget(id, card, auto) {
     const c = card || {};
+    laneTarget = id;
+    showWrongCard();
     $("target").value = auto ? "auto" : (id || "");
     if (auto)
       $("target-msg").textContent = id ? T("Recognised at New card. Now: {name}.", { name: targetName(id) }) : T("The card is recognised at New card.");
