@@ -159,6 +159,15 @@ def _match_brightness(reference: np.ndarray, moving: np.ndarray) -> np.ndarray:
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
+def _odd_hole(contour: np.ndarray, area: float, hole_px: float) -> bool:
+    """Is a spot that is not round still a hole? A hole through a printed number or ring line leaves a
+    horseshoe (the print was already light there); a bullet that hit sideways leaves a long hole.
+    Both are about as wide as a hole, not much longer than a bullet, and mostly filled."""
+    short, long = sorted(cv2.minAreaRect(contour)[1])
+    hull = cv2.contourArea(cv2.convexHull(contour))
+    return short >= 0.6 * hole_px and long <= 4.5 * hole_px and hull > 0 and area / hull >= 0.65
+
+
 def find_new_holes(
     before: np.ndarray,
     after: np.ndarray,
@@ -246,7 +255,7 @@ def find_new_holes(
     r_px = hole_mm / 2 * card.px_per_mm
     expected = np.pi * r_px ** 2
     min_area = 0.25 * expected
-    max_area = 3.5 * expected       # two or three touching holes still count as one spot
+    max_area = 5.0 * expected       # touching holes count as one spot; a bullet that hit sideways is long
 
     holes: list[Hole] = []
     rejected = 0
@@ -263,7 +272,9 @@ def find_new_holes(
         circularity = 4 * np.pi * area / (perimeter * perimeter) if perimeter else 0
         x, y, w, h = cv2.boundingRect(contour)
         aspect = max(w, h) / max(1, min(w, h))
-        if circularity < 0.45 or aspect > 2.5:   # lines along rings and edges, not holes
+        # Everything that went through the card counts, also when the spot is not round; only lines along
+        # rings and edges must go. They are thin, or bent around a lot of unchanged paper.
+        if (circularity < 0.45 or aspect > 2.5) and not _odd_hole(contour, area, 2 * r_px):
             rejected += 1
             continue
         spot = np.zeros(mask.shape, np.uint8)
