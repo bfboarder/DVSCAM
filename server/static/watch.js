@@ -33,9 +33,10 @@
     $("btn-marks").textContent = hideMarks ? T("Show marks") : T("Hide marks");
     const last = series[series.length - 1];
     $("btn-latest").hidden = !last || last.id === s.id;
-    $("caption").textContent = s.number === 0 ? T("Clean card (no shots yet)") : T("Series {n}", { n: s.number });
+    $("caption").textContent = s.number === 0 ? T("Clean card (no shots yet)") : DVS.captionText(s, series);
     $("result").textContent = s.number === 0 ? "" : DVS.seriesText(s, series);
     $("offset").textContent = offsetText(s);
+    updateLeafing();
   }
 
   // where the group sits on the bull (no scope clicks: those belong to the shooter's scope)
@@ -79,16 +80,13 @@
     const newCard = !lastState || JSON.parse(lastState)[0] !== lane.card_id;
     lastState = state;
     series = lane.series;
-    DVS.fillHistory($("history"), series, (s) => {
-      following = s.id === series[series.length - 1].id;
-      showSeries(s);
-    });
     if (!series.length) {
       shown = null;
       $("photo").hidden = true;
       $("btn-marks").hidden = $("btn-latest").hidden = true;
       $("caption").textContent = T("No card on this lane yet.");
       $("result").textContent = $("offset").textContent = "";
+      updateLeafing();
       return;
     }
     if (newCard) following = true;
@@ -105,6 +103,10 @@
     showSeries(series[series.length - 1]);
   });
 
+  const updateLeafing = DVS.setupLeafing({          // before setupZoom: a swipe must not enlarge the photo
+    list: () => series, shown: () => shown,
+    pick: (s) => { following = s.id === series[series.length - 1].id; showSeries(s); },
+  });
   DVS.setupZoom();
   DVS.setupQr();
   DVS.keepScreenOn();

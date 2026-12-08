@@ -28,13 +28,16 @@
     $("btn-marks").hidden = !canHide;
     $("btn-marks").textContent = hideMarks ? T("Show marks") : T("Hide marks");
     $("photo").hidden = false;
-    $("caption").textContent = s.number === 0 ? T("Clean card (reference)") : T("Series {n}", { n: s.number });
-    if (s.number === 0) $("result").textContent = recognisedText(s.meta) + cardCheckText(s.meta) +
+    $("caption").textContent = s.number === 0 ? T("Clean card (reference)") : DVS.captionText(s, seriesList);
+    const shotAt = s.number === 0 && seriesList.length > 1 && seriesList.some((x) => x.id === s.id);
+    if (shotAt) $("result").textContent = "";          // leafed back to the clean card
+    else if (s.number === 0) $("result").textContent = recognisedText(s.meta) + cardCheckText(s.meta) +
       (s.meta && s.meta.wrong_card ? "" : bullCheckText(s.meta)) +
       T("New card ready. Good luck!");
     else $("result").textContent = DVS.seriesText(s, seriesList);
     shown = s;
     showCorrection();
+    updateLeafing();
     $("btn-edit").hidden = !(s.number > 0 && s.id && s.rect_path);
   }
 
@@ -120,8 +123,6 @@
     wrongCard = (clean && clean.meta && clean.meta.wrong_card) || null;
     showTarget(lane.target, lane.card, lane.target_auto);
     showCalibre(lane.hole_mm, lane.calibre);
-    DVS.fillHistory($("history"), lane.series,
-      (s) => showSeries({ ...s, annotated: s.annotated_path, raw: s.raw_path }));
     const last = lane.series[lane.series.length - 1];
     if (last) showSeries({ ...last, annotated: last.annotated_path, raw: last.raw_path });
     if (!lane.corners) $("caption").textContent = T("Card not set up yet: tap Set up card.");
@@ -170,6 +171,10 @@
     finally { busy(false); }
   });
 
+  const updateLeafing = DVS.setupLeafing({          // before setupZoom: a swipe must not enlarge the photo
+    list: () => seriesList, shown: () => shown, ready: () => !$("btn-series").disabled,
+    pick: (s) => showSeries({ ...s, annotated: s.annotated_path, raw: s.raw_path }),
+  });
   DVS.setupZoom();
   DVS.setupQr();
   DVS.keepScreenOn();
