@@ -1,19 +1,23 @@
 # PyInstaller: makes the folder windows/build/dist/DVSCAM with DVSCAM.exe. Run by build.ps1.
 import pathlib
 
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+
 root = pathlib.Path(SPECPATH).parent
 build = root / "windows" / "build"
 
 a = Analysis(
     [str(root / "windows" / "launcher.py")],
-    pathex=[str(root)],
+    pathex=[str(root), str(root / "windows")],
     datas=[(str(root / "server" / name), f"server/{name}") for name in ("templates", "static", "i18n")] + [
         (str(root / "server" / "targets.json"), "server"),
         (str(root / "windows" / "config.windows.yaml"), "windows"),
         (str(root / "LICENSE"), "."),
         (str(build / "licenses"), "licenses"),
-    ] + [(str(p), "examples") for p in (root / "examples").glob("*.jpg")],
-    hiddenimports=["server.app", "pystray._win32"],
+        (str(build / "firmware"), "firmware"),
+    ] + collect_data_files("esptool") + [(str(p), "examples") for p in (root / "examples").glob("*.jpg")],
+    hiddenimports=["server.app", "pystray._win32", "pc_wifi", "serial.tools.list_ports_windows",
+                   *collect_submodules("esptool"), *collect_submodules("esp_idf_nvs_partition_gen")],
     excludes=["tkinter", "unittest", "pydoc"],
 )
 # video files are not used: leave out FFmpeg (28 MB)
