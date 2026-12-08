@@ -21,7 +21,7 @@ import numpy as np
 from flask import (Flask, Response, abort, jsonify, redirect, render_template, request, send_file,
                    g, send_from_directory, session, url_for)
 
-from . import i18n, qr, recognise, targets, vision
+from . import flasher, i18n, qr, recognise, targets, vision
 from .cameras import make_camera, rotation
 from .config import ROOT, load_config
 from .storage import Storage
@@ -71,6 +71,12 @@ def create_app(config_path: str | None = None) -> Flask:
         chosen = storage.lane(lane_id).get("rotate")      # set on the Camera test page: goes before config.yaml
         if chosen:
             lanes[lane_id]["camera"].rotate = rotation(chosen)
+        found = storage.lane(lane_id).get("camera_url")   # from the page for a new camera
+        camera = lanes[lane_id]["camera"]
+        if hasattr(camera, "url"):
+            lanes[lane_id]["config_url"] = camera.url
+            if found and found["config"] == camera.url:
+                camera.url = found["url"]
 
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024   # firmware uploads (~1 MB)
@@ -85,9 +91,9 @@ def create_app(config_path: str | None = None) -> Flask:
         key_file.write_text(secrets.token_hex(32))
     app.secret_key = key_file.read_text().strip()
     app.permanent_session_lifetime = timedelta(hours=12)
-    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards"}   # the poster shows the wifi password
+    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards", "new_camera_page"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
-    ADMIN_API = {"api_shutdown", "api_stop", "api_distance", "api_rotate", "api_set_exposure",
+    ADMIN_API = {"api_shutdown", "api_stop", "api_flash_info", "api_flash", "api_find_cameras", "api_distance", "api_rotate", "api_set_exposure",
                  "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus",
                  "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards"}
 
@@ -295,7 +301,7 @@ def create_app(config_path: str | None = None) -> Flask:
     def index():
         # the wifi QR code on the start page needs no PIN: whoever sees this page is on the wifi already
         return render_template("index.html", lanes=lanes.values(), title=title, invite=invitation(),
-                               can_shutdown=sys.platform.startswith("linux"), can_stop=can_stop())
+                               can_shutdown=sys.platform.startswith("linux"), can_stop=can_stop(), can_flash=can_flash())
 
     # ---- poster for the range: a QR code to join the wifi and one to open the site ----------
     wifi = config.get("wifi") or {}
@@ -449,6 +455,82 @@ def create_app(config_path: str | None = None) -> Flask:
         log.info("Stopped from the start page")
         app.config["STOP_PROGRAM"]()
         return jsonify({"ok": True})
+
+    # ---- a new camera (Windows version): put the firmware on it over USB --------------------------------
+    # windows/launcher.py sets FLASHER, PC_WIFI and PC_ADDRESS. Only on the PC itself: the USB cable is there,
+    # and the wifi password must not go over the network.
+    def can_flash() -> bool:
+        return "FLASHER" in app.config and app.config["IS_THIS_PC"](request.remote_addr)
+
+    def need_flash() -> None:
+        if not can_flash():
+            abort(403, "This only works on the PC that runs DVS CAM")
+
+    def camera_lanes() -> list[dict]:
+        return [l for l in lanes.values() if hasattr(l["camera"], "url")]
+
+    def use_address(lane_id: int, url: str) -> bool:
+        """Keep the camera's address. True when the camera answers there."""
+        lane = lanes[lane_id]
+        with lane["lock"]:
+            lane["camera"].url = url
+            lane["frame"] = None
+            storage.set_camera_url(lane_id, url, lane["config_url"])
+        return bool(lane["camera"].status(timeout=8).get("online"))
+
+    @app.get("/camera/new")
+    def new_camera_page():
+        need_flash()
+        return render_template("new_camera.html", title=title)
+
+    @app.get("/api/flash")
+    def api_flash_info():
+        """What the page needs; with ?job only how far the flashing is."""
+        need_flash()
+        job = app.config["FLASHER"].state()
+        if "job" in request.args:
+            return jsonify({"job": job})
+        wifi_now = app.config["PC_WIFI"]() or {}
+        return jsonify({"job": job, "ports": app.config["FLASHER"].ports(), "address": app.config["PC_ADDRESS"](),
+                        "wifi": {"ssid": wifi_now.get("ssid"), "band": wifi_now.get("band"),
+                                 "has_password": wifi_now.get("password") is not None},     # never the password itself
+                        "lanes": [{"id": l["id"], "name": lane_name(l), "url": l["camera"].url} for l in camera_lanes()]})
+
+    @app.post("/api/flash")
+    def api_flash():
+        need_flash()
+        body = request.get_json(silent=True) or {}
+        lane = next((l for l in camera_lanes() if l["id"] == body.get("lane")), None)
+        if lane is None:
+            abort(400, "Choose a lane")
+        ssid, password = str(body.get("ssid") or ""), str(body.get("password") or "")
+        if body.get("pc_password"):                       # the password Windows keeps for this network
+            now = app.config["PC_WIFI"]() or {}
+            if now.get("ssid") != ssid or now.get("password") is None:
+                abort(409, "This PC is no longer on that wifi network: type the password")
+            password = now["password"]
+        try:
+            app.config["FLASHER"].start(str(body.get("port") or ""), lane["id"], ssid, password, lane["camera"].ota_token,
+                                        bool(body.get("static_ip")), use_address)
+        except flasher.FlashError as e:
+            return jsonify({"error": str(e)}), 400
+        return jsonify({"ok": True})
+
+    @app.post("/api/cameras/find")
+    def api_find_cameras():
+        """Look for cameras on this PC's network and use their addresses (a router can give out new ones)."""
+        need_flash()
+        own = app.config["PC_ADDRESS"]()
+        if not own:
+            abort(409, "This PC is not on a network")
+        found = flasher.find_cameras(own)
+        for c in found:
+            c["double"] = sum(o["lane"] == c["lane"] for o in found) > 1
+            lane = next((l for l in camera_lanes() if l["id"] == c["lane"]), None)
+            c["used"] = bool(lane) and not c["double"]
+            if c["used"] and lane["camera"].url != c["url"]:
+                use_address(c["lane"], c["url"])
+        return jsonify({"found": found})
 
     @app.get("/api/lanes/<int:lane_id>")
     def api_lane(lane_id: int):

@@ -3,6 +3,7 @@
 DVSCAM.exe                    start the server and open the site (already running: only open the site)
 DVSCAM.exe --background       start without opening the site ('Start with Windows')
 DVSCAM.exe --autostart on|off switch 'Start with Windows' on or off, and stop
+DVSCAM.exe --selftest         is everything for flashing a camera in the program? (build.ps1; exit code 0 = yes)
 
 Settings, photos and the database are in C:\\ProgramData\\DVSCAM. Not in the user's own folder: OpenCV
 cannot open files in a folder with letters like é in its name.
@@ -199,10 +200,34 @@ def run_icon(server, port: int) -> None:
         item("Quit", lambda icon: stop(icon)),
     )
     picture = Image.open(io.BytesIO(make_icon(192, None)))
+    import pc_wifi
+    from server.flasher import Flasher
+    flasher = Flasher(firmware_dir())
     icon = pystray.Icon("DVSCAM", picture, NAME, menu)
     # 'Stop DVS CAM' on the start page: one second later, so the answer still reaches the browser
     server.app.config.update(IS_THIS_PC=is_this_pc, STOP_PROGRAM=lambda: threading.Timer(1, stop, [icon]).start())
+    if flasher.available():                                     # 'New camera' on the start page
+        server.app.config.update(PC_WIFI=pc_wifi.current, PC_ADDRESS=lan_address, FLASHER=flasher)
     icon.run()
+
+
+def selftest() -> None:
+    sys.path.insert(0, str(FILES))
+    import esptool.cmds
+    from esptool.loader import StubFlasher
+    from esptool.targets import ESP32S3ROM
+
+    import pc_wifi
+    from server.flasher import Flasher, settings_image
+    flasher = Flasher(firmware_dir())
+    assert flasher.available(), "firmware is missing"
+    assert len(settings_image(1, "test", "password", "", False)) > 0
+    assert StubFlasher(ESP32S3ROM).text, "esptool's flasher is missing"
+    flasher.ports(), pc_wifi.current(), esptool.cmds.write_flash
+
+
+def firmware_dir() -> Path:
+    return FILES / "firmware" if getattr(sys, "frozen", False) else FILES / "windows" / "build" / "firmware"
 
 
 def main() -> None:
@@ -210,7 +235,15 @@ def main() -> None:
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--autostart", choices=("on", "off"))
     parser.add_argument("--wait", action="store_true", help="wait for the copy that is stopping (Restart)")
+    parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
+    if args.selftest:
+        try:
+            selftest()
+        except Exception as e:                                  # no window, so a message box would hang the build
+            (Path(os.environ["TEMP"]) / "dvscam-selftest.txt").write_text(repr(e), encoding="utf-8")
+            sys.exit(1)
+        return
     if args.autostart:
         set_autostart(args.autostart == "on")
         return

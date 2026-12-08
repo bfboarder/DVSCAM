@@ -7,4 +7,9 @@ numpy==2.2.6
 opencv-python-headless==4.10.0.84
 pillow==13.0.0
 pystray==0.19.5
+# flashing a new camera over USB
+esptool==5.7.0
+esp-idf-nvs-partition-gen==0.4.0
+pyserial==3.5
+
 pyinstaller==6.22.3

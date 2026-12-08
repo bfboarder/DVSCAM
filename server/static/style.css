@@ -246,3 +246,8 @@ details.invite .poster-step h2 { font-size: 20px; }
   .brand, .lang-switch, .back, .admin-link { display: none !important; }
   .help h2 { break-after: avoid; }
 }
+/* new camera (Windows version) */
+#form .row > button { justify-self: start; }
+#form select, #progress progress { width: 100%; }
+#form .check input { width: auto; min-height: 0; display: inline; margin: 0; }
+.flash-log { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; font-size: 12px; }
