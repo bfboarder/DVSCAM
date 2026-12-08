@@ -339,14 +339,14 @@ def group_offset(holes: list[Hole], bulls: list | None) -> tuple[float, float] |
 
 def annotate(img: np.ndarray, new: list[Hole], old: list[Hole], card: CardSpec,
              group: tuple[float, int, int] | None = None) -> np.ndarray:
-    """Draw old holes grey and new holes orange on a colour copy of the straightened image.
+    """Draw old holes as see-through blue dots and new holes as orange rings on a colour copy of the straightened image.
     With `group`: a thin line between the two outermost new holes."""
     out = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR) if img.ndim == 2 else img.copy()
     k = card.px_per_mm
     # sizes grow with the image: a phone shows the whole card ~350 px wide, so the marks
     # must still be readable after scaling down 3-4 times
     s = max(1.0, out.shape[1] / 800)
-    orange, grey, dark = (40, 140, 255), (150, 150, 150), (20, 20, 20)
+    orange, blue, dark = (40, 140, 255), (255, 130, 20), (20, 20, 20)
     # rings just around the hole (calibre + ~0.5 mm), thin, so the hole and its place in the rings stay visible;
     # the lines follow the card's resolution, not the image width
     line = max(1, int(round(0.3 * k)))                 # orange line, ~0.3 mm
@@ -355,8 +355,13 @@ def annotate(img: np.ndarray, new: list[Hole], old: list[Hole], card: CardSpec,
     def ring_radius(h: Hole, width: int) -> int:
         return int(round(h.r_mm * k + max(1.5, 0.5 * k) + width / 2))
 
-    for h in old:
-        cv2.circle(out, (int(h.x_mm * k), int(h.y_mm * k)), ring_radius(h, line), grey, line, cv2.LINE_AA)
+    if old:                                            # like a see-through patch over the hole
+        dots = out.copy()
+        for h in old:
+            cv2.circle(dots, (int(h.x_mm * k), int(h.y_mm * k)), ring_radius(h, edge), blue, -1, cv2.LINE_AA)
+        out = cv2.addWeighted(dots, 0.5, out, 0.5, 0)
+        for h in old:
+            cv2.circle(out, (int(h.x_mm * k), int(h.y_mm * k)), ring_radius(h, edge), blue, line, cv2.LINE_AA)
     font, size, thick = cv2.FONT_HERSHEY_SIMPLEX, 1.1 * s, max(2, int(2.2 * s))
     if group:
         a, b = new[group[1]], new[group[2]]

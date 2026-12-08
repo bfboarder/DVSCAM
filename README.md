@@ -30,7 +30,8 @@ called `DVSCAM` / `dvscam` (without the space).
    measured bull corrects the scale. By default **New card recognises the card type** (`server/recognise.py`):
    the camera does not move, so the lane's last set-up gives the scale; the size and number of black bulls and,
    for one bull, the ring lines around it (as multiples of the black's radius) pick the type, and its corners are
-   found with its size. The shooter can also choose the card, or **Other size…** for any card without a score. **New card** checks where the card hangs:
+   found with its size. The shooter can also choose the card, or **Other size…** for any card without a score. If another card hangs there than
+   the one that is set, the lane page warns and offers the right one. **New card** checks where the card hangs:
    a small shift is followed automatically, a big one asks the shooter to tap **Set up card** (no PIN needed). Each series shows the group size
    (centre to centre of the two outermost holes) in mm, and in MOA and mrad when the lane's distance is set.
    With a distance it also gives the scope correction to move the group onto the bull, in clicks of
