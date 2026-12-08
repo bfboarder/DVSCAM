@@ -1,0 +1,10 @@
+# What goes into the Windows version. Fixed versions: the same OpenCV as on the Raspberry Pi, because
+# holes at the edge of what can be seen may come out differently in another version.
+flask==3.1.3
+requests==2.34.2
+pyyaml==6.0.4
+numpy==2.2.6
+opencv-python-headless==4.10.0.84
+pillow==13.0.0
+pystray==0.19.5
+pyinstaller==6.22.3

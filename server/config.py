@@ -1,13 +1,15 @@
 """Load config.yaml (copy config.example.yaml to get started)."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import yaml
 
 from .vision import CardSpec
 
-ROOT = Path(__file__).resolve().parent.parent
+# config.yaml, data/ and branding/ are here: next to server/, or in DVSCAM_HOME (the Windows version)
+ROOT = Path(os.environ.get("DVSCAM_HOME") or Path(__file__).resolve().parent.parent)
 
 
 def load_config(path: str | Path | None = None) -> dict:
