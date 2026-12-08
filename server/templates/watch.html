@@ -7,13 +7,8 @@
 {% include "_head.html" %}
 </head>
 <body>
-{% include "_brand.html" %}
+{% with pill_id = "live", pill_text = _("watching") %}{% include "_lane_bar.html" %}{% endwith %}
 <main class="wrap" data-lane="{{ lane.id }}">
-  <header class="top">
-    <a href="{{ url_for('index') }}" class="back" aria-label="{{ _("Back to all lanes") }}">&larr;</a>
-    <h1>{{ lane_name(lane) }}</h1>
-    <span id="live" class="pill">{{ _("watching") }}</span>
-  </header>
   <p class="muted small">{{ _("Read only: this page follows the lane by itself.") }}</p>
 
   <figure class="photo">
