@@ -45,8 +45,8 @@ tested. To change a size, make them again with `python make_upright.py` (needs `
 `pip install numpy manifold3d`). The hinge uses two M4 bolts (12 mm) and nuts, one on each side.
 Print both flat on their underside, as the files are.
 
-The photo is then landscape (2560 × 1920). Choose *none* or *180* for *Turn the photos*, whichever
-shows the card the right way up, and run **Set up card** again.
+The photo is then landscape (2560 × 1920). Choose *180* for *Turn the photos* on the **Camera
+test** page (is the card upside down with your camera module? Then *none*), and run **Set up card** again.
 
 ## Raspberry Pi 3B+ (base unit)
 
