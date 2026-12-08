@@ -10,10 +10,7 @@
 {% with pill_id = "cam-status", pill_text = _("camera…") %}{% include "_lane_bar.html" %}{% endwith %}
 <main class="wrap" data-lane="{{ lane.id }}">
   <section id="view">
-    <figure class="photo">
-      <img id="photo" alt="{{ _("Card on this lane") }}" hidden title="{{ _("Tap to enlarge") }}">
-      <figcaption id="caption" class="muted">{{ _("No photo yet. Start a new card.") }}</figcaption>
-    </figure>
+    {% with no_photo = _("No photo yet. Start a new card.") %}{% include "_photo.html" %}{% endwith %}
     <button id="btn-series" class="primary series-btn" type="button">{{ _("Series done") }}</button>
     <p id="result" class="result" aria-live="polite"></p>
     <div id="wrong-card" class="warning" role="status" hidden>
@@ -97,7 +94,6 @@
       <button id="btn-card" type="button">{{ _("New card") }}</button>
       <button id="btn-setup" type="button">{{ _("Set up card") }}</button>
     </div>
-    <ol id="history" class="history"></ol>
 
     <p class="watch-share small">{{ _("Others can follow this lane (read only) on") }}
       <a href="{{ url_for('watch_page', lane_id=lane.id) }}">{{ request.host }}{{ url_for('watch_page', lane_id=lane.id) }}</a></p>

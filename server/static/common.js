@@ -34,24 +34,60 @@ window.DVS = (() => {
       (s.meta && s.meta.edited ? " " + T("(edited)") : "") +
       cardTotalText(s, seriesList);
   }
-  // the history list: one button per series, showing it when tapped
-  function fillHistory(list, series, onPick) {
-    list.innerHTML = "";
-    // several calibres on this card: show the calibre of each series
+  // name under the photo; with several calibres on this card also the calibre of the series
+  function captionText(s, seriesList) {
     const calName = (m) => (m && m.hole_mm ? (m.calibre || `${m.hole_mm} mm`) : null);
-    const calibres = new Set(series.filter((s) => s.number > 0).map((s) => calName(s.meta)).filter(Boolean));
-    series.forEach((s) => {
-      const li = document.createElement("li");
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = s.number === 0 ? T("Clean card") : T("Series {n}: {holes} holes", { n: s.number, holes: s.holes.length }) +
-        (s.meta && s.meta.score !== undefined ? ` · ${s.meta.score}${s.meta.x_count ? ` (${s.meta.x_count}x)` : ""}` : "") +
-        (s.meta && s.meta.group_mm !== undefined ? ` · ${Math.round(s.meta.group_mm)} mm` : "") +
-        (calibres.size > 1 && calName(s.meta) ? ` · ${calName(s.meta)}` : "");
-      b.addEventListener("click", () => onPick(s));
-      li.appendChild(b);
-      list.appendChild(li);
+    const calibres = new Set(seriesList.filter((x) => x.number > 0).map((x) => calName(x.meta)).filter(Boolean));
+    return T("Series {n}", { n: s.number }) + (calibres.size > 1 && calName(s.meta) ? ` · ${calName(s.meta)}` : "");
+  }
+
+  // ---- leaf through the series of this card: swipe over the photo, the arrows, or the arrow keys ----
+  // list(): all series; shown(): the one on screen; pick(s): show it; ready(): false while busy.
+  // Returns a function that updates the arrows and dots: call it after every change.
+  function setupLeafing({ list, shown, pick, ready = () => true }) {
+    const photo = $("photo"), prev = $("btn-prev"), next = $("btn-next"), dots = $("dots");
+    const index = () => { const now = shown(); return now ? list().findIndex((s) => s.id === now.id) : -1; };
+    const step = (by) => {
+      const at = index(), s = at < 0 ? null : list()[at + by];
+      if (s && ready()) pick(s);
+    };
+    prev.addEventListener("click", () => step(-1));
+    next.addEventListener("click", () => step(1));
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
+      if (!photo.offsetParent || !$("zoom").hidden) return;       // editing, setting up, or enlarged
+      step(ev.key === "ArrowLeft" ? -1 : 1);
     });
+    let start = null, swiped = 0;
+    photo.addEventListener("touchstart", (ev) => {
+      start = ev.touches.length === 1 ? [ev.touches[0].clientX, ev.touches[0].clientY] : null;   // two fingers: pinch
+    }, { passive: true });
+    photo.addEventListener("touchcancel", () => { start = null; });
+    photo.addEventListener("touchend", (ev) => {
+      if (!start) return;
+      const dx = ev.changedTouches[0].clientX - start[0], dy = ev.changedTouches[0].clientY - start[1];
+      start = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+      swiped = Date.now();
+      step(dx < 0 ? 1 : -1);
+    });
+    // a swipe is not a tap: do not enlarge the photo
+    photo.addEventListener("click", (ev) => { if (Date.now() - swiped < 400) ev.stopImmediatePropagation(); }, true);
+
+    return () => {
+      const n = list().length, at = index();
+      prev.hidden = at <= 0;
+      next.hidden = at < 0 || at >= n - 1;
+      dots.replaceChildren();
+      if (at < 0 || n < 2) return;
+      if (n > 12) { dots.textContent = `${at + 1} / ${n}`; return; }
+      for (let i = 0; i < n; i++) {
+        const dot = document.createElement("i");
+        if (i === at) dot.className = "on";
+        dots.append(dot);
+      }
+    };
   }
 
   // ---- enlarge the card: tap the photo, tap again to zoom in where you tap ------
@@ -126,5 +162,5 @@ window.DVS = (() => {
     });
   }
 
-  return { setupQr, scoreText, cardTotalText, groupText, seriesText, fillHistory, setupZoom, keepScreenOn };
+  return { setupQr, scoreText, cardTotalText, groupText, seriesText, captionText, setupLeafing, setupZoom, keepScreenOn };
 })();
