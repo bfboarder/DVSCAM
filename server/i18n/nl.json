@@ -141,6 +141,7 @@
   "Wrong card chosen? This looks like {name}, but {chosen} is set. The score and the group size will then be wrong.": "Verkeerde kaart gekozen? Dit lijkt {name}, maar {chosen} staat ingesteld. De score en de groepsgrootte kloppen dan niet.",
   "Previous series": "Vorige serie",
   "Next series": "Volgende serie",
+  "Stopping only works on the PC that runs DVS CAM": "Stoppen kan alleen op de pc waarop DVS CAM draait",
   "Use {name}": "Gebruik {name}",
   "Now tap New card.": "Tik nu op Nieuwe kaart.",
   "Another size: tap Set up card, then New card.": "Andere maat: tik op Kaart instellen, dan op Nieuwe kaart.",
