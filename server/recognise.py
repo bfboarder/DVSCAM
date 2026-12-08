@@ -168,12 +168,14 @@ def ring_dips(gray: np.ndarray, bull: Bull, u_max: float = 2.7) -> tuple[list[fl
 
 def _ring_score(target: Target, dips: list[float], reach: float, px_per_mm: float) -> float:
     """How well the lines around the bull fit this card type: 0..1. Ring lines thinner than ~0.8 px
-    cannot be seen, so they are not expected (they do not count for or against)."""
+    are often not seen, so they are not expected; but when most of them are seen, they count."""
     black = target.black_diameter
-    visible = (target.ring_line or 0.3) * px_per_mm >= 0.8
-    expect = [d / black for _, d in target.rings if d > black * 1.03 and d / black <= reach - 0.02] if visible else []
+    rings = [d / black for _, d in target.rings if d > black * 1.03 and d / black <= reach - 0.02]
     near = lambda x, xs: any(abs(x - y) <= 0.03 for y in xs)
-    stray = [d for d in dips if not near(d, expect)]
+    stray = [d for d in dips if not near(d, rings)]
+    visible = (target.ring_line or 0.3) * px_per_mm >= 0.8
+    seen = sum(near(e, dips) for e in rings)
+    expect = rings if visible or (seen >= 3 and seen >= 0.6 * len(rings)) else []
     if not expect:                                      # no rings around the black (or out of view)
         return max(0.0, 1.0 - 0.3 * len([d for d in stray if d < 1.6]))
     hit = sum(near(e, dips) for e in expect) / len(expect)
