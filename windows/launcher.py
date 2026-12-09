@@ -210,9 +210,10 @@ def run_icon(server, port: int) -> None:
     icon = pystray.Icon("DVSCAM", picture, NAME, menu)
     # 'Stop DVS CAM' on the start page: one second later, so the answer still reaches the browser
     server.app.config.update(IS_THIS_PC=is_this_pc, STOP_PROGRAM=lambda: threading.Timer(1, stop, [icon]).start(),
-                             RESTART_PROGRAM=lambda: stop(icon, restart=True))     # the Settings page
+                             RESTART_PROGRAM=lambda: stop(icon, restart=True),     # the Settings page
+                             PC_ADDRESS=lan_address)            # also: look for cameras that got a new address
     if flasher.available():                                     # 'New camera' on the start page
-        server.app.config.update(PC_WIFI=pc_wifi.current, PC_ADDRESS=lan_address, FLASHER=flasher)
+        server.app.config.update(PC_WIFI=pc_wifi.current, FLASHER=flasher)
     icon.run()
 
 

@@ -27,6 +27,8 @@ from .config import ROOT, load_config
 from .storage import Storage
 
 log = logging.getLogger("dvscam")
+AUTO_FIND_FIRST = 30          # s: Windows version, look for an offline camera again after this, then twice as long
+AUTO_FIND_MAX = 600           # s: at most this long between two searches while the same lanes stay offline
 
 
 def create_app(config_path: str | None = None) -> Flask:
@@ -420,9 +422,11 @@ def create_app(config_path: str | None = None) -> Flask:
         with online_lock:
             if time.monotonic() - online_cache["time"] > 4:
                 with ThreadPoolExecutor(max_workers=max(1, len(lanes))) as pool:
-                    results = pool.map(check, lanes.values())
+                    results = list(pool.map(check, lanes.values()))
                 online_cache["lanes"] = {str(l["id"]): ok for l, ok in zip(lanes.values(), results)}
                 online_cache["time"] = time.monotonic()
+                maybe_find({l["id"] for l, ok in zip(lanes.values(), results) if not ok and hasattr(l["camera"], "url")},
+                           every_lane=True)
             return jsonify(online_cache["lanes"])
 
     @app.get("/api/system/disk")
@@ -520,6 +524,49 @@ def create_app(config_path: str | None = None) -> Flask:
             return jsonify({"error": str(e)}), 400
         return jsonify({"ok": True})
 
+    def find_and_use(own: str) -> list[dict]:
+        """Look for the cameras on the network of this PC and use their addresses (a router can give out new ones)."""
+        with finding:
+            found = flasher.find_cameras(own)
+            for c in found:
+                c["double"] = sum(o["lane"] == c["lane"] for o in found) > 1
+                lane = next((l for l in camera_lanes() if l["id"] == c["lane"]), None)
+                c["used"] = bool(lane) and not c["double"]
+                if c["used"] and lane["camera"].url != c["url"]:
+                    log.info("Lane %d: camera found at %s (was %s)", c["lane"], c["url"], lane["camera"].url)
+                    use_address(c["lane"], c["url"])
+            return found
+
+    finding = threading.Lock()                # one search at a time, by hand or by itself
+    auto_find = {"next": 0.0, "wait": AUTO_FIND_FIRST, "offline": set()}
+    auto_lock = threading.Lock()
+
+    def maybe_find(offline: set[int], every_lane: bool = False) -> None:
+        """Windows version: a camera lane is offline -> look for the cameras in the background. Right after the
+        start, then less and less often while the same lanes stay offline (a lane may have no camera at all).
+        every_lane: offline holds every lane that is offline now (start page), not just the one asked about."""
+        if "PC_ADDRESS" not in app.config:
+            return
+        with auto_lock:                           # several pages ask at the same time
+            now = time.monotonic()
+            if offline - auto_find["offline"]:        # another lane went offline: look soon
+                auto_find.update(wait=AUTO_FIND_FIRST, next=min(auto_find["next"], now))
+            auto_find["offline"] = offline if every_lane else auto_find["offline"] | offline
+            if not offline or finding.locked():
+                return
+            if now < auto_find["next"]:
+                return
+            own = app.config["PC_ADDRESS"]()
+            auto_find["next"] = now + auto_find["wait"]
+            auto_find["wait"] = min(auto_find["wait"] * 2, AUTO_FIND_MAX)
+            if own:
+                def run() -> None:
+                    try:
+                        find_and_use(own)
+                    except Exception:
+                        log.exception("Looking for cameras")
+                threading.Thread(target=run, name="find-cameras", daemon=True).start()
+
     @app.post("/api/cameras/find")
     def api_find_cameras():
         """Look for cameras on this PC's network and use their addresses (a router can give out new ones)."""
@@ -527,14 +574,7 @@ def create_app(config_path: str | None = None) -> Flask:
         own = app.config["PC_ADDRESS"]()
         if not own:
             abort(409, "This PC is not on a network")
-        found = flasher.find_cameras(own)
-        for c in found:
-            c["double"] = sum(o["lane"] == c["lane"] for o in found) > 1
-            lane = next((l for l in camera_lanes() if l["id"] == c["lane"]), None)
-            c["used"] = bool(lane) and not c["double"]
-            if c["used"] and lane["camera"].url != c["url"]:
-                use_address(c["lane"], c["url"])
-        return jsonify({"found": found})
+        return jsonify({"found": find_and_use(own)})
 
     # ---- Settings (Windows version): name, logo, lanes, PIN, wifi in a form instead of config.yaml ---------
     # windows/launcher.py sets RESTART_PROGRAM: the server reads config.yaml only when it starts.
@@ -610,7 +650,11 @@ def create_app(config_path: str | None = None) -> Flask:
 
     @app.get("/api/lanes/<int:lane_id>/camera")
     def api_camera_status(lane_id: int):
-        return jsonify(get_lane(lane_id)["camera"].status())
+        lane = get_lane(lane_id)
+        state = lane["camera"].status()
+        if not state.get("online") and hasattr(lane["camera"], "url"):
+            maybe_find({lane_id})
+        return jsonify(state)
 
     @app.post("/api/lanes/<int:lane_id>/corners")
     def api_set_corners(lane_id: int):
