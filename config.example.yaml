@@ -29,6 +29,7 @@ card:
 # This is the starting value: a choice made on the Camera test page goes before it.
 rotate: none
 
+# camera_focus_m: 2.5      # the distance (m) the camera lenses are focused for; Camera test compares with it
 hole_mm: 4.5              # default calibre (.177 = 4.5 mm); the shooter can change it on the lane page
 diff_threshold: 28        # sensitivity: lower = more sensitive, more risk of false holes
 

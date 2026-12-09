@@ -281,3 +281,9 @@ details.invite .poster-step h2 { font-size: 20px; }
 .pc-check ul { margin: 6px 0 10px; padding-left: 20px; }
 .pc-check li { margin: 4px 0; }
 .pc-check li.bad { font-weight: 600; }
+
+/* Camera test: camera distance */
+.cam-dist { font-weight: 600; padding: 8px 12px; border-radius: 10px; border-left: 6px solid var(--line); background: var(--bg); }
+.cam-dist.good { border-left-color: var(--ok); }
+.cam-dist.usable { border-left-color: var(--accent); }
+.cam-dist.weak { border-left-color: var(--bad); }

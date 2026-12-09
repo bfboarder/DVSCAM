@@ -25,7 +25,7 @@
     <p class="muted" id="card-msg">Card: …</p>
     <p class="muted small">The card type (or a free size) is chosen on the lane page, by the shooter.</p>
     <div class="row">
-      <label for="distance">Distance to the card (m), for group sizes in MOA and mrad</label>
+      <label for="distance">Distance from the shooter to the card (m), for group sizes in MOA and mrad</label>
       <div class="calibre-row" style="margin-top:0">
         <input id="distance" type="number" min="1" max="1500" step="1" inputmode="decimal" placeholder="e.g. 100">
         <button id="btn-distance" type="button">Save distance</button>
@@ -50,6 +50,21 @@
       <button type="button" class="primary"
               onclick="location.href='{{ url_for('lane_page', lane_id=lane.id) }}#setup'">Set up card</button>
     </div>
+  </section>
+
+  <section class="panel">
+    <h2>Camera distance</h2>
+    <p class="muted small">The lens is only sharp at the distance it was focused for. After Set up card, the size of the
+      card in the photo shows how far the camera is from it.</p>
+    <p id="cam-dist" class="cam-dist">…</p>
+    <div class="row">
+      <label for="measured">Measured with a laser, lens to the middle of the card (m)</label>
+      <div class="calibre-row" style="margin-top:0">
+        <input id="measured" type="number" min="0.5" max="10" step="0.01" inputmode="decimal" placeholder="e.g. 2.53">
+        <button id="btn-measured" type="button">Use to calibrate</button>
+      </div>
+    </div>
+    <p id="measured-msg" class="muted small" aria-live="polite">Once is enough: the other lanes use it too, until they have their own.</p>
   </section>
 
   <section class="panel">

@@ -24,6 +24,7 @@ card:                     # default card for new lanes; shooters choose theirs o
     - [225, 210, 100]
 
 rotate: none              # how the cameras sit in their housing; easier per lane on the Camera test page
+# camera_focus_m: 2.5      # the distance (m) the camera lenses are focused for; Camera test compares with it
 hole_mm: 4.5              # default calibre (.177 = 4.5 mm)
 diff_threshold: 28        # sensitivity: lower = more sensitive, more risk of false holes
 
