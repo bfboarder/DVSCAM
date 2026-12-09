@@ -66,7 +66,7 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Sans", 8)
     canvas.setFillColor(GREY)
-    canvas.drawString(20 * mm, 12 * mm, "DVS CAM – roadmap, 3 December 2026")
+    canvas.drawString(20 * mm, 12 * mm, "DVS CAM – roadmap, 9 December 2026")
     canvas.drawRightString(190 * mm, 12 * mm, f"page {doc.page}")
     canvas.setStrokeColor(ORANGE); canvas.setLineWidth(2)
     canvas.line(20 * mm, 285 * mm, 190 * mm, 285 * mm)
@@ -84,46 +84,70 @@ s.append(table([
     ["Goal", "Shooters see their new holes on a screen or phone, without walking 100 m every time and without stopping the range."],
     ["Range", "Indoor 100 m range with 6 lanes, plus 10 m and 25 m ranges. A 5 m range at home. Nothing on the range changes: no cables, lines, winches or rails."],
     ["Card", "45 × 42 cm, centre at 1300 mm. Smaller cards too (14, 17, 22 cm). Calibres from .177 (4.5 mm), also at 100 m."],
-    ["Setup", "Per lane an ESP32-S3 with an OV5640 camera on batteries, on the floor ~2.5 m in front of the card. A Raspberry Pi 3B+ near the shooters finds the new holes and runs the website."],
+    ["Setup", "Per lane an ESP32-S3 with an OV5640 camera on batteries, on the floor ~2.5 m in front of the card. "
+              "A computer near the shooters finds the new holes and runs the website: a Raspberry Pi 5 with a touchscreen (my own version), "
+              "or a Windows laptop (the version for other clubs)."],
 ], [28 * mm, W - 28 * mm], header=False, zebra=False))
 
 # ---------------------------------------------------------------- 1
 s.append(Paragraph("1. Where I am now", h2))
-s.append(Paragraph("The whole chain works: camera, wifi, Pi and website. The lens has been chosen and the hole detection has been tested on the home range. "
-                   "The own wifi network works. Next up are the wifi range test and a shooting test in the final setup.", body))
+s.append(Paragraph("The whole chain works and has been used on a real range: a demo on 7 December went well. "
+                   "Since then the software has grown a lot: score per hole, card recognition, a watch page, two languages, and a Windows version with an installer. "
+                   "<b>New course (9 December):</b> the Windows version comes first for other clubs, because a laptop is usually there and a Pi costs money and know-how. "
+                   "I keep using the Pi myself; both run the same server code.", body))
 s.append(table([
     ["Part", "State", "Status"],
-    ["Placement", "Camera on the floor, 50 cm left of the lane centre, ~2.5 m in front of the card, aimed up at the card centre.", DONE],
-    ["Camera board", "diymore ESP32-S3 N16R8 with OV5640 and an external antenna (IPEX), chosen. Freenove pin layout, confirmed. The Otronic board stays as a test board.", DONE],
+    ["Placement", "Camera on the floor, 50 cm left of the lane centre, ~2.5 m in front of the card, aimed up at the card centre. "
+                  "The distance matters: at 3 m the picture is clearly less sharp.", DONE],
+    ["Camera board", "ESP32-S3 N16R8 with OV5640, Freenove pin layout. 4 of the 6 diymore boards died (5 December); lanes 3 and 4 now have Otronic boards, "
+                     "replacements for lanes 5 and 6 are on order. No more diymore.", WAIT],
     ["Lens", "12 mm M12 × 0.5 (F2.0). At 2.5 m: 3.0 px/mm, sharp across the whole 45 × 42 card. 3D-printed lens extender; lock it with a drop of glue or nail polish after focusing.", DONE],
-    ["Firmware", "Arduino/PlatformIO. The camera makes the JPEG itself (2560 × 1920, greyscale) with adaptive quality (max ~780 kB). Camera off while sending and between photos. ~1.5–2.5 s per photo. The MicroPython version has been dropped.", DONE],
-    ["Camera power", "4 × AA NiMH, straight on 5 V. Measured ~226 mA on average: a 2-hour session uses ~20%, so 4–5 sessions per charge.", DONE],
-    ["Server", "Flask + OpenCV + SQLite on a Raspberry Pi 3B+ (Raspberry Pi OS Lite 64-bit, Trixie), as a systemd service on port 80. A series takes ~1.5 s, so the 1 GB Pi 3B+ is enough; a Pi 5 is not needed.", DONE],
-    ["Website", "Lane page for shooters with only Series done, New card, the calibre and the scope's click size. For the admin: Camera test (card size, lane distance, Set up card, firmware) and Focus. Works on a phone: tap to enlarge, keeps the screen on, club logo and home screen icon.", DONE],
-    ["Hole detection", "Finds the card automatically (edges as straight lines), measures the bull(s) for every card, second exposure for the bull, difference with ~1 mm shift tolerance. At home at 5 m: 11 of 11 holes, 0 false hits.", DONE],
-    ["Source code", "In a GitHub repository, not public yet. Licence: GNU AGPL v3 for the software, CC BY-SA 4.0 for the 3D print files, so it stays open source.", DONE],
+    ["Camera housing", "PETG, upright version: base with a tilting head, antenna on top, USB at the bottom. Printed and tested (8 December). "
+                       "STL files in the GitHub release.", DONE],
+    ["Firmware", "Arduino/PlatformIO, version 0.4.0. The camera makes the JPEG itself (2560 × 1920, greyscale) with adaptive quality. Camera off while sending and between photos. "
+                 "Lane number and wifi stored on the board; updates over wifi from the website.", DONE],
+    ["Server on the Pi", "Raspberry Pi 5 with a 10.1\" touchscreen since 6 December, runs on a 10,000 mAh power bank for a 2-hour session. "
+                         "A series takes ~4.5 s, of which ~4.3 s is the photo (camera and wifi). The Pi 3B+ is the spare.", DONE],
+    ["Windows version", "One Setup file with everything in it, an icon by the clock, a Settings page (name, logo, lanes, PIN, wifi), "
+                        "flashing a new camera from the browser, finding cameras that got a new address, and a check of the laptop (charger, lid, wifi). "
+                        "Tested on a clean PC; pre-release v0.5.0-beta.2 on GitHub.", DONE],
+    ["Hole detection", "Finds the card and the bull(s) by itself, also holes in the black and odd-shaped holes. "
+                       "First real series in the shed: 12 of 12 holes; no false hits in 40 stored series.", DONE],
+    ["Score and cards", "Score per hole for 10 card types (KNSA/ISSF ring sizes), card type recognised at Set up card and New card, a warning when the wrong card is chosen, "
+                        "and own card types on the website.", DONE],
+    ["Website for shooters", "Lane page with Series done, New card and Set up card; calibre and scope clicks; group size and clicks; Edit holes; "
+                             "leaf through the series on the photo; old holes as blue dots. Watch page with QR code, wifi QR code, English and Dutch, help page.", DONE],
+    ["Website for the admin", "Behind a PIN: Camera test, Focus with live view and the live camera distance, firmware updates, Signal page, own cards, poster with QR codes.", DONE],
+    ["Documents", "Install and admin guide (Pi and Windows), README, white paper and this roadmap (9 December).", DONE],
+    ["Source code", "On GitHub, private for now. Licence: GNU AGPL v3 for the software, CC BY-SA 4.0 for the 3D print files.", DONE],
 ], COLS))
 
 s.append(Paragraph("Lessons learned", h3))
 s += bullets([
     "<b>The camera clock disturbs the wifi</b> on these boards. The camera must be off while sending; otherwise a photo takes 20 s instead of 1–2 s.",
-    "<b>JPEG from the camera itself</b> is faster and gives more pixels than raw greyscale.",
-    "<b>Camera off between photos</b> keeps it cool (otherwise up to ~60 °C) and gives less noise. A photo takes slightly longer; that is fine.",
-    "<b>The 6 mm lens was too wide</b> (~2 px/mm at 2 m). The 12 mm at 2.5 m gives 3.0 px/mm, enough for .177. The sharp zone is narrow: turn in small steps.",
-    "<b>Light from the front</b>, next to the camera. Slightly overexposed is fine, as long as the bull stays grey. Holes in the black only show with the second exposure or with light behind the card.",
+    "<b>Camera off between photos</b> keeps it cool (otherwise up to ~60 °C) and gives less noise.",
+    "<b>The distance to the card is critical.</b> The 12 mm lens is focused for 2.5 m; the sharp zone is narrow. Hence the live distance on the Focus page.",
+    "<b>Light from the front</b>, next to the camera. Holes in the black only show with a second, longer exposure of the bull, or with light behind the card.",
+    "<b>USB 3 disturbs 2.4 GHz.</b> The wifi adapter on the Pi must be in a USB 2 port, otherwise the access point sends nothing.",
+    "<b>Only WPA2/AES</b> on the access point: with WPA1 allowed, the Pi could not find a camera that was connected.",
+    "<b>An SD card is slow to commit.</b> SQLite in WAL mode brought a series from ~7 s to ~4.5 s.",
+    "<b>Cheap boards and plugs fail.</b> 4 of 6 boards from one seller died, and ready-made USB-C plugs on the battery holder melted.",
+    "<b>A wrong card type gives wrong scores.</b> Hence card recognition and the warning.",
 ])
 
 # ---------------------------------------------------------------- 2
-s.append(Paragraph("2. Own wifi network", h2))
-s.append(Paragraph("The Pi becomes the access point for all cameras, so no router is needed on the range. "
-                   "The ESP32 only does 2.4 GHz and the Pi has no connector for an external antenna, so a USB wifi adapter with an antenna is added. The built-in wifi stays connected to the home network.", body))
+s.append(Paragraph("2. Wifi network", h2))
+s.append(Paragraph("The cameras need their own 2.4 GHz network. With the Pi, the Pi itself is the access point. "
+                   "With a Windows laptop, a small travel router does that job, halfway down the range against the side wall, on AA NiMH batteries: "
+                   "no lithium on the range and no soldering for the club.", body))
 s.append(table([
     ["Task", "Details", "Status"],
-    ["USB wifi adapter", "BrosTrend AXE3000 (MT7921AU): works as an access point without extra drivers. On a USB extension cable, antenna high up.", DONE],
-    ["Access point on the Pi", "Network DVSCAM on 2.4 GHz, Pi at 192.168.0.1. Other devices via DHCP (.10–.99). Bound to the MAC address of the adapter. The home network stays connected on the built-in wifi.", DONE],
-    ["Fixed camera addresses", "Option STATIC_IP in the firmware (0.3.2): lane N gets 192.168.0.(100 + N). Server settings to .101–.106.", DONE],
-    ["Firmware over wifi", "Upload one update file on the Camera test page and press Update firmware per lane (0.4.0). Lane number and wifi stay in the board's flash, so one file fits every lane; an update that cannot get on the wifi rolls back by itself.", DONE],
-        ["Test antennas", "Long ~30 cm whip (RP-SMA) and a patch antenna (~6–8 dBi). Check whether the pigtail is SMA or RP-SMA.", WAIT],
+    ["Access point on the Pi", "USB adapter BrosTrend AXE3000, network DVSCAM, WPA2/AES only, Pi at 192.168.0.1, cameras at .101–.106.", DONE],
+    ["Firmware over wifi", "Upload one update file on the Camera test page and press Update firmware per lane; an update that cannot get on the wifi rolls back by itself.", DONE],
+    ["Signal page", "Signal of every camera every 2 s, large on a phone, with the weakest value: for placing the router and the cameras.", DONE],
+    ["Travel router", "GL.iNet Shadow-Ext (2.4 GHz, under 2 W, 5 V, two RP-SMA antennas) on a 4 × AA box with USB. Measure voltage, current and run time; "
+                      "then write the step-by-step setup for the guide.", WAIT],
+    ["Test antennas", "Long ~30 cm whip and a patch antenna (RP-SMA); they also fit the travel router.", WAIT],
 ], COLS))
 
 # ---------------------------------------------------------------- 3
@@ -132,38 +156,39 @@ s.append(Paragraph("3. What is left to do", h2))
 s.append(Paragraph("Testing", h3))
 s.append(table([
     ["Task", "Details", "Status"],
-    ["Wifi range test", "Signal (RSSI) at 30–50 m with the camera on the floor, with the test antennas. Above –67 dBm is good, below –75 dBm is tight. A camera on the floor loses extra signal.", WAIT],
-    ["Shooting test, 12 mm", "At 2.5 m on the 45 × 42 card: note found, missed and false per series, in the white and in the bull.", TODO],
+    ["Wifi range test", "Signal at 30–50 m with the camera on the floor, with the Pi and with the travel router. Above –67 dBm is good, below –80 dBm too weak.", WAIT],
+    ["Calibrate the distance", "Measure camera to card with the laser measure and calibrate on the Focus page; check whether the default lens value is right.", WAIT],
+    ["Shooting test, 12 mm", "At 2.5 m on the 45 × 42 card in the 100 m setup: found, missed and false per series, in the white and in the bull.", TODO],
+    ["12 m cards", "Real series on the cards with 5 bulls.", TODO],
+    ["Real phones", "Scan the QR codes, swipe through the series, the new lane page; the wrong-card warning with a real camera.", TODO],
     ["Tests at the club", "After approval by the club board: first 10 m, then 25 m, then 100 m.", LATER],
 ], COLS))
 
 s.append(Paragraph("Hardware", h3))
 s.append(table([
     ["Task", "Details", "Status"],
-    ["Battery connection", "USB-C plug on the battery holder, so a power bank can serve as a spare. Mark the plug (never into a laptop or phone) and secure it. Alternative: JST-XH on the 5 V pin.", TODO],
-    ["Camera housing", "PETG. Heavy, low base with a tilting head (~25° up, ~11° sideways), lens extender with sun shade, antenna upright, switch and LED, ventilation. Waits until all parts are in.", WAIT],
-    ["Pi power", "Mains power or a battery near the shooters (5 V, 2.5 A with the wifi adapter).", TODO],
-    ["Roll-out to 6 lanes", "After successful tests: boards, lenses and batteries for all lanes. Each board is flashed once over USB with its own lane number; after that, updates go over wifi.", LATER],
+    ["Boards for lanes 5 and 6", "Flash them from the browser (New camera), then Set up card and the distance. Order a spare.", WAIT],
+    ["Camera battery", "4 × AA NiMH. First try the AA box with USB (ordered for the router) on a camera; if that works, no own holder with a plug is needed.", WAIT],
+    ["Roll-out to 6 lanes", "After successful tests: boards, lenses, housings and batteries for all lanes.", LATER],
 ], COLS))
 
 s.append(Paragraph("Software and documents", h3))
 s.append(table([
     ["Task", "Details", "Status"],
-    ["Old holes in the bull", "Mark old holes in the black bull more visibly.", TODO],
-    ["Card and calibre", "Card size moved to the Camera test page. The calibre stays on the lane page: the shooter can change it between series (several calibres on one card).", DONE],
-    ["Group size and scope clicks", "Per series: extreme spread (centre to centre) in mm, and in MOA and mrad with the lane distance. Centre of the group against the nearest bull, as clicks of 1/4 MOA, 1/8 MOA or 0.1 mrad.", DONE],
-    ["Edit holes", "The shooter can remove a false hole or add a missed one by tapping; group size and clicks are worked out again.", DONE],
-    ["White paper", "Updated to the 12 mm lens, the camera at ~2.5 m and the Pi 3B+.", DONE],
-    ["Publish", "Make the GitHub repository public, with a short guide.", LATER],
+    ["Version 0.5.0", "When the beta works well in practice, make it the normal release, and put the new version on the Pi.", TODO],
+    ["Router guide", "Short step-by-step setup of the travel router (name, password, 2.4 GHz, addresses) in the guide.", WAIT],
+    ["More card types", "KNSA 4402, 5462, 25 m small-bore rifle, \"Breda\", PG100 Open / PG300.", TODO],
+    ["White paper", "Version 0.5: Pi 5 and the Windows version, travel router, score and card recognition, new test results.", DONE],
+    ["Code signing", "Windows 11 Smart App Control blocks an unsigned program. Free signing (SignPath) needs a public repository and a build on GitHub.", LATER],
+    ["Publish", "Make the GitHub repository public. Not yet.", LATER],
 ], COLS))
 
 # ---------------------------------------------------------------- 4
 s.append(Paragraph("4. Ideas for later", h2))
-s.append(Paragraph("None of this is needed to start. Most of it is computation on the Pi; the camera does not need to do anything for it.", body))
+s.append(Paragraph("None of this is needed to start. Most of it is computation on the server; the camera does not need to do anything for it.", body))
 
 s.append(Paragraph("Shooting and scoring", h3))
 s += bullets([
-    "<b>Score per hole</b>: ring value per hole, total per series and per card. The bull is already measured.",
     "<b>Mean radius</b> as a second group measure next to the extreme spread: less sensitive to one flyer.",
     "<b>History</b> per shooter or per lane: look back at series and export them.",
 ])
@@ -172,17 +197,17 @@ s.append(Paragraph("Image and detection", h3))
 s += bullets([
     "<b>Average several photos</b> against noise; costs about one extra second.",
     "<b>Touching holes</b> (a tight group): separate them even better.",
+    "<b>Remember the JPEG quality</b> on the camera, so the first photo after a restart is quick.",
 ])
 
 s.append(Paragraph("System", h3))
 s += bullets([
     "<b>Overview page</b> with all 6 lanes side by side; tap for the large view.",
-    "<b>Kiosk mode</b>: the Pi boots straight into the website, full screen on the 10.1\" display.",
     "<b>Battery voltage</b> of every camera on the screen, with a warning when it runs low.",
 ])
 
 s.append(Spacer(1, 10))
-s.append(Paragraph("Status as of 3 December 2026. The wifi range at the club and the shooting test with the 12 mm lens still have to be confirmed in practice.", small))
+s.append(Paragraph("Status as of 9 December 2026. The wifi range on the range, the travel router on AA batteries and a shooting test in the 100 m setup still have to be confirmed in practice.", small))
 
 doc = SimpleDocTemplate(str(HERE / "DVSCAM_roadmap.pdf"), pagesize=A4,
                         leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=20 * mm,

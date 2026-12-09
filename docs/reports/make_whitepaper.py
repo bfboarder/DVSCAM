@@ -130,13 +130,13 @@ def architecture():
     d.add(String(70, H - 10, "At the targets (100 m)", fontName="Sans-Bold", fontSize=8.5, fillColor=ORANGE,
                  textAnchor="middle"))
     ys = [H - 70, H - 140, H - 215]
-    for y, lab in zip(ys, ["Lane 1", "Lane 2", "Lane 7"]):
+    for y, lab in zip(ys, ["Lane 1", "Lane 2", "Lane 6"]):
         node(d, 10, y, 120, 52, f"DVS CAM · {lab}", ["ESP32-S3 + OV5640", "12 mm M12 · 4×AA NiMH"])
     d.add(String(70, H - 152, "⋮", fontName="Sans-Bold", fontSize=12, fillColor=GREY, textAnchor="middle"))
     px, py, pw, ph = 200, 62, 140, 116
     d.add(String(px + pw / 2, H - 10, "Base unit (~50 m)", fontName="Sans-Bold", fontSize=8.5, fillColor=ORANGE,
                  textAnchor="middle"))
-    node(d, px, py, pw, ph, "Raspberry Pi 3B+", ["own wifi network (AP)", "USB wifi + antenna",
+    node(d, px, py, pw, ph, "Raspberry Pi 5 or laptop", ["own wifi: Pi as access point,", "or a travel router",
                                                "web server (Flask)", "detection (OpenCV)", "storage (SQLite)"],
          fill=LIGHT, edge=ORANGE)
     for y in ys:
@@ -178,7 +178,7 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Sans", 8)
     canvas.setFillColor(GREY)
-    canvas.drawString(20 * mm, 12 * mm, "DVS CAM – white paper, version 0.4 (prototype), December 2026")
+    canvas.drawString(20 * mm, 12 * mm, "DVS CAM – white paper, version 0.5 (prototype), 9 December 2026")
     canvas.drawRightString(190 * mm, 12 * mm, f"{doc.page}")
     canvas.setStrokeColor(ORANGE); canvas.setLineWidth(2)
     canvas.line(20 * mm, 285 * mm, 190 * mm, 285 * mm)
@@ -195,29 +195,32 @@ per_lane = BOARD + LENS + HOLDER + 4 * CELL
 
 W = 170 * mm
 s = []
-s.append(Spacer(1, 26 * mm))
+s.append(Spacer(1, 16 * mm))
 s.append(Paragraph("DVS CAM", h1))
 s.append(Paragraph("A low-cost camera per lane that shows new bullet holes automatically – "
                    "no walking, no cables, no changes to the range", sub))
 s.append(box("<b>Summary.</b> On a 100 m indoor range, shooters walk back and forth after every series to look at "
              "their card. DVS CAM puts a small wifi camera on the floor in front of each card. After every series "
-             "the shooter taps <b>Series done</b>; a Raspberry Pi compares the new photo with the previous one and "
-             "marks only the <b>new holes</b>. The result shows on a screen at the line or on the shooter's own "
+             "the shooter taps <b>Series done</b>; a computer at the line (a Raspberry Pi or a Windows laptop) compares the new photo with the previous one and "
+             "marks only the <b>new holes</b>, with the score per hole. The result shows on a screen at the line or on the shooter's own "
              "phone. The system runs on AA batteries and its own wifi network, needs no changes "
-             f"to the range and costs about <b>€{round(per_lane)} per lane</b> in parts. In the first shooting test with .177 "
-             "it found <b>11 out of 11</b> holes, with no false hits. The project is open source."))
+             f"to the range and costs about <b>€{round(per_lane)} per lane</b> in parts. In the first shooting tests with .177 "
+             "it found <b>11 out of 11</b> and <b>12 out of 12</b> holes, with no false hits, and a first demo on the real "
+             "range went well. The project is open source."))
 s.append(Spacer(1, 10))
 s.append(table([
     ["Feature", "Value (prototype)"],
-    ["Camera per lane", "ESP32-S3 N16R8 with OV5640, 5 MP (2560 × 1920), external wifi antenna"],
+    ["Camera per lane", "ESP32-S3 N16R8 with OV5640, 5 MP (2560 × 1920), on the 2.4 GHz wifi"],
     ["Lens", "M12 × 0.5, 12 mm (F2.0), in a 3D-printed lens extender"],
     ["Placement", "On the floor, ~2.5 m in front of the card and 50 cm beside the lane centre, aimed up"],
-    ["Time per photo", "~1.5–2.5 s from button to image on the Pi"],
+    ["Time per series", "~4.5 s from button to result (Raspberry Pi 5), of which ~4.3 s is taking and sending the photo"],
     ["Resolution on the card", "3.0 px/mm measured at 2.5 m, sharp across the whole 45 × 42 cm card"],
-    ["Smallest calibre", ".177 / 4.5 mm; tested: 11 out of 11 holes found"],
+    ["Smallest calibre", ".177 / 4.5 mm; tested: 11 out of 11 and 12 out of 12 holes found, also in the black"],
     ["Camera power", "4 × AA NiMH (2800 mAh), straight on 5 V, no converter; ~226 mA on average"],
-    ["Network", "The Pi's own wifi network (USB wifi with an external antenna), separate from the internet"],
-    ["Operation", "Web browser: screen at the line, phone or PC – no app needed"],
+    ["Base unit", "Raspberry Pi 5 with a 10.1\" touchscreen, or a Windows laptop with a one-file installer"],
+    ["Network", "Own 2.4 GHz wifi, separate from the internet: the Pi as access point, or a travel router on AA batteries"],
+    ["Operation", "Web browser: screen at the line, phone or PC – no app needed. English and Dutch"],
+    ["Scoring", "Score per hole for 10 standard card types; the card type is recognised automatically"],
     ["Changes to the range", "None: no cables, lines or winches"],
     ["Licence", "Open source: AGPL v3 (software), CC BY-SA 4.0 (3D files)"],
 ], [50 * mm, W - 50 * mm]))
@@ -251,22 +254,24 @@ s.append(Paragraph("Instead of bringing the card to the shooter, DVS CAM brings 
                    "show that.", body))
 s.append(Paragraph("How it works for the shooter", h3))
 s += numbered([
-    "Hang a clean card and tap <b>New card</b>. The camera takes a reference photo and measures "
-    "the black bull or bulls.",
+    "Hang a clean card and tap <b>New card</b>. The camera takes a reference photo, recognises the card type "
+    "and measures the black bull or bulls. A different card can be set up by the shooter (<b>Set up card</b>).",
     "Shoot a series and tap <b>Series done</b>.",
-    "Within seconds the card appears with the new holes marked in orange and numbered. Holes from "
-    "earlier series are grey.",
+    "Within seconds the card appears with the new holes marked in orange, numbered and scored. Holes from "
+    "earlier series are blue dots; swipe over the photo to look back at earlier series.",
     "Below the card: the group size in mm (and in MOA and mrad), and the scope correction in clicks "
     "to move the group onto the bull. A false or missed hole can be fixed by tapping (<b>Edit holes</b>).",
     "Repeat until the card is full; then a new card.",
 ])
+s.append(Paragraph("Others can watch along on their own phone: a QR code opens a watch-only page for the lane "
+                   "that updates by itself after every series.", body))
 
 # ---------------------------------------------------------------- 3
 s.append(KeepTogether([Paragraph("3. System design", h2), architecture()]))
 s.append(Spacer(1, 6))
 s.append(Paragraph("The system consists of <b>simple cameras</b> and <b>one smart base unit</b>. The cameras only "
                    "do what they must: take a photo when asked and send it over wifi. All the "
-                   "computing happens on the Raspberry Pi. That keeps the cameras cheap, frugal and easy to "
+                   "computing happens in the base unit. That keeps the cameras cheap, frugal and easy to "
                    "replace, and every improvement to the detection is in one place.", body))
 
 s.append(Paragraph("DVS CAM (per lane)", h3))
@@ -278,25 +283,34 @@ s.append(table([
      "so the image always fits in memory"],
     ["Lens", "M12 × 0.5, 12 mm (F2.0), in a 3D-printed lens extender", "Narrow field: 3.0 px/mm at 2.5 m, sharp "
      "across the whole card. The extender makes focusing possible."],
-    ["Antenna", "External, IPEX pigtail with an SMA or RP-SMA antenna", "More range than the PCB antenna; can be turned and "
-     "bent, so it can be placed freely in the housing"],
+    ["Antenna", "PCB antenna, or an external antenna on an IPEX pigtail", "The external antenna gives more range, but the small "
+     "IPEX connector is fragile: secure it with hot glue"],
     ["Power", "4 × AA NiMH 2800 mAh, straight on the 5 V pin", "4.0–5.6 V fits without a converter; safe, "
      "available everywhere and charged separately"],
-    ["Housing", "3D print (PETG)", "Heavy, low base with a tilting head; on the floor beside the line of fire"],
+    ["Housing", "3D print (PETG), upright", "Base with a tilting head, antenna on top, USB at the bottom; on the floor "
+     "beside the line of fire. Printed and tested"],
 ], [30 * mm, 56 * mm, W - 86 * mm]))
 
 s.append(Paragraph("Base unit", h3))
-s.append(Paragraph("A Raspberry Pi 3B+ with Raspberry Pi OS Lite 64-bit (Trixie). The software runs as a "
-                   "systemd service on port 80 and starts automatically. Finding the new holes takes about "
-                   "1.5 s per series on the Pi 3B+, so its 1 GB is enough; a newer Pi works the same. Optionally a 10.1\" screen at the "
-                   "firing line.", body))
+s.append(Paragraph("The same server software runs on two kinds of base unit.", body))
+s += bullets([
+    "<b>Raspberry Pi</b> (my own setup): a Raspberry Pi 5 with a 10.1\" touchscreen at the firing line, on Raspberry Pi OS (Trixie). "
+    "The software runs as a systemd service on port 80. The computing takes only ~0.2 s per series; a Pi 3B+ "
+    "(~1.5 s) works too and is the spare. A 10,000 mAh power bank lasts a 2-hour session.",
+    "<b>Windows laptop</b> (for other clubs): a laptop is usually there already, and a Pi costs money and some know-how. "
+    "One Setup file installs everything; an icon by the clock opens the website. A Settings page sets the club name, logo, "
+    "lanes and PIN, a new camera is flashed from the browser over USB, cameras that get a new address are found by themselves, "
+    "and a check on the start page warns about a missing charger, sleep when the lid closes, or the wrong wifi.",
+])
 s.append(Paragraph("<b>Wifi.</b> There is no network on the range: the Pi creates its own wifi network (access point) "
                    "on 2.4 GHz, the only band the ESP32 supports. The Pi's built-in antenna is small "
                    "and there is no connector for an external antenna. So a "
                    "<b>USB wifi adapter with an external antenna</b> on an extension cable is added, with a MediaTek chip "
                    "(for example MT7921AU, MT7610U or MT7612U) that works as an access point under Linux without extra "
-                   "drivers. Each camera gets a fixed address derived from its lane number. A travel router with a cable "
-                   "to the Pi is an equivalent alternative.", body))
+                   "drivers; it must be in a USB 2 port, because USB 3 disturbs 2.4 GHz. Each camera gets a fixed address derived from its lane number. "
+                   "A laptop cannot do this well, so for the Windows version a small <b>travel router</b> (2.4 GHz, under 2 W, 5 V) "
+                   "stands halfway down the range against the side wall, on a box with 4 × AA NiMH batteries: no lithium on the range "
+                   "and no soldering. A Signal page shows the signal of every camera while placing the router and the cameras.", body))
 
 # ---------------------------------------------------------------- 4
 s.append(KeepTogether([Paragraph("4. How the detection works", h2),
@@ -320,10 +334,21 @@ s += bullets([
     "<b>Difference per area.</b> On white paper a hole is darker; in the black bull lighter or darker. On the "
     "white the comparison tolerates a ~1 mm shift, so existing holes that move slightly do not give false "
     "hits.",
-    "<b>Second exposure (optional).</b> A second, longer photo can be taken for the bull. Only the "
-    "part inside the measured bull is used from it.",
-    "<b>Threshold and shape.</b> Only spots that are round enough and the right size for the chosen "
-    "calibre count as holes.",
+    "<b>Holes in the black.</b> Against a dark background a hole in the bull is only slightly darker than the print. "
+    "Inside the bull the threshold follows the noise of the image, and a spot grows from its darkest pixels. "
+    "Optionally a second, longer photo is taken for the bull; only the part inside the measured bull is used from it.",
+    "<b>Threshold and shape.</b> Only spots of the right size for the chosen calibre count as holes. "
+    "Odd shapes count too: a hole cut through a printed number, or a bullet that went through sideways.",
+])
+s.append(Paragraph("Card type and score", h3))
+s += bullets([
+    "<b>Card types.</b> Ten standard cards (KNSA/ISSF ring sizes), from the 10 m air pistol card to the 100 m card, "
+    "including cards with five bulls. Clubs can add their own cards on the website.",
+    "<b>Recognising the card.</b> The camera does not move, so the scale on the card is known. The size and number of black "
+    "bulls and the ring lines around them tell which card hangs there. If the chosen card does not match what the camera "
+    "sees, a warning offers the right one: a wrong card type gives wrong scores.",
+    "<b>Score per hole.</b> The highest ring the edge of the hole touches, for the chosen calibre, with the inner ten as X. "
+    "On cards with five bulls each hole counts for the nearest bull.",
 ])
 s.append(Spacer(1, 6))
 s.append(figure_row([("detect_photo.jpg", "Photo from the camera, with the card found automatically"),
@@ -334,17 +359,18 @@ s.append(figure_row([("detect_photo.jpg", "Photo from the camera, with the card 
 
 # ---------------------------------------------------------------- 5 interface
 s.append(Paragraph("5. The interface", h2))
-s.append(Paragraph("Everything runs in the web browser. Each lane has its own page with just two buttons, "
-                   "<b>Series done</b> and <b>New card</b>, plus the calibre and the click size of the shooter's scope "
-                   "(1/4 MOA, 1/8 MOA or 0.1 mrad). Setup and testing are on separate pages, so the shooter "
-                   "only sees what they need.", body))
+s.append(Paragraph("Everything runs in the web browser, in English or Dutch. Each lane has its own page with a large "
+                   "<b>Series done</b> button under the photo, <b>New card</b> and <b>Set up card</b>, plus the calibre and the click size "
+                   "of the shooter's scope (1/4 MOA, 1/8 MOA or 0.1 mrad). The admin pages are behind a PIN: Camera test, "
+                   "Focus (live view with a sharpness score and the live distance from camera to card), firmware updates "
+                   "over wifi, the Signal page and own card types. The shooter only sees what they need.", body))
 s.append(figure_row([
-    ("ui_lane.jpg", "<b>Lane page.</b> New holes orange and numbered, old ones grey."),
+    ("ui_lane.jpg", "<b>Lane page.</b> New holes orange and numbered."),
     ("ui_setup.jpg", "<b>Set up card.</b> The corners are already there; one tap moves one."),
     ("ui_camera.jpg", "<b>Camera test.</b> Exposure, test photo and wifi test."),
     ("ui_focus.jpg", "<b>Focus.</b> Live view with a sharpness score."),
 ], caption="Screenshots of the website on a phone, made with the example photos from the repository "
-           "(earlier, Dutch version of the interface; the interface is now in English)."))
+           "(an earlier version: the pages now look slightly different)."))
 
 # ---------------------------------------------------------------- 6 design choices
 s.append(KeepTogether([Paragraph("6. Design choices and lessons learned", h2), table([
@@ -373,21 +399,30 @@ s.append(KeepTogether([Paragraph("6. Design choices and lessons learned", h2), t
     ["Measure the bull per card", "A fixed bull in the settings is only right for one card size. Measuring it for "
      "every new card works for any size and for cards with five bulls."],
     ["Own wifi network", "No dependence on the club's network; the setup works the same at home and "
-     "on the range."],
+     "on the range. Only WPA2/AES: with WPA1 allowed as well, the Pi could not find a camera that was connected."],
+    ["Camera distance on the Focus page", "The lens is focused for 2.5 m and the sharp zone is narrow: at 3 m the image is "
+     "clearly softer. The Focus page finds the card in the live view and shows the distance while the camera is moved; "
+     "a laser measure calibrates it."],
+    ["Recognise the card type", "On the first day on the range the wrong card type had been chosen, and the scores were wrong. "
+     "Now the software recognises the card and warns when the choice does not match."],
+    ["Windows first for other clubs", "A Pi costs money and needs some Linux knowledge; a laptop is usually there. "
+     "Flashing and setting up cameras already works from the browser, so a club needs no programming tools."],
+    ["SQLite in WAL mode", "On an SD card every commit waited for the card to finish writing (up to 9 s). "
+     "WAL mode brought a series from ~7 s to ~4.5 s."],
 ], [44 * mm, W - 44 * mm])]))
 
 # ---------------------------------------------------------------- 7 status
-s.append(KeepTogether([Paragraph("7. State of the prototype", h2), Paragraph("The whole chain works: camera, wifi, Raspberry Pi and website. The shooting test below was "
-                   "done on a 5 m air rifle range with .177, still with a 6 mm lens at 2.5 px/mm. The final setup "
-                   "(12 mm lens at 2.5 m) has since been measured at 3.0 px/mm; a shooting test in that setup and "
-                   "measurements on the real range are still to come.", body),
+s.append(KeepTogether([Paragraph("7. State of the prototype", h2), Paragraph("The whole chain works: camera, wifi, base unit and website. The first shooting test below was "
+                   "done on a 5 m air rifle range with .177, still with a 6 mm lens at 2.5 px/mm. With the 12 mm lens, "
+                   "real series in a shed (.177, 5 m) and a first demo on the real range (9 mm) followed. A shooting test "
+                   "in the 100 m setup and a wifi range test over 30–50 m are still to come.", body),
     figure_row([
     ("serie0.jpg", "Clean card"),
     ("serie1.jpg", "Series 1: 3 new"),
     ("serie2.jpg", "Series 2: 3 new"),
     ("serie3.jpg", "Series 3: 5 new"),
 ], caption="First real shooting test (.177 on a 14 × 14 cm card): all 11 holes found, also in the black "
-           "and in a tight group, with no false hits. Old holes get a grey circle.")]))
+           "and in a tight group, with no false hits. (Old holes were then shown as grey circles; now as blue dots.)")]))
 s.append(Spacer(1, 8))
 s.append(KeepTogether(table([
     ["Measurement", "MicroPython firmware (dropped)", "Arduino firmware"],
@@ -399,6 +434,14 @@ s.append(Spacer(1, 10))
 s.append(table([
     ["Test", "Result"],
     ["Shooting test .177, 3 series", "11 out of 11 holes found, 0 false hits"],
+    ["Series in a shed, .177, 12 mm lens", "12 out of 12 holes on the last card, most of them in the black; no false hits "
+     "when all 40 stored series were checked again"],
+    ["Demo on the range, 9 mm", "Went well. Found that a wrong card type gives wrong scores and that a hole through a printed "
+     "number was missed; both solved"],
+    ["Score", "Synthetic cards of 8 types with holes in known places: every hole found got the right score"],
+    ["Card recognition", "6 out of 6 real photos recognised, also with a 10% wrong scale; no false hits without a card"],
+    ["Speed (Raspberry Pi 5)", "~4.5 s per series, of which ~4.3 s is the photo (camera and wifi)"],
+    ["Windows version", "Installed and used on a clean PC; a new camera flashed from the browser"],
     ["12 mm lens at 2.5 m", "3.0 px/mm on the 45 × 42 cm card, sharp across the whole card, little noise"],
     ["Automatic straightening", "Good on all test photos, also with a skewed, curled card and light from the side"],
     ["Measuring the bull", "Good on small cards (14–22 cm), on the 45 × 42 cm card and on a card with 5 bulls"],
@@ -409,7 +452,8 @@ s.append(table([
 # ---------------------------------------------------------------- 8 costs
 s.append(KeepTogether([Paragraph("8. Costs", h2),
     Paragraph("Based on the parts actually bought for the prototype. Filament, wiring and the "
-                   "Raspberry Pi (own stock) are not included.", body),
+                   "base unit are not included. Note: 4 of the 6 cheap boards from the first seller died; "
+                   "a branded board with the same pin layout costs a few euros more.", body),
     table([
     ["Per lane", "Price"],
     ["ESP32-S3 N16R8 with OV5640 camera and antenna (2 for €35.88)", eur(BOARD)],
@@ -423,12 +467,13 @@ s.append(KeepTogether(table([
     ["Once for the whole range", "Price"],
     ["2 chargers for AA NiMH", eur(2 * CHARGER)],
     ["Spare batteries: a second set of 4 per lane, to swap", eur(6 * 4 * CELL)],
-    ["USB wifi adapter with external antenna (BrosTrend AXE3000)", "bought"],
-    ["Raspberry Pi 3B+ with screen", "own stock"],
+    ["Pi: USB wifi adapter with external antenna (BrosTrend AXE3000)", "bought"],
+    ["Windows: travel router (GL.iNet Shadow-Ext) and a 4 × AA box with USB (~€6)", "ordered"],
+    ["Base unit: Raspberry Pi 5 with screen, or an existing laptop", "own stock"],
 ], [W - 35 * mm, 35 * mm])))
 s.append(Spacer(1, 4))
 s.append(Paragraph(f"For 6 lanes that comes to about {eur(6 * per_lane + 2 * CHARGER + 6 * 4 * CELL)} "
-                   "in parts, without the wifi adapter and the Pi.", small))
+                   "in parts, without the wifi and the base unit.", small))
 
 # ---------------------------------------------------------------- 9 safety
 s.append(Paragraph("9. Safety", h2))
@@ -437,7 +482,7 @@ s += bullets([
     f"that is no disaster: with NiMH batteries there is no fire risk, and a camera costs ~€{round(per_lane)} to replace.",
     "<b>NiMH batteries</b> instead of lithium: no fire risk if a housing is hit. Charging "
     "happens off the range in ordinary chargers.",
-    "A plug that only fits one way, and a switch on the battery holder.",
+    "A switch on the battery holder, and no soldering for the club: the batteries go in a ready-made box.",
     "No cables across the range floor: no tripping hazard and nothing to shoot at.",
     "Everything is operated from the firing line; nobody has to go downrange to check a card.",
 ])
@@ -446,28 +491,29 @@ s += bullets([
 s.append(Paragraph("10. Next steps", h2))
 s.append(Paragraph("Short term", h3))
 s += bullets([
-    "USB wifi adapter as access point on the Pi and fixed IP addresses for the cameras; measure the wifi range "
-    "over 30–50 m with the camera on the floor, with test antennas.",
-    "Shooting test with the 12 mm lens at 2.5 m on the 45 × 42 cm card.",
-    "Battery connection (USB-C plug on the battery holder) and the housing.",
-    "Mark old holes in the black bull more visibly.",
-    "Tests at the club after approval by the board: first 10 m, then 25 m, then 100 m. Then roll-out to all "
-    "6 lanes and publication on GitHub.",
+    "Measure the travel router on the AA battery box (voltage, current, run time), then try a camera on the same box; "
+    "write a short setup guide for the router.",
+    "Wifi range test over 30–50 m with the camera on the floor, with the Pi and with the travel router.",
+    "Calibrate the camera distance with the laser measure on every lane.",
+    "Shooting test with the 12 mm lens at 2.5 m on the 45 × 42 cm card, and real series on the 12 m cards with five bulls.",
+    "Tests at the club after approval by the board: first 10 m, then 25 m, then 100 m. Then roll-out to all 6 lanes.",
 ])
 s.append(Paragraph("After that", h3))
 s += bullets([
-    "<b>Automatic scoring</b> per hole, series and card, also on cards with several bulls.",
-    "Overview of all lanes on the screen at the line.",
+    "Version 0.5.0 as a normal release; more card types.",
+    "Code signing for the Windows version (Windows 11 Smart App Control blocks unsigned programs), "
+    "once the repository is public.",
+    "Mean radius as a second group measure, an overview of all lanes, battery voltage on the screen.",
 ])
 
 s.append(KeepTogether([Paragraph("11. Open source", h2), Paragraph(
     "All software – camera firmware, server, detection and website – and the 3D print files are "
-    "published as open source: the software under the GNU AGPL v3, the 3D print files under CC BY-SA 4.0. "
+    "will be published as open source: the software under the GNU AGPL v3, the 3D print files under CC BY-SA 4.0. "
     "Other clubs can build the system themselves, adapt it to their "
     "own range and send improvements back. Anyone who passes on a changed version, or runs one as a "
     "web service, must publish it as open source too.", body), Spacer(1, 8),
-    Paragraph("This document describes a prototype. Figures were measured in tests at home and may differ on "
-              "the real range.", small)]))
+    Paragraph("This document describes a prototype. Most figures were measured in tests at home and in a shed, "
+              "and may differ on the real range.", small)]))
 
 doc = SimpleDocTemplate(str(HERE / "DVSCAM_whitepaper.pdf"), pagesize=A4,
                         leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=20 * mm,
