@@ -42,6 +42,9 @@
     <p id="disk" class="muted"></p>
     <p><a href="{{ url_for('poster_page') }}">Poster for the range (wifi and site QR codes)</a></p>
     <p><a href="{{ url_for('cards_page') }}">Cards: add your own card types</a></p>
+    {% if can_settings %}
+    <p><a href="{{ url_for('settings_page') }}">Settings: name, logo, lanes, PIN</a></p>
+    {% endif %}
     {% if can_flash %}
     <p><a href="{{ url_for('new_camera_page') }}">New camera: flash over USB, or find cameras</a></p>
     {% endif %}

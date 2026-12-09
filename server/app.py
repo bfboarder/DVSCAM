@@ -21,7 +21,7 @@ import numpy as np
 from flask import (Flask, Response, abort, jsonify, redirect, render_template, request, send_file,
                    g, send_from_directory, session, url_for)
 
-from . import flasher, i18n, qr, recognise, targets, vision
+from . import flasher, i18n, qr, recognise, settings, targets, vision
 from .cameras import make_camera, rotation
 from .config import ROOT, load_config
 from .storage import Storage
@@ -30,7 +30,9 @@ log = logging.getLogger("dvscam")
 
 
 def create_app(config_path: str | None = None) -> Flask:
-    config = load_config(config_path)
+    config_file = Path(config_path) if config_path else ROOT / "config.yaml"
+    config = load_config(config_file)
+    started = time.time()                 # the Settings page sees a restart by this
     default_card = config["card_spec"]
     bulls = config.get("card", {}).get("bulls") or []
     default_hole_mm = float(config.get("hole_mm", 4.5))
@@ -91,11 +93,12 @@ def create_app(config_path: str | None = None) -> Flask:
         key_file.write_text(secrets.token_hex(32))
     app.secret_key = key_file.read_text().strip()
     app.permanent_session_lifetime = timedelta(hours=12)
-    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards", "new_camera_page"}   # the poster shows the wifi password
+    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards", "new_camera_page",
+                   "settings_page"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
     ADMIN_API = {"api_shutdown", "api_stop", "api_flash_info", "api_flash", "api_find_cameras", "api_distance", "api_rotate", "api_set_exposure",
                  "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus",
-                 "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards"}
+                 "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards", "api_settings", "api_save_settings"}
 
     def is_admin() -> bool:
         return not admin_pin or session.get("admin") == admin_pin
@@ -301,7 +304,8 @@ def create_app(config_path: str | None = None) -> Flask:
     def index():
         # the wifi QR code on the start page needs no PIN: whoever sees this page is on the wifi already
         return render_template("index.html", lanes=lanes.values(), title=title, invite=invitation(),
-                               can_shutdown=sys.platform.startswith("linux"), can_stop=can_stop(), can_flash=can_flash())
+                               can_shutdown=sys.platform.startswith("linux"), can_stop=can_stop(), can_flash=can_flash(),
+                               can_settings=can_settings())
 
     # ---- poster for the range: a QR code to join the wifi and one to open the site ----------
     wifi = config.get("wifi") or {}
@@ -531,6 +535,53 @@ def create_app(config_path: str | None = None) -> Flask:
             if c["used"] and lane["camera"].url != c["url"]:
                 use_address(c["lane"], c["url"])
         return jsonify({"found": found})
+
+    # ---- Settings (Windows version): name, logo, lanes, PIN, wifi in a form instead of config.yaml ---------
+    # windows/launcher.py sets RESTART_PROGRAM: the server reads config.yaml only when it starts.
+    # Only on the PC itself, like New camera: the form can change the PIN and the wifi password.
+    def can_settings() -> bool:
+        return "RESTART_PROGRAM" in app.config and app.config["IS_THIS_PC"](request.remote_addr)
+
+    def need_settings() -> None:
+        if not can_settings():
+            abort(403, "This only works on the PC that runs DVS CAM")
+
+    @app.get("/settings")
+    def settings_page():
+        need_settings()
+        return render_template("settings.html", title=title, welcome="welcome" in request.args,
+                               saved="saved" in request.args)
+
+    @app.get("/api/settings")
+    def api_settings():
+        need_settings()
+        try:
+            values = settings.read(config_file)
+        except settings.SettingsError as e:
+            return jsonify({"error": str(e)}), 409
+        return jsonify({**values, "logo": logo_path.is_file(), "started": started,
+                        "camera_net": settings.CAMERA_NET, "max_lanes": settings.MAX_LANES})
+
+    @app.post("/api/settings")
+    def api_save_settings():
+        """Form with the settings (and maybe a logo): change config.yaml, then restart DVS CAM."""
+        need_settings()
+        form = request.form.to_dict()
+        try:
+            changed = settings.write(config_file, form)
+            picture = request.files.get("logo")
+            if picture and picture.filename:
+                settings.save_logo(picture.read(), logo_path)
+            elif form.get("no_logo") and logo_path.is_file():
+                logo_path.unlink()
+        except settings.SettingsError as e:
+            return jsonify({"error": str(e)}), 400
+        if changed["pin"] is not None:                    # stay logged in with the new PIN
+            session.permanent = True
+            session["admin"] = changed["pin"]
+        log.info("Settings changed on the Settings page; restarting")
+        threading.Timer(1, app.config["RESTART_PROGRAM"]).start()   # one second: the answer still reaches the browser
+        return jsonify({"ok": True, "port": changed["port"], "started": started})
 
     @app.get("/api/lanes/<int:lane_id>")
     def api_lane(lane_id: int):

@@ -108,13 +108,15 @@ Join the network `DVSCAM` with your phone and open `http://192.168.0.1`.
 **1. Run `DVSCAM-Setup-<version>.exe`** from the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest).
 Python and everything else is in it. Windows warns about an unknown publisher, because the file is not signed: *More info* → *Run anyway*.
 
-**2. Start DVS CAM** with the shortcut. The site opens, and an icon appears next to the clock (perhaps behind the
+**2. Start DVS CAM** with the shortcut. The first time, the *Settings* page opens: fill in the name of your club,
+the number of lanes and a PIN, and choose *Save and restart* (see [Settings](#3-settings)). An icon appears next to the clock (perhaps behind the
 little arrow). Right-click it for:
 
 | Menu | What it does |
 |---|---|
 | *On a phone: http://…* | the address to open on phones |
-| *Settings* | opens `config.yaml`; choose *Restart* after a change |
+| *Settings* | the Settings page in the browser |
+| *Settings file* | opens `config.yaml`, for everything else; choose *Restart* after a change |
 | *Folder with settings and photos* | `C:\ProgramData\DVSCAM` |
 | *Start with Windows* | off by default |
 | *Quit* | stops the server. Closing the browser does not stop it |
@@ -130,6 +132,12 @@ Good to know: the firewall rule lets every device on the same network open the s
 lid of a laptop still puts it to sleep.
 
 ## 3. Settings
+
+**Windows: the Settings page.** Start page → Admin → *Settings*, or the icon next to the clock → *Settings*. It only
+opens on the PC itself. There you set the name and the text under it, the logo, the number of lanes and their names, the Demo lane, the
+admin PIN, the wifi for the QR codes, how long photos are kept, and the port. *Save and restart* changes `config.yaml`
+(the old one is kept as `config.yaml.bak`) and restarts DVS CAM; that takes a few seconds. A lane you remove keeps its
+photos: add it again and they are back. For everything else, use the settings file below.
 
 All settings are in one text file, `config.yaml`:
 
@@ -149,9 +157,9 @@ Spaces at the start of a line matter; do not use tabs. The settings you are most
 | `hole_mm` | calibre to start with; the shooter chooses on the lane page |
 | `lanes` | one entry per lane |
 
-Your club's logo goes in `branding/logo.png`, next to `config.yaml`.
+Your club's logo goes in `branding/logo.png`, next to `config.yaml` (Windows: on the Settings page).
 
-**Lanes.** The Windows version already has lanes 1 to 6. On the Pi, replace everything under `lanes:`. The camera of lane N has the
+**Lanes.** The Windows version starts with lanes 1 to 6; change the number on the Settings page. On the Pi, replace everything under `lanes:`. The camera of lane N has the
 address 192.168.0.(100 + N):
 
 ```yaml

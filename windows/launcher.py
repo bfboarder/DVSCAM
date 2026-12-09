@@ -85,14 +85,17 @@ def command(*args: str) -> list[str]:
 
 
 # ---- settings and address ---------------------------------------------------------------------
-def prepare_home() -> None:
-    """First start: the settings, and the photos of the Demo lane. An update never touches them."""
+def prepare_home() -> bool:
+    """First start: the settings, and the photos of the Demo lane. An update never touches them.
+    True on the very first start (then the Settings page opens)."""
     HOME.mkdir(parents=True, exist_ok=True)
-    if not (HOME / "config.yaml").exists():
+    first = not (HOME / "config.yaml").exists()
+    if first:
         shutil.copyfile(FILES / "windows" / "config.windows.yaml", HOME / "config.yaml")
     if not (HOME / "demo_photos").exists():
         shutil.copytree(FILES / "examples", HOME / "demo_photos")
     (HOME / "branding").mkdir(exist_ok=True)                   # for logo.png
+    return first
 
 
 def read_port() -> int:
@@ -192,7 +195,8 @@ def run_icon(server, port: int) -> None:
         item("Open DVS CAM", lambda: webbrowser.open(site(port)), default=True),
         item(lambda _: f"On a phone: {site(port)}", None, enabled=False),
         line,
-        item("Settings (restart after a change)", lambda: subprocess.Popen(["notepad.exe", str(HOME / "config.yaml")])),
+        item("Settings", lambda: webbrowser.open(site(port) + "/settings")),
+        item("Settings file (restart after a change)", lambda: subprocess.Popen(["notepad.exe", str(HOME / "config.yaml")])),
         item("Folder with settings and photos", lambda: os.startfile(HOME)),
         item("Start with Windows", lambda: set_autostart(not autostart()), checked=lambda _: autostart()),
         line,
@@ -205,7 +209,8 @@ def run_icon(server, port: int) -> None:
     flasher = Flasher(firmware_dir())
     icon = pystray.Icon("DVSCAM", picture, NAME, menu)
     # 'Stop DVS CAM' on the start page: one second later, so the answer still reaches the browser
-    server.app.config.update(IS_THIS_PC=is_this_pc, STOP_PROGRAM=lambda: threading.Timer(1, stop, [icon]).start())
+    server.app.config.update(IS_THIS_PC=is_this_pc, STOP_PROGRAM=lambda: threading.Timer(1, stop, [icon]).start(),
+                             RESTART_PROGRAM=lambda: stop(icon, restart=True))     # the Settings page
     if flasher.available():                                     # 'New camera' on the start page
         server.app.config.update(PC_WIFI=pc_wifi.current, PC_ADDRESS=lan_address, FLASHER=flasher)
     icon.run()
@@ -253,7 +258,7 @@ def main() -> None:
         return
 
     try:
-        prepare_home()
+        first = prepare_home()
         handler = logging.handlers.RotatingFileHandler(HOME / "dvscam.log", maxBytes=1_000_000, backupCount=2,
                                                        encoding="utf-8")
         logging.basicConfig(level=logging.INFO, handlers=[handler], format="%(asctime)s %(levelname)s %(message)s")
@@ -269,7 +274,9 @@ def main() -> None:
         sys.exit(1)
 
     threading.Thread(target=stay_awake, name="awake", daemon=True).start()
-    if not args.background:
+    if first:
+        webbrowser.open(site(port) + "/settings?welcome")
+    elif not args.background:
         webbrowser.open(site(port))
     run_icon(server, port)
 
