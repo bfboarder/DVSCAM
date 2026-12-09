@@ -1,76 +1,91 @@
 # DVS CAM
 
 **Never walk 100 metres to check your target again.**
-A small camera per lane sits on the floor in front of the target. After every series you see
-your card on your phone, with the new holes marked. Built for an indoor 100 m range, for
-calibres from .177 up.
 
-> **Status:** prototype, being tested. See the [roadmap](docs/reports/DVSCAM_roadmap.pdf)
-> and the [test plan](docs/testplan.md).
+A small camera per lane sits on the floor in front of the target. After every series you see your card on
+your phone, with the new holes marked, scored and measured. Built for an indoor 100 m range, for calibres
+from .177 up. Free and open source.
 
-The name on the site is **DVS CAM**; the wifi network, the service, the folders and this repository are
-called `DVSCAM` / `dvscam` (without the space).
+<p align="center">
+<img src="docs/img/screen_lane.png" width="31%" alt="The lane page on a phone: the card with the new holes numbered and scored, the group size and the scope correction">
+&nbsp;
+<img src="hardware/housing/img/ball_mount_camera.png" width="36%" alt="The camera in its 3D-printed housing on a stand">
+&nbsp;
+<img src="docs/img/screen_watch.png" width="27%" alt="The watch page: others follow the lane on their own phone">
+</p>
+
+> **Status:** prototype, being tested on the range. See the [roadmap](docs/reports/DVSCAM_roadmap.pdf),
+> the [white paper](docs/reports/DVSCAM_whitepaper.pdf) and the [test plan](docs/testplan.md).
+
+## What it does
+
+- 🎯 **New holes, marked and numbered** after every series; holes from earlier series stay visible as blue dots.
+- 🔢 **Score per hole** for KNSA/ISSF cards (Woerden 100 m, 10 m air pistol and rifle, 12 m cards with 5 bulls, 25 m, 50 m, 300 m), with the inner ten as 10x.
+- 📏 **Group size** in mm, MOA and mrad, and **scope clicks** to move the group onto the bull (1/4 MOA, 1/8 MOA or 0.1 mrad).
+- 🃏 **Recognises the card** that hangs there, and warns when another card is chosen. [Add your own cards](#your-own-cards) on the website.
+- 📱 **Any phone, no app:** the shooter taps **Series done**; friends follow along on a read-only **watch page** with a QR code.
+- ✏️ **Edit holes** by hand when needed, swipe back through the series of a card.
+- 🌍 English and Dutch, and [easy to translate](#languages).
+- 🔋 **Nothing changes on the range:** no cables, no rails; the cameras run on AA NiMH batteries (no lithium).
 
 ## How it works
 
-![Cameras at the cards send photos over wifi to the Raspberry Pi, which shows the new holes on phones and a screen at the firing line](docs/img/overview.svg)
+![Cameras at the cards send photos over wifi to the base unit, which shows the new holes on phones and a screen at the firing line](docs/img/overview.svg)
 
-1. **Camera (ESP32-S3 + OV5640, Arduino/C):** takes a 5 MP (2560 × 1920) greyscale JPEG on
-   request. 12 mm M12 lens, on the floor ~2.5 m in front of the card, ~3 px/mm.
-   Runs on 4 × AA NiMH, straight on the 5 V pin. The camera is switched off between photos.
-2. **Base unit (a Windows laptop, or a Raspberry Pi 3B+ or newer; Python):** the laptop uses a small travel router
-   for the wifi, the Pi runs its own wifi network (access point on a USB wifi adapter). It finds the card automatically, straightens it, compares it with the previous photo and
-   marks the new holes. The black bull is measured for every card; optionally a second, longer
-   exposure is taken for the bull only.
-3. **Phone or screen:** the shooter opens the Pi's website, picks their lane and taps
-   **Series done** after every series. The lane page only has **Series done**, **New card**, **Set up card**, the card type and the calibre, which the shooter
-   can change between series (some shoot several calibres on one card). With a card type from the list
-   (`server/targets.json`: KNSA/ISSF ring sizes, e.g. Woerden 100 m, 10 m air pistol, the 12 m cards with 5 bulls)
-   every hole gets a score: the highest ring the edge of the hole touches, with the inner ten as "10x"; the
-   measured bull corrects the scale. By default **New card recognises the card type** (`server/recognise.py`):
-   the camera does not move, so the lane's last set-up gives the scale; the size and number of black bulls and,
-   for one bull, the ring lines around it (as multiples of the black's radius) pick the type, and its corners are
-   found with its size. The shooter can also choose the card, or **Other size…** for any card without a score. If another card hangs there than
-   the one that is set, the lane page warns and offers the right one. **New card** checks where the card hangs:
-   a small shift is followed automatically, a big one asks the shooter to tap **Set up card** (no PIN needed). Each series shows the group size
-   (centre to centre of the two outermost holes) in mm, and in MOA and mrad when the lane's distance is set.
-   With a distance it also gives the scope correction to move the group onto the bull, in clicks of
-   1/4 MOA, 1/8 MOA or 0.1 mrad (the shooter picks their scope; the phone remembers it).
-   **Edit holes** fixes a series by hand: tap a false mark to remove it, tap a missed hole to add it.
-   **Hide marks** shows the photo without the rings, to look at the holes themselves.
-   **Invite someone** on the start page shows a QR code that puts a phone on the DVSCAM wifi and one that
-   opens the site; a printable **poster** with the same codes is under Admin (`wifi:` in `config.yaml`,
-   see `config.example.yaml`).
-   Others can follow a lane on their own phone or a screen at **/lane/N/watch** (linked from the start page and
-   at the bottom of the lane page): read only, it shows each new series by itself.
-   A guide for shooters is at **/help** (linked from the start and lane pages; printable).
-   The pages for shooters are in English and Dutch (switch at the top right; without a choice the phone's
-   language is used). Adding a language is easy: see [Languages](#languages).
-4. **Camera test** (for the range officer or admin; behind a PIN when `admin_pin` is set in `config.yaml`): status and signal strength, exposure, test photos, a
-   wifi test, distance to the card, **Set up card** (automatic corners with a check) and **Focus** (live view with a sharpness score).
+1. **Camera** (ESP32-S3 with OV5640, 12 mm lens): on the floor ~2.5 m in front of the card, beside the line of fire.
+   It takes a 5 MP greyscale photo when asked, ~3 px per mm on the card, and sleeps in between.
+2. **Base unit:** a **Windows laptop** with a small travel router, or a **Raspberry Pi** with its own wifi network.
+   It finds the card in the photo, straightens it, compares it with the previous photo and marks the new holes.
+3. **Phone or screen:** the shooter opens the site, picks their lane and taps **Series done**. A few seconds later
+   the card is there.
+
+<p align="center">
+<img src="docs/reports/img/serie1.jpg" width="30%" alt="Series 1: three new holes, numbered">
+<img src="docs/reports/img/serie2.jpg" width="30%" alt="Series 2: the new holes in orange, the old ones in grey">
+<img src="docs/reports/img/serie3.jpg" width="30%" alt="Series 3: five new holes, also in the black">
+<br><sub>Three series on a real card at 5 m (.177): only the new holes of each series are marked, also in the black.</sub>
+</p>
+
+### For the shooter
+
+<p align="center">
+<img src="docs/img/screen_start.png" width="30%" alt="Start page: choose your lane, green is online, red is offline">
+</p>
+
+The start page shows every lane, green when its camera is online. On the lane page the shooter only needs
+**Series done**, **New card** and **Set up card**, plus the card type and the calibre (which can change between
+series). **Hide marks** shows the bare photo. **Invite someone** on the start page shows a QR code for the wifi
+and one for the site, and there is a printable **poster** with both. A guide for shooters is at **/help**.
+
+### For the range officer
+
+**Camera test** and **Focus** (behind a PIN) show the signal strength, exposure, test photos, a live view with a
+sharpness score and the live camera-to-card distance. Cameras get new firmware over wifi; on Windows a new camera
+is flashed from the browser. The [guide](docs/guide.md) explains it all.
 
 ## Installation and admin
 
 The **[installation and admin guide](docs/guide.md)** takes you from a Windows PC (one Setup file) or an empty Raspberry Pi to a working lane,
 and covers flashing the cameras, updates, backups and solving problems.
 
-## Folders
+## Hardware (per lane)
 
-| Folder | Contents |
+| Part | Choice |
 |---|---|
-| `server/` | Web server (Flask) and image processing (OpenCV) for the Pi |
-| `esp32_arduino/` | Camera firmware (Arduino/C, PlatformIO) |
-| `tools/compare.py` | Stand-alone test: compare two photos of a card |
-| `tools/convert_targets.py` | Turn a card list with Dutch keys into `server/targets.json` |
-| `tools/check_i18n.py` | Check the translations in `server/i18n/`, or start a new language |
-| `examples/` | Generated example photos to try things right away |
-| `testdata/` | Put your own test photos here (not committed) |
-| `deploy/` | Start automatically on the Pi (systemd) |
-| `windows/` | Installer for a Windows PC |
-| `docs/` | [Installation and admin guide](docs/guide.md), test plan, images |
-| `docs/reports/` | White paper and roadmap (PDF + the Python scripts that make them) |
-| `hardware/lens_extender/` | 3D-printed lens extender for the M12 lens (OpenSCAD, STL, generator) |
-| `hardware/housing/` | 3D-printed camera and Pi housing (the STL files are in the [release](https://github.com/bfboarder/DVSCAM/releases/latest)) |
+| Camera | ESP32-S3 N16R8 with OV5640 (Freenove/ESP32-S3-EYE pinout), e.g. Otronic OT7110 |
+| Lens | M12 × 0.5, 12 mm, in a printed lens extender (`hardware/lens_extender/`) |
+| Power | 4 × AA NiMH 2800 mAh, straight on 5 V (no alkaline: the voltage is too high) |
+| Housing | 3D print (PETG) on a stand with a ball mount (being tested), no bolts or glue; STL files in the [release](https://github.com/bfboarder/DVSCAM/releases/latest), see [`hardware/housing/`](hardware/housing/); the camera sits turned: choose *Turn the photos* on the Camera test page, or `rotate` in `config.yaml` |
+
+Base unit: a Windows 10 or 11 laptop with a small 2.4 GHz travel router (on a USB box with 4 × AA NiMH, so no lithium on
+the range; being tested). Or a Raspberry Pi 3B+ (1 GB is enough: a series takes ~1.5 s) with Raspberry Pi OS Lite 64-bit,
+and a USB wifi adapter with antenna as the access point (tested: BrosTrend AXE3000, MT7921AU). A newer Pi works the same.
+
+## Safety
+
+- The cameras sit **on the floor, beside the line of fire**. Agree on the placement with the range officer.
+- **NiMH batteries**, no lithium: no fire risk if a camera gets hit.
+- This system does not replace range rules: the range is only safe when the range officer says so.
 
 ## Your own cards
 
@@ -112,6 +127,27 @@ in every language (also after new features were added to the pages). New text fo
 through `_("...")` in the templates, `T("...")` in the JavaScript, and `tr("...")` or `abort(code, "...")`
 in `server/app.py`.
 
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `server/` | Web server (Flask) and image processing (OpenCV) for the Pi |
+| `esp32_arduino/` | Camera firmware (Arduino/C, PlatformIO) |
+| `tools/compare.py` | Stand-alone test: compare two photos of a card |
+| `tools/convert_targets.py` | Turn a card list with Dutch keys into `server/targets.json` |
+| `tools/check_i18n.py` | Check the translations in `server/i18n/`, or start a new language |
+| `examples/` | Generated example photos to try things right away |
+| `testdata/` | Put your own test photos here (not committed) |
+| `deploy/` | Start automatically on the Pi (systemd) |
+| `windows/` | Installer for a Windows PC |
+| `docs/` | [Installation and admin guide](docs/guide.md), test plan, images |
+| `docs/reports/` | White paper and roadmap (PDF + the Python scripts that make them) |
+| `hardware/lens_extender/` | 3D-printed lens extender for the M12 lens (OpenSCAD, STL, generator) |
+| `hardware/housing/` | 3D-printed camera and Pi housing (the STL files are in the [release](https://github.com/bfboarder/DVSCAM/releases/latest)) |
+
+The name on the site is **DVS CAM**; the wifi network, the service, the folders and this repository are
+called `DVSCAM` / `dvscam` (without the space).
+
 ## Developing on your PC
 
 ```bash
@@ -146,25 +182,6 @@ To make the Windows installer (Python 3.12, PlatformIO for the camera firmware, 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 ```
-
-## Hardware (per lane)
-
-| Part | Choice |
-|---|---|
-| Camera | ESP32-S3 N16R8 with OV5640, external IPEX antenna (diymore/GoouuuTech) |
-| Lens | M12 × 0.5, 12 mm, in a printed lens extender (`hardware/lens_extender/`) |
-| Power | 4 × AA NiMH 2800 mAh, straight on 5 V (no alkaline: the voltage is too high) |
-| Housing | 3D print (PETG), STL files in the [release](https://github.com/bfboarder/DVSCAM/releases/latest), see `hardware/housing/`; the camera sits turned: choose *Turn the photos* on the Camera test page, or `rotate` in `config.yaml` |
-
-Base unit: a Windows 10 or 11 laptop with a small 2.4 GHz travel router (on a USB box with 4 × AA NiMH, so no lithium on
-the range; being tested). Or a Raspberry Pi 3B+ (1 GB is enough: a series takes ~1.5 s) with Raspberry Pi OS Lite 64-bit,
-and a USB wifi adapter with antenna as the access point (tested: BrosTrend AXE3000, MT7921AU). A newer Pi works the same.
-
-## Safety
-
-- The cameras sit **on the floor, beside the line of fire**. Agree on the placement with the range officer.
-- **NiMH batteries**, no lithium: no fire risk if a camera gets hit.
-- This system does not replace range rules: the range is only safe when the range officer says so.
 
 ## Licence
 
