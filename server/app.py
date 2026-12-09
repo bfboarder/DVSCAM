@@ -957,8 +957,10 @@ def create_app(config_path: str | None = None) -> Flask:
     # calibrates it for that lane; lanes without their own use the calibrations of the other lanes.
     focus_m = float(config.get("camera_focus_m", 2.5))       # the distance the lenses are focused for
 
-    def camera_distance(lane_id: int, info: dict) -> dict | None:
-        if not info.get("frame_scale"):
+    def camera_distance(lane_id: int, info: dict, frame_scale: float | None = None) -> dict | None:
+        """frame_scale: px/mm of the card in the full frame; default the one of the last Set up card."""
+        frame_scale = frame_scale or info.get("frame_scale")
+        if not frame_scale:
             return None
         own = info.get("lens_scale")
         if own:
@@ -966,18 +968,36 @@ def create_app(config_path: str | None = None) -> Flask:
         else:
             others = sorted(s for s in (storage.lane(i).get("lens_scale") for i in lanes if i != lane_id) if s)
             scale, how = (others[len(others) // 2], "other lanes") if others else (LENS_SCALE, None)
-        return {"m": round(scale / info["frame_scale"], 2), "focus_m": focus_m, "calibrated": how}
+        return {"m": round(scale / frame_scale, 2), "focus_m": focus_m, "calibrated": how}
+
+    def live_scale(lane: dict, info: dict, full: np.ndarray) -> float | None:
+        """px/mm of the card in a whole frame, found again in every image of the Focus page (a quarter of the
+        pixels is enough, ~0.03 s). None when the card is not found."""
+        card = lane_card(info)
+        try:
+            found = vision.auto_corners(np.ascontiguousarray(full[::4, ::4]), card.width_mm, card.height_mm,
+                                        lane_bulls(info, card))
+        except Exception:
+            log.exception("Finding the card for the camera distance")
+            return None
+        if not found:
+            return None
+        area = cv2.contourArea(np.float32(found["corners"])) * 16
+        return math.sqrt(area / (card.width_mm * card.height_mm)) if area > 0 else None
 
     @app.post("/api/lanes/<int:lane_id>/camera-distance")
     def api_camera_distance(lane_id: int):
-        """The camera distance measured with a laser (lens to the middle of the card), or null to forget it."""
-        get_lane(lane_id)
+        """The camera distance measured with a laser (lens to the middle of the card), or null to forget it.
+        Uses the scale of the last image on the Focus page when it is recent, else the one of Set up card."""
+        lane = get_lane(lane_id)
         info = storage.lane(lane_id)
+        live = lane.get("live_scale")
+        now_scale = live[0] if live and time.monotonic() - live[1] < 30 else info.get("frame_scale")
         value = (request.get_json(silent=True) or {}).get("measured_m")
         if value in (None, ""):
             storage.set_lens_scale(lane_id, None)
         else:
-            if not info.get("frame_scale"):
+            if not now_scale:
                 abort(400, "Set up card first")
             try:
                 measured = float(value)
@@ -985,8 +1005,8 @@ def create_app(config_path: str | None = None) -> Flask:
                 abort(400, "Fill in the distance in metres")
             if not 0.5 <= measured <= 10:
                 abort(400, "The camera distance must be between 0.5 and 10 m")
-            storage.set_lens_scale(lane_id, info["frame_scale"] * measured)
-        return jsonify({"camera_distance": camera_distance(lane_id, storage.lane(lane_id))})
+            storage.set_lens_scale(lane_id, now_scale * measured)
+        return jsonify({"camera_distance": camera_distance(lane_id, storage.lane(lane_id), now_scale)})
 
     @app.post("/api/lanes/<int:lane_id>/distance")
     def api_distance(lane_id: int):
@@ -1123,9 +1143,11 @@ def create_app(config_path: str | None = None) -> Flask:
 
         Query: x, y = centre of the piece in full-frame pixels (default: middle of the frame),
                size = width of the piece in pixels (default 640, height 3/4 of it).
-        Returns the piece as JPEG; the numbers are in the X-* headers.
+        Returns the piece as JPEG; the numbers are in the X-* headers. X-Distance: how far the camera is from
+        the card (JSON, from the whole frame of the same photo), or "null" when the card is not found.
         """
         lane = get_lane(lane_id)
+        info = storage.lane(lane_id)
         fw, fh = frame_size(lane)
         size = max(160, min(int(request.args.get("size", 640)), fw))
         w, h = size, size * 3 // 4
@@ -1133,8 +1155,12 @@ def create_app(config_path: str | None = None) -> Flask:
         cy = int(request.args.get("y", fh // 2))
         x = max(0, min(cx - w // 2, fw - w))
         y = max(0, min(cy - h // 2, fh - h))
-        result = capture(lane, (x, y, w, h), storage.lane(lane_id)["exposure"], peek=True, scale=1)
-        img = result.image
+        result = capture(lane, None, info["exposure"], peek=True, scale=1)     # the camera sends it all anyway
+        full = result.image
+        img = np.ascontiguousarray(full[y:y + h, x:x + w])
+        scale_now = live_scale(lane, info, full)
+        if scale_now:
+            lane["live_scale"] = (scale_now, time.monotonic())
         score = vision.sharpness(img)
         ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])
         resp = app.response_class(buf.tobytes(), mimetype="image/jpeg")
@@ -1146,6 +1172,7 @@ def create_app(config_path: str | None = None) -> Flask:
             "X-Clipped": f"{float((img >= 250).mean() * 100):.1f}",
             "X-Region": f"{x},{y},{img.shape[1]},{img.shape[0]}",
             "X-Frame": f"{fw},{fh}",
+            "X-Distance": json.dumps(camera_distance(lane_id, info, scale_now) if scale_now else None),
         })
         return resp
 

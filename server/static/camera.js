@@ -73,7 +73,6 @@
     if (!lane.corners) document.querySelector("input[name=region][value=card]").disabled = true;
     showCardSize(lane.card);
     $("distance").value = lane.distance_m ?? "";
-    showCameraDistance(lane.camera_distance);
     $("rotate").value = lane.rotate;
     syncControls();
   }
@@ -91,33 +90,6 @@
     const c = card || {};
     $("card-msg").textContent = c.width_mm ? `Card: ${fmt(c.width_mm / 10)} × ${fmt(c.height_mm / 10)} cm.` : "Card: not set.";
   }
-
-  // ---- camera distance: from the scale of the card; the lens is sharp at one distance only --------
-  function showCameraDistance(d) {
-    const el = $("cam-dist");
-    el.className = "cam-dist";
-    if (!d) { el.textContent = "Not known yet: run Set up card first."; return; }
-    const off = d.m - d.focus_m;
-    const how = d.calibrated === "this lane" ? "calibrated with a laser on this lane"
-      : d.calibrated === "other lanes" ? "calibrated on another lane" : "not calibrated: about ±10 cm";
-    let advice;
-    if (Math.abs(off) <= 0.15) { advice = "Good."; el.classList.add("good"); }
-    else {
-      advice = `Move the camera ${Math.round(Math.abs(off) * 100)} cm ${off > 0 ? "closer to" : "away from"} the card, then Set up card again.`;
-      el.classList.add(Math.abs(off) <= 0.3 ? "usable" : "weak");
-    }
-    el.textContent = `About ${d.m.toFixed(2)} m from the card; the lens is sharp at ${d.focus_m} m. ${advice}`;
-    $("measured-msg").textContent = d.calibrated === "this lane" ? `This is ${how}.`
-      : `This is ${how}. Measure once with a laser to calibrate; the other lanes use it too, until they have their own.`;
-  }
-  $("btn-measured").addEventListener("click", async () => {
-    const v = $("measured").value.trim();
-    try {
-      const r = await api("/camera-distance", { measured_m: v === "" ? null : Number(v) });
-      showCameraDistance(r.camera_distance);
-      $("measured").value = "";
-    } catch (e) { $("measured-msg").textContent = e.message; }
-  });
 
   // ---- distance (for MOA / mrad) ----------------------------------------------------
   $("btn-distance").addEventListener("click", async () => {

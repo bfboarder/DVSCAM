@@ -57,10 +57,52 @@
     if (history.length > 40) history.shift();
     drawGraph();
 
+    showDistance(JSON.parse(r.headers.get("X-Distance") || "null"));
+
     const [x, y, w, h] = r.headers.get("X-Region").split(",");
     info.textContent = `Crop ${w}×${h} px at (${x}, ${y}) · ${r.headers.get("X-Seconds")} s per image · ` +
       `brightness ${r.headers.get("X-Mean")} · overexposed ${r.headers.get("X-Clipped")}%`;
   }
+
+  // ---- camera distance: from the size of the card in every image (median of the last 3 against jitter) ----
+  const distances = [];
+  let missed = 0;
+  function showDistance(d) {
+    const el = $("cam-dist");
+    if (!d) {
+      if (++missed >= 2) { el.className = "cam-dist"; el.textContent = "Card not found in the image. Is the whole card in view?"; }
+      return;
+    }
+    missed = 0;
+    distances.push(d.m);
+    if (distances.length > 3) distances.shift();
+    const m = [...distances].sort((a, b) => a - b)[Math.floor(distances.length / 2)];
+    const off = m - d.focus_m;
+    let advice, cls;
+    if (Math.abs(off) <= 0.15) { advice = "Good."; cls = "good"; }
+    else {
+      advice = `Move the camera ${Math.round(Math.abs(off) * 100)} cm ${off > 0 ? "closer to" : "away from"} the card.`;
+      cls = Math.abs(off) <= 0.3 ? "usable" : "weak";
+    }
+    el.className = "cam-dist " + cls;
+    const how = d.calibrated === "this lane" ? "calibrated" : d.calibrated === "other lanes" ? "calibrated on another lane" : "not calibrated, ±10 cm";
+    el.textContent = `${m.toFixed(2)} m from the card (sharp at ${d.focus_m} m, ${how}). ${advice}`;
+  }
+  $("btn-measured").addEventListener("click", async () => {
+    const v = $("measured").value.trim();
+    try {
+      const r = await fetch(`/api/lanes/${lane}/camera-distance`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ measured_m: v === "" ? null : Number(v) }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || r.status);
+      distances.length = 0;
+      showDistance(d.camera_distance);
+      $("measured").value = "";
+      $("measured-msg").textContent = v === "" ? "Calibration removed." : "Calibrated. The other lanes use it too, until they have their own.";
+    } catch (e) { $("measured-msg").textContent = e.message; }
+  });
 
   async function loop() {
     while (running) {

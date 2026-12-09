@@ -236,17 +236,18 @@ Agree on the place with the range officer, and only go to the cards when the ran
 2. **Turn the photos:** take a **Test photo**, whole frame. Is the card on its side or upside down? Choose another setting and **Save**.
    In the flat housing this is normally *90° to the left*, in the upright housing *180°*.
 3. **Aim:** the whole card must be in the photo, with some space around it.
-4. **Focus** (link at the top): **Start live view**, pick a spot with rings or numbers, and turn the lens about 1/16 turn
+4. **Focus** (link at the top): **Start live view**. First the **camera distance**: it is calculated live from the size of
+   the card in the image, and says how far to move the camera when it is not at the distance the lens is sharp at (2.5 m;
+   `camera_focus_m` in `config.yaml`). Move it until it is green. More precise: measure once with a laser from the lens to
+   the middle of the card (not along the floor) and choose **Calibrate**; the other lanes use it too, until they have their own.
+   Then the sharpness: pick a spot with rings or numbers, and turn the lens about 1/16 turn
    at a time. Wait for a new image each time. Go just past the highest number, then turn back. Fix the lens with a drop of glue or nail varnish.
 5. **Exposure:** start with *Automatic, −2*. A little too bright is fine, as long as the black stays grey and the rings can be seen. Are holes in the
    black hard to see? Switch on *Second, longer exposure for the black bull*; in a dark place shutter time 1200 and gain 15
    worked well. Then **Save for this lane**.
 6. **Distance to the card:** the distance from the shooter to the card, in metres. It is used for MOA, mrad and scope clicks.
 7. **Set up card:** check that the orange frame is on the edges of the card, and **Save**.
-   Then look at **Camera distance** on Camera test: it shows how far the camera is from the card, from the size of the card
-   in the photo, and how far to move it when that is not the distance the lens is sharp at (2.5 m; `camera_focus_m` in
-   `config.yaml`). For a precise value, measure once with a laser from the lens to the middle of the card (not along the
-   floor) and choose **Use to calibrate**; the other lanes use it too, until they have their own.
+
 8. **Wifi test:** 10 photos in a row. All 10 should arrive.
 
 **Try it:** on the lane page leave *Card* on *Recognise automatically*, tap **New card**, make a hole in the card (or
@@ -354,7 +355,7 @@ yourself if you do not need them.
 | Often red, or slow photos | Weak signal: look at **Admin** → **Signal**. Put the antennas of the camera and the router (or the Pi) higher, with nothing in between, or the router closer to the cameras |
 | The first photo after switching on takes very long | Is the lens cap still on? A black photo is full of noise, and too big to send |
 | The card is on its side or upside down | **Camera test** → *Turn the photos*, then **Set up card** |
-| Photos are not sharp | Is the camera at the distance it was focused for? See **Camera distance** on Camera test. Otherwise use **Focus** |
+| Photos are not sharp | Is the camera at the distance it was focused for? See the camera distance on **Focus**. Otherwise use **Focus** |
 
 ### Flashing a camera
 

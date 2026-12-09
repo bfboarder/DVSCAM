@@ -287,3 +287,5 @@ details.invite .poster-step h2 { font-size: 20px; }
 .cam-dist.good { border-left-color: var(--ok); }
 .cam-dist.usable { border-left-color: var(--accent); }
 .cam-dist.weak { border-left-color: var(--bad); }
+details.calibrate { margin: 8px 0 4px; }
+details.calibrate summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }

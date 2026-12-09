@@ -53,18 +53,9 @@
   </section>
 
   <section class="panel">
-    <h2>Camera distance</h2>
-    <p class="muted small">The lens is only sharp at the distance it was focused for. After Set up card, the size of the
-      card in the photo shows how far the camera is from it.</p>
-    <p id="cam-dist" class="cam-dist">…</p>
-    <div class="row">
-      <label for="measured">Measured with a laser, lens to the middle of the card (m)</label>
-      <div class="calibre-row" style="margin-top:0">
-        <input id="measured" type="number" min="0.5" max="10" step="0.01" inputmode="decimal" placeholder="e.g. 2.53">
-        <button id="btn-measured" type="button">Use to calibrate</button>
-      </div>
-    </div>
-    <p id="measured-msg" class="muted small" aria-live="polite">Once is enough: the other lanes use it too, until they have their own.</p>
+    <h2>Camera distance and focus</h2>
+    <p class="muted">The lens is only sharp at one distance (2.5 m). <a href="{{ url_for('focus_page', lane_id=lane.id) }}">Focus</a>
+      shows live how far the camera is from the card, and how sharp the image is.</p>
   </section>
 
   <section class="panel">
