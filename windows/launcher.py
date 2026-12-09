@@ -252,8 +252,13 @@ def main() -> None:
     if args.autostart:
         set_autostart(args.autostart == "on")
         return
-    if not only_copy(15 if args.wait else 0):
-        if not args.background:
+    if not only_copy(60 if args.wait else 0):
+        if args.wait:                                           # Restart: the old copy did not stop in time
+            HOME.mkdir(parents=True, exist_ok=True)
+            with (HOME / "dvscam.log").open("a", encoding="utf-8") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} ERROR Restart: the old copy did not stop within 60 s\n")
+            ask("DVS CAM could not restart, because the old copy did not stop.\n\nStart it again with the DVS CAM shortcut.")
+        elif not args.background:
             webbrowser.open(site(read_port()))
         return
 
