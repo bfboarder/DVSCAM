@@ -1,13 +1,14 @@
 # Settings of DVS CAM on this PC. After a change: icon next to the clock -> Restart.
+# Name, logo, lanes, PIN and wifi are easier on the Settings page (start page -> Admin -> Settings).
 # Lines that start with # are not used.
 
 title: DVS CAM            # name shown on the site
 subtitle: ""              # e.g. the name of your club, shown under the title
-# Logo: put it in this folder as branding\logo.png
+# Logo: put it in this folder as branding\logo.png, or choose it on the Settings page
 data_dir: data            # photos and database
 keep_days: 30             # delete cards (photos) older than this; 0 = never
 port: 8000                # the number at the end of the address, http://...:8000
-# admin_pin: "1234"       # PIN for Camera test, Focus, firmware and your own cards; leave out = no PIN
+# admin_pin: "1234"       # PIN for Camera test, Focus, firmware, settings and your own cards; leave out = no PIN
 
 # QR codes on the start page and the poster
 wifi:
