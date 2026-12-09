@@ -17,6 +17,13 @@ from .177 up. Free and open source.
 > **Status:** prototype, being tested on the range. See the [roadmap](docs/reports/DVSCAM_roadmap.pdf),
 > the [white paper](docs/reports/DVSCAM_whitepaper.pdf) and the [test plan](docs/testplan.md).
 
+## Why I started this
+
+Walking to the target and back after every series takes time, and on a 100 m range the whole range has to
+stop for it. Target cameras exist, but commercial systems are expensive, and most shooting clubs are run by
+volunteers on a small budget. I started DVS CAM to make a simple system that every club can afford and build
+itself: cheap parts that are easy to buy, a 3D-printed housing, and software that is free and stays free.
+
 ## What it does
 
 - 🎯 **New holes, marked and numbered** after every series; holes from earlier series stay visible as blue dots.
