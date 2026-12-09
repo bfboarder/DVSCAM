@@ -271,6 +271,7 @@ def main() -> None:
                                                        encoding="utf-8")
         logging.basicConfig(level=logging.INFO, handlers=[handler], format="%(asctime)s %(levelname)s %(message)s")
         logging.getLogger("werkzeug").setLevel(logging.WARNING)      # not a line for every request
+        logging.getLogger("urllib3").setLevel(logging.ERROR)         # looking for cameras: odd answers of other devices
         os.environ["DVSCAM_HOME"] = str(HOME)                        # before the server is imported
         sys.path.insert(0, str(FILES))
         port = read_port()
