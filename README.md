@@ -24,6 +24,9 @@ stop for it. Target cameras exist, but commercial systems are expensive, and mos
 volunteers on a small budget. I started DVS CAM to make a simple system that every club can afford and build
 itself: cheap parts that are easy to buy, a 3D-printed housing, and software that is free and stays free.
 
+A rough estimate, while I am still trying things: about **€30 per lane** for a camera, and about **€40 once**
+for the travel router. The laptop is usually already there. Six lanes then cost around €220.
+
 ## What it does
 
 - 🎯 **New holes, marked and numbered** after every series; holes from earlier series stay visible as blue dots.
