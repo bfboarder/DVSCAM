@@ -13,7 +13,7 @@ This script makes:
   dvscam_base_ball.stl       dvscam_base.stl with the ball instead of the hinge ears
   dvscam_stand_ball.stl      the stand with the post; the cup slides into its groove from the top
 
-Putting it together: slide the cup into the groove, screw the ring onto the cup by about one turn
+Putting it together: slide the cup into the groove, screw the ring onto the cup by about half a turn
 only, push the ball through the ring into the cup (it clicks in), aim the camera, and screw the ring down.
 
 The lid (dvscam_top.stl, with its four screws) stays the same.
@@ -42,9 +42,10 @@ SEG_WALL = 1.6                    # segments at their root
 FLARE = 0.85                      # the segments get this much thinner towards the opening
 SLOTS, SLOT_W = 8, 1.2
 SQUEEZE = 0.5                     # how far the ring pushes the segments in when it is all the way down
-PITCH, THREAD_E, THREAD_LEN = 5.0, 0.8, 12.0   # round thread: a circle off-centre by THREAD_E, twisted
+RING_TAPER = 25.0                 # degrees: the ring's inside cone (the segments have ~6°)
+PITCH, THREAD_E, THREAD_LEN = 5.0, 0.8, 6.5    # round thread: a circle off-centre by THREAD_E, twisted
 THREAD_GAP = 0.35                 # between the thread of the cup and that of the ring
-RING_R = 15.5                     # outside of the ring, with grip bumps
+RING_R = 14.8                     # outside of the ring (1.45 mm over the thread), with grip bumps
 CUP_PLATE = (30.0, 30.0, 4.0)     # the cup stands on this plate; its sides are a dovetail (30°)
 DOVETAIL = 30.0
 GROOVE_GAP = 0.2
@@ -106,16 +107,16 @@ def make_ring():
     ring = Manifold.cylinder(z1 - z0, RING_R, RING_R, SEG).translate((0, 0, z0))
     for k in range(16):
         a = 2 * np.pi * k / 16
-        ring += Manifold.cylinder(z1 - z0, 1.3, 1.3, 24).translate((RING_R * np.cos(a), RING_R * np.sin(a), z0))
+        ring += Manifold.cylinder(z1 - z0, 1.0, 1.0, 24).translate((RING_R * np.cos(a), RING_R * np.sin(a), z0))
     ring -= thread(THREAD_R - THREAD_E + THREAD_GAP, z0 - 0.01, THREAD_Z[1] + 0.01)
-    # Inside cone over the segments: SQUEEZE smaller than they are, so screwing down pushes them in
-    r0 = segment_r(THREAD_Z[1]) - SQUEEZE
-    r1 = segment_r(z1) - SQUEEZE
-    ring -= Manifold.cylinder(z1 - THREAD_Z[1] + 0.02, r0, r1, SEG).translate((0, 0, THREAD_Z[1] - 0.01))
-    # From the thread to the cone at 45°, no step: the ring slides onto the segments smoothly
-    top = THREAD_R + THREAD_GAP + 0.01
-    h = top - r0
-    ring -= Manifold.cylinder(h, top, top - h, SEG).translate((0, 0, THREAD_Z[1] - 0.01))
+    # Inside cone, steeper than the segments: it presses only on their tips, SQUEEZE at the end. Because it
+    # is steeper, half a turn back already gives the tips room to let the ball click in.
+    k = np.tan(np.radians(RING_TAPER))
+    tip = segment_r(MOUTH_Z) - SQUEEZE
+    bore = THREAD_R + THREAD_GAP + 0.01                 # never wider than the thread: keeps the wall
+    cone = Manifold.cylinder(z1 - THREAD_Z[1] + 0.02, tip + k * (MOUTH_Z - THREAD_Z[1] + 0.01),
+                             tip - k * (z1 - MOUTH_Z + 0.01), SEG).translate((0, 0, THREAD_Z[1] - 0.01))
+    ring -= cone ^ Manifold.cylinder(z1 + 1, bore, bore, SEG)
     return ring
 
 
