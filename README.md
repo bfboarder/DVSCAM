@@ -18,8 +18,8 @@ called `DVSCAM` / `dvscam` (without the space).
 1. **Camera (ESP32-S3 + OV5640, Arduino/C):** takes a 5 MP (2560 × 1920) greyscale JPEG on
    request. 12 mm M12 lens, on the floor ~2.5 m in front of the card, ~3 px/mm.
    Runs on 4 × AA NiMH, straight on the 5 V pin. The camera is switched off between photos.
-2. **Base unit (Raspberry Pi 3B+ or newer, Python):** runs its own wifi network (access point on a USB wifi
-   adapter), finds the card automatically, straightens it, compares it with the previous photo and
+2. **Base unit (a Windows laptop, or a Raspberry Pi 3B+ or newer; Python):** the laptop uses a small travel router
+   for the wifi, the Pi runs its own wifi network (access point on a USB wifi adapter). It finds the card automatically, straightens it, compares it with the previous photo and
    marks the new holes. The black bull is measured for every card; optionally a second, longer
    exposure is taken for the bull only.
 3. **Phone or screen:** the shooter opens the Pi's website, picks their lane and taps
@@ -51,7 +51,7 @@ called `DVSCAM` / `dvscam` (without the space).
 
 ## Installation and admin
 
-The **[installation and admin guide](docs/guide.md)** takes you from an empty Raspberry Pi or a Windows PC to a working lane,
+The **[installation and admin guide](docs/guide.md)** takes you from a Windows PC (one Setup file) or an empty Raspberry Pi to a working lane,
 and covers flashing the cameras, updates, backups and solving problems.
 
 ## Folders
@@ -156,9 +156,9 @@ powershell -ExecutionPolicy Bypass -File windows\build.ps1
 | Power | 4 × AA NiMH 2800 mAh, straight on 5 V (no alkaline: the voltage is too high) |
 | Housing | 3D print (PETG), STL files in the [release](https://github.com/bfboarder/DVSCAM/releases/latest), see `hardware/housing/`; the camera sits turned: choose *Turn the photos* on the Camera test page, or `rotate` in `config.yaml` |
 
-Base unit: Raspberry Pi 3B+ (1 GB is enough: a series takes ~1.5 s) with Raspberry Pi OS Lite 64-bit,
-and a USB wifi adapter with antenna as the access point (tested: BrosTrend AXE3000, MT7921AU).
-A newer Pi works the same.
+Base unit: a Windows 10 or 11 laptop with a small 2.4 GHz travel router (on a USB box with 4 × AA NiMH, so no lithium on
+the range; being tested). Or a Raspberry Pi 3B+ (1 GB is enough: a series takes ~1.5 s) with Raspberry Pi OS Lite 64-bit,
+and a USB wifi adapter with antenna as the access point (tested: BrosTrend AXE3000, MT7921AU). A newer Pi works the same.
 
 ## Safety
 
