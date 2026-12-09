@@ -118,7 +118,7 @@ s.append(table([
     ["Website for shooters", "Lane page with Series done, New card and Set up card; calibre and scope clicks; group size and clicks; Edit holes; "
                              "leaf through the series on the photo; old holes as blue dots. Watch page with QR code, wifi QR code, English and Dutch, help page.", DONE],
     ["Website for the admin", "Behind a PIN: Camera test, Focus with live view and the live camera distance, firmware updates, Signal page, own cards, poster with QR codes.", DONE],
-    ["Documents", "Install and admin guide (Pi and Windows), README, white paper (3 December) and this roadmap.", DONE],
+    ["Documents", "Install and admin guide (Pi and Windows), README, white paper and this roadmap (9 December).", DONE],
     ["Source code", "On GitHub, private for now. Licence: GNU AGPL v3 for the software, CC BY-SA 4.0 for the 3D print files.", DONE],
 ], COLS))
 
@@ -178,7 +178,7 @@ s.append(table([
     ["Version 0.5.0", "When the beta works well in practice, make it the normal release, and put the new version on the Pi.", TODO],
     ["Router guide", "Short step-by-step setup of the travel router (name, password, 2.4 GHz, addresses) in the guide.", WAIT],
     ["More card types", "KNSA 4402, 5462, 25 m small-bore rifle, \"Breda\", PG100 Open / PG300.", TODO],
-    ["White paper", "Update to the Pi 5, the Windows version, score and card recognition.", TODO],
+    ["White paper", "Version 0.5: Pi 5 and the Windows version, travel router, score and card recognition, new test results.", DONE],
     ["Code signing", "Windows 11 Smart App Control blocks an unsigned program. Free signing (SignPath) needs a public repository and a build on GitHub.", LATER],
     ["Publish", "Make the GitHub repository public. Not yet.", LATER],
 ], COLS))
