@@ -96,11 +96,11 @@ def create_app(config_path: str | None = None) -> Flask:
     app.secret_key = key_file.read_text().strip()
     app.permanent_session_lifetime = timedelta(hours=12)
     ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards", "new_camera_page",
-                   "settings_page"}   # the poster shows the wifi password
+                   "settings_page", "signal_page"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
     ADMIN_API = {"api_shutdown", "api_stop", "api_flash_info", "api_flash", "api_find_cameras", "api_distance", "api_rotate", "api_set_exposure",
                  "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus",
-                 "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards", "api_settings", "api_save_settings"}
+                 "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards", "api_settings", "api_save_settings", "api_signal"}
 
     def is_admin() -> bool:
         return not admin_pin or session.get("admin") == admin_pin
@@ -428,6 +428,59 @@ def create_app(config_path: str | None = None) -> Flask:
                 maybe_find({l["id"] for l, ok in zip(lanes.values(), results) if not ok and hasattr(l["camera"], "url")},
                            every_lane=True)
             return jsonify(online_cache["lanes"])
+
+    # ---- Windows version: is this PC ready for a session? Shown on the start page, on the PC itself -----------
+    # windows/launcher.py sets PC_POWER (pc_power.state) and PC_WIFI.
+    @app.get("/api/pc/check")
+    def api_pc_check():
+        if "PC_POWER" not in app.config or not app.config["IS_THIS_PC"](request.remote_addr):
+            return jsonify({"checks": []})
+        checks = []
+        power = app.config["PC_POWER"]()
+        battery = power.get("battery")
+        if power.get("mains") is False and battery is not None:
+            checks.append({"level": "bad" if battery < 30 else "note",
+                           "text": f"This laptop runs on its battery ({battery}%). Plug it in if you can; "
+                                   "a session of 2 hours is fine on a full battery."})
+        lid = power.get("lid") or {}
+        now = lid.get("ac" if power.get("mains") is not False else "dc")
+        if now and now != "nothing":
+            checks.append({"level": "bad",
+                           "text": f"Closing the lid makes this laptop {now}, and then every lane stops. Keep the lid open, "
+                                   "or in Windows: search for \"lid\" (Change what closing the lid does) and choose Do nothing."})
+        shooters = str(wifi.get("ssid") or "")
+        on = (app.config["PC_WIFI"]() or {}).get("ssid") if "PC_WIFI" in app.config else None
+        if shooters and on and on != shooters:
+            checks.append({"level": "bad",
+                           "text": f"This PC is on the wifi {on}, but the cameras and shooters use {shooters} (Settings)."})
+        return jsonify({"checks": checks})
+
+    # ---- signal of every camera, for placing the cameras and the router (page /signal) ----------------
+    signal_cache = {"time": 0.0, "lanes": []}
+    signal_lock = threading.Lock()
+
+    @app.get("/signal")
+    def signal_page():
+        return render_template("signal.html", title=title)
+
+    @app.get("/api/signal")
+    def api_signal():
+        """Signal strength of every camera, at most every 1.5 s however many phones ask."""
+        def check(lane: dict) -> dict:                  # in another thread: no lane_name (language of the request)
+            row = {"id": lane["id"], "url": lane["camera"].url}
+            if lane["lock"].locked():                   # taking a photo: do not disturb it
+                return {**row, "busy": True}
+            state = lane["camera"].status(timeout=3)
+            return {**row, "online": bool(state.get("online")), "rssi": state.get("rssi"), "ping_ms": state.get("ping_ms")}
+
+        with signal_lock:
+            if time.monotonic() - signal_cache["time"] > 1.5:
+                cams = camera_lanes()
+                with ThreadPoolExecutor(max_workers=max(1, len(cams))) as pool:
+                    signal_cache["lanes"] = list(pool.map(check, cams))
+                signal_cache["time"] = time.monotonic()
+                maybe_find({r["id"] for r in signal_cache["lanes"] if not r.get("online") and not r.get("busy")})
+            return jsonify({"lanes": [{**r, "name": lane_name(lanes[r["id"]])} for r in signal_cache["lanes"]]})
 
     @app.get("/api/system/disk")
     def api_disk():

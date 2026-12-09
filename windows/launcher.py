@@ -204,6 +204,7 @@ def run_icon(server, port: int) -> None:
         item("Quit", lambda icon: stop(icon)),
     )
     picture = Image.open(io.BytesIO(make_icon(192, None)))
+    import pc_power
     import pc_wifi
     from server.flasher import Flasher
     flasher = Flasher(firmware_dir())
@@ -211,9 +212,10 @@ def run_icon(server, port: int) -> None:
     # 'Stop DVS CAM' on the start page: one second later, so the answer still reaches the browser
     server.app.config.update(IS_THIS_PC=is_this_pc, STOP_PROGRAM=lambda: threading.Timer(1, stop, [icon]).start(),
                              RESTART_PROGRAM=lambda: stop(icon, restart=True),     # the Settings page
-                             PC_ADDRESS=lan_address)            # also: look for cameras that got a new address
+                             PC_ADDRESS=lan_address,            # also: look for cameras that got a new address
+                             PC_WIFI=pc_wifi.current, PC_POWER=pc_power.state)    # the check on the start page
     if flasher.available():                                     # 'New camera' on the start page
-        server.app.config.update(PC_WIFI=pc_wifi.current, FLASHER=flasher)
+        server.app.config.update(FLASHER=flasher)
     icon.run()
 
 
