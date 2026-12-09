@@ -15,6 +15,25 @@
   </header>
 
   <section class="panel">
+    <h2>Camera distance</h2>
+    <p id="cam-dist" class="cam-dist">Start live view: the card is looked for in every image.</p>
+    <p class="muted small">The lens is only sharp at the distance it was focused for. Move the camera until this is green,
+      then focus. Calculated from the size of the card in the image; you do not fill it in.</p>
+    <details class="calibrate">
+      <summary>More precise: calibrate with a laser measure</summary>
+      <div class="row">
+        <label for="measured">Measured from the lens to the middle of the card, not along the floor (m)</label>
+        <div class="calibre-row" style="margin-top:0">
+          <input id="measured" type="number" min="0.5" max="10" step="0.01" inputmode="decimal" placeholder="e.g. 2.53">
+          <button id="btn-measured" type="button">Calibrate</button>
+        </div>
+      </div>
+      <p id="measured-msg" class="muted small" aria-live="polite">With live view on and the card found. Once is enough:
+        the other lanes use it too, until they have their own.</p>
+    </details>
+  </section>
+
+  <section class="panel">
     <div class="focus-score">
       <div><span class="label">Sharpness</span><strong id="score">–</strong></div>
       <div><span class="label">Best</span><strong id="best">–</strong></div>

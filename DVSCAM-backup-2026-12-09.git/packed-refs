@@ -1,0 +1,22 @@
+# pack-refs with: peeled fully-peeled sorted 
+cb1f5cd7954eeba1d84907aee21222136ccde393 refs/heads/dev
+cb1f5cd7954eeba1d84907aee21222136ccde393 refs/heads/main
+6b74277e8748164bdcd2907e0dec73ce09b8cce3 refs/pull/1/head
+2bcff1364fc647c5510c0f48cdab96bc6d9fb5b6 refs/pull/10/head
+6543a9a91868e59896e3f3429bf230d1a986a73f refs/pull/11/head
+8be062166fd0dc5afdb5e423b04920d3049d7e94 refs/pull/12/head
+1e01003d5fb33f360df03f898b82eabeae43645c refs/pull/13/head
+9a3024200648c4f77e32acc6a804f54397a97c27 refs/pull/14/head
+d4f011a6350278cd0456c954abb12b070297c5dd refs/pull/15/head
+b03616ce7ca4c606c5993898edcec1a8c778e33e refs/pull/16/head
+96ce3723816db92e8a9ed9a681e2ceedd6de9a91 refs/pull/17/head
+e5284e89f1686b6ec0bb8c1fabe9b03e10bfc424 refs/pull/2/head
+1feb09dbbfd074b5e05ebb1e33bd5a69ff6330ed refs/pull/3/head
+185a21e6372d1fa18deb50ba0580632802f2fbef refs/pull/4/head
+357dce6b9f697b0b03fdb4e102d256adb44ca848 refs/pull/5/head
+27c0e8ff89426a47a4637cb24599073b16317af5 refs/pull/6/head
+ea11ef86dc667a4d0d51753675af99d79426a81c refs/pull/7/head
+79a631bd7c07757d0e2d3034d4a65239995f2c90 refs/pull/8/head
+671cdc87a3313400c72d6c1a0a120feb1960289a refs/pull/9/head
+c09e1b420cbadda379be16287524a8ebd31a837b refs/tags/v0.4.0
+cb1f5cd7954eeba1d84907aee21222136ccde393 refs/tags/v0.5.0-beta.1
