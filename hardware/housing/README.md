@@ -84,8 +84,8 @@ The print files as they lie on the bed (cup, ring, base, lid, stand, and the two
 </p>
 
 **Putting it together:** slide the cup into the groove of the post from the top, screw the ring
-onto the cup by about one turn only, push the ball through the ring into the cup (it clicks in),
-aim the camera and screw the ring down (the last ~3/4 turn clamps).
+onto the cup by about half a turn only, push the ball through the ring into the cup (it clicks in),
+aim the camera and screw the ring down (the last ~1/4 turn clamps).
 
 Make them with `python make_ball_mount.py` (needs `dvscam_base.stl` in this
 folder and `pip install numpy manifold3d`). Print everything as the files are, in PETG, without support.
