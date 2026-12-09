@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <a href="{{ url_for('index') }}" class="back" aria-label="Back to all lanes">&larr;</a>
+    <h1>Signal of the cameras</h1>
+  </header>
+  <p class="muted small">Updated every 2 seconds. Move the router or a camera and watch the number: closer to 0 is better.
+    Above &minus;67 dBm is good, down to &minus;80 dBm still works, below that photos get slow or fail.
+    <em>Lowest</em> is the weakest value since you opened this page.</p>
+  <div id="signal" class="signal-list" aria-live="polite"></div>
+  <p class="actions"><button id="btn-reset" type="button">Start over (forget the lowest values)</button></p>
+  <p id="msg" class="muted small" role="status"></p>
+</main>
+<script src="{{ asset('signal.js') }}"></script>
+</body>
+</html>

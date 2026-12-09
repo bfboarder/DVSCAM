@@ -21,16 +21,21 @@ import numpy as np
 from flask import (Flask, Response, abort, jsonify, redirect, render_template, request, send_file,
                    g, send_from_directory, session, url_for)
 
-from . import flasher, i18n, qr, recognise, targets, vision
+from . import flasher, i18n, qr, recognise, settings, targets, vision
 from .cameras import make_camera, rotation
 from .config import ROOT, load_config
 from .storage import Storage
 
 log = logging.getLogger("dvscam")
+LENS_SCALE = 7.5             # px/mm on the card x camera distance in m: 3.0 px/mm at 2.5 m (12 mm lens, OV5640, 2560 px)
+AUTO_FIND_FIRST = 30          # s: Windows version, look for an offline camera again after this, then twice as long
+AUTO_FIND_MAX = 600           # s: at most this long between two searches while the same lanes stay offline
 
 
 def create_app(config_path: str | None = None) -> Flask:
-    config = load_config(config_path)
+    config_file = Path(config_path) if config_path else ROOT / "config.yaml"
+    config = load_config(config_file)
+    started = time.time()                 # the Settings page sees a restart by this
     default_card = config["card_spec"]
     bulls = config.get("card", {}).get("bulls") or []
     default_hole_mm = float(config.get("hole_mm", 4.5))
@@ -91,11 +96,12 @@ def create_app(config_path: str | None = None) -> Flask:
         key_file.write_text(secrets.token_hex(32))
     app.secret_key = key_file.read_text().strip()
     app.permanent_session_lifetime = timedelta(hours=12)
-    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards", "new_camera_page"}   # the poster shows the wifi password
+    ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards", "new_camera_page",
+                   "settings_page", "signal_page"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
-    ADMIN_API = {"api_shutdown", "api_stop", "api_flash_info", "api_flash", "api_find_cameras", "api_distance", "api_rotate", "api_set_exposure",
+    ADMIN_API = {"api_shutdown", "api_stop", "api_flash_info", "api_flash", "api_find_cameras", "api_distance", "api_camera_distance", "api_rotate", "api_set_exposure",
                  "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus",
-                 "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards"}
+                 "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards", "api_settings", "api_save_settings", "api_signal"}
 
     def is_admin() -> bool:
         return not admin_pin or session.get("admin") == admin_pin
@@ -301,7 +307,8 @@ def create_app(config_path: str | None = None) -> Flask:
     def index():
         # the wifi QR code on the start page needs no PIN: whoever sees this page is on the wifi already
         return render_template("index.html", lanes=lanes.values(), title=title, invite=invitation(),
-                               can_shutdown=sys.platform.startswith("linux"), can_stop=can_stop(), can_flash=can_flash())
+                               can_shutdown=sys.platform.startswith("linux"), can_stop=can_stop(), can_flash=can_flash(),
+                               can_settings=can_settings())
 
     # ---- poster for the range: a QR code to join the wifi and one to open the site ----------
     wifi = config.get("wifi") or {}
@@ -416,10 +423,65 @@ def create_app(config_path: str | None = None) -> Flask:
         with online_lock:
             if time.monotonic() - online_cache["time"] > 4:
                 with ThreadPoolExecutor(max_workers=max(1, len(lanes))) as pool:
-                    results = pool.map(check, lanes.values())
+                    results = list(pool.map(check, lanes.values()))
                 online_cache["lanes"] = {str(l["id"]): ok for l, ok in zip(lanes.values(), results)}
                 online_cache["time"] = time.monotonic()
+                maybe_find({l["id"] for l, ok in zip(lanes.values(), results) if not ok and hasattr(l["camera"], "url")},
+                           every_lane=True)
             return jsonify(online_cache["lanes"])
+
+    # ---- Windows version: is this PC ready for a session? Shown on the start page, on the PC itself -----------
+    # windows/launcher.py sets PC_POWER (pc_power.state) and PC_WIFI.
+    @app.get("/api/pc/check")
+    def api_pc_check():
+        if "PC_POWER" not in app.config or not app.config["IS_THIS_PC"](request.remote_addr):
+            return jsonify({"checks": []})
+        checks = []
+        power = app.config["PC_POWER"]()
+        battery = power.get("battery")
+        if power.get("mains") is False and battery is not None:
+            checks.append({"level": "bad" if battery < 30 else "note",
+                           "text": f"This laptop runs on its battery ({battery}%). Plug it in if you can; "
+                                   "a session of 2 hours is fine on a full battery."})
+        lid = power.get("lid") or {}
+        now = lid.get("ac" if power.get("mains") is not False else "dc")
+        if now and now != "nothing":
+            checks.append({"level": "bad",
+                           "text": f"Closing the lid makes this laptop {now}, and then every lane stops. Keep the lid open, "
+                                   "or in Windows: search for \"lid\" (Change what closing the lid does) and choose Do nothing."})
+        shooters = str(wifi.get("ssid") or "")
+        on = (app.config["PC_WIFI"]() or {}).get("ssid") if "PC_WIFI" in app.config else None
+        if shooters and on and on != shooters:
+            checks.append({"level": "bad",
+                           "text": f"This PC is on the wifi {on}, but the cameras and shooters use {shooters} (Settings)."})
+        return jsonify({"checks": checks})
+
+    # ---- signal of every camera, for placing the cameras and the router (page /signal) ----------------
+    signal_cache = {"time": 0.0, "lanes": []}
+    signal_lock = threading.Lock()
+
+    @app.get("/signal")
+    def signal_page():
+        return render_template("signal.html", title=title)
+
+    @app.get("/api/signal")
+    def api_signal():
+        """Signal strength of every camera, at most every 1.5 s however many phones ask."""
+        def check(lane: dict) -> dict:                  # in another thread: no lane_name (language of the request)
+            row = {"id": lane["id"], "url": lane["camera"].url}
+            if lane["lock"].locked():                   # taking a photo: do not disturb it
+                return {**row, "busy": True}
+            state = lane["camera"].status(timeout=3)
+            return {**row, "online": bool(state.get("online")), "rssi": state.get("rssi"), "ping_ms": state.get("ping_ms")}
+
+        with signal_lock:
+            if time.monotonic() - signal_cache["time"] > 1.5:
+                cams = camera_lanes()
+                with ThreadPoolExecutor(max_workers=max(1, len(cams))) as pool:
+                    signal_cache["lanes"] = list(pool.map(check, cams))
+                signal_cache["time"] = time.monotonic()
+                maybe_find({r["id"] for r in signal_cache["lanes"] if not r.get("online") and not r.get("busy")})
+            return jsonify({"lanes": [{**r, "name": lane_name(lanes[r["id"]])} for r in signal_cache["lanes"]]})
 
     @app.get("/api/system/disk")
     def api_disk():
@@ -516,6 +578,49 @@ def create_app(config_path: str | None = None) -> Flask:
             return jsonify({"error": str(e)}), 400
         return jsonify({"ok": True})
 
+    def find_and_use(own: str) -> list[dict]:
+        """Look for the cameras on the network of this PC and use their addresses (a router can give out new ones)."""
+        with finding:
+            found = flasher.find_cameras(own)
+            for c in found:
+                c["double"] = sum(o["lane"] == c["lane"] for o in found) > 1
+                lane = next((l for l in camera_lanes() if l["id"] == c["lane"]), None)
+                c["used"] = bool(lane) and not c["double"]
+                if c["used"] and lane["camera"].url != c["url"]:
+                    log.info("Lane %d: camera found at %s (was %s)", c["lane"], c["url"], lane["camera"].url)
+                    use_address(c["lane"], c["url"])
+            return found
+
+    finding = threading.Lock()                # one search at a time, by hand or by itself
+    auto_find = {"next": 0.0, "wait": AUTO_FIND_FIRST, "offline": set()}
+    auto_lock = threading.Lock()
+
+    def maybe_find(offline: set[int], every_lane: bool = False) -> None:
+        """Windows version: a camera lane is offline -> look for the cameras in the background. Right after the
+        start, then less and less often while the same lanes stay offline (a lane may have no camera at all).
+        every_lane: offline holds every lane that is offline now (start page), not just the one asked about."""
+        if "PC_ADDRESS" not in app.config:
+            return
+        with auto_lock:                           # several pages ask at the same time
+            now = time.monotonic()
+            if offline - auto_find["offline"]:        # another lane went offline: look soon
+                auto_find.update(wait=AUTO_FIND_FIRST, next=min(auto_find["next"], now))
+            auto_find["offline"] = offline if every_lane else auto_find["offline"] | offline
+            if not offline or finding.locked():
+                return
+            if now < auto_find["next"]:
+                return
+            own = app.config["PC_ADDRESS"]()
+            auto_find["next"] = now + auto_find["wait"]
+            auto_find["wait"] = min(auto_find["wait"] * 2, AUTO_FIND_MAX)
+            if own:
+                def run() -> None:
+                    try:
+                        find_and_use(own)
+                    except Exception:
+                        log.exception("Looking for cameras")
+                threading.Thread(target=run, name="find-cameras", daemon=True).start()
+
     @app.post("/api/cameras/find")
     def api_find_cameras():
         """Look for cameras on this PC's network and use their addresses (a router can give out new ones)."""
@@ -523,14 +628,54 @@ def create_app(config_path: str | None = None) -> Flask:
         own = app.config["PC_ADDRESS"]()
         if not own:
             abort(409, "This PC is not on a network")
-        found = flasher.find_cameras(own)
-        for c in found:
-            c["double"] = sum(o["lane"] == c["lane"] for o in found) > 1
-            lane = next((l for l in camera_lanes() if l["id"] == c["lane"]), None)
-            c["used"] = bool(lane) and not c["double"]
-            if c["used"] and lane["camera"].url != c["url"]:
-                use_address(c["lane"], c["url"])
-        return jsonify({"found": found})
+        return jsonify({"found": find_and_use(own)})
+
+    # ---- Settings (Windows version): name, logo, lanes, PIN, wifi in a form instead of config.yaml ---------
+    # windows/launcher.py sets RESTART_PROGRAM: the server reads config.yaml only when it starts.
+    # Only on the PC itself, like New camera: the form can change the PIN and the wifi password.
+    def can_settings() -> bool:
+        return "RESTART_PROGRAM" in app.config and app.config["IS_THIS_PC"](request.remote_addr)
+
+    def need_settings() -> None:
+        if not can_settings():
+            abort(403, "This only works on the PC that runs DVS CAM")
+
+    @app.get("/settings")
+    def settings_page():
+        need_settings()
+        return render_template("settings.html", title=title, welcome="welcome" in request.args,
+                               saved="saved" in request.args)
+
+    @app.get("/api/settings")
+    def api_settings():
+        need_settings()
+        try:
+            values = settings.read(config_file)
+        except settings.SettingsError as e:
+            return jsonify({"error": str(e)}), 409
+        return jsonify({**values, "logo": logo_path.is_file(), "started": started,
+                        "camera_net": settings.CAMERA_NET, "max_lanes": settings.MAX_LANES})
+
+    @app.post("/api/settings")
+    def api_save_settings():
+        """Form with the settings (and maybe a logo): change config.yaml, then restart DVS CAM."""
+        need_settings()
+        form = request.form.to_dict()
+        try:
+            changed = settings.write(config_file, form)
+            picture = request.files.get("logo")
+            if picture and picture.filename:
+                settings.save_logo(picture.read(), logo_path)
+            elif form.get("no_logo") and logo_path.is_file():
+                logo_path.unlink()
+        except settings.SettingsError as e:
+            return jsonify({"error": str(e)}), 400
+        if changed["pin"] is not None:                    # stay logged in with the new PIN
+            session.permanent = True
+            session["admin"] = changed["pin"]
+        log.info("Settings changed on the Settings page; restarting")
+        threading.Timer(1, app.config["RESTART_PROGRAM"]).start()   # one second: the answer still reaches the browser
+        return jsonify({"ok": True, "port": changed["port"], "started": started})
 
     @app.get("/api/lanes/<int:lane_id>")
     def api_lane(lane_id: int):
@@ -548,6 +693,7 @@ def create_app(config_path: str | None = None) -> Flask:
             "hole_mm": info["hole_mm"],
             "calibre": info.get("calibre"),
             "distance_m": info.get("distance_m"),
+            "camera_distance": camera_distance(lane_id, info),
             "rotate": lane["camera"].rotate,
             "target": info.get("target_id") if lane_target(info) else None,
             "target_name": tr(lane_target(info).name) if lane_target(info) else None,
@@ -559,7 +705,11 @@ def create_app(config_path: str | None = None) -> Flask:
 
     @app.get("/api/lanes/<int:lane_id>/camera")
     def api_camera_status(lane_id: int):
-        return jsonify(get_lane(lane_id)["camera"].status())
+        lane = get_lane(lane_id)
+        state = lane["camera"].status()
+        if not state.get("online") and hasattr(lane["camera"], "url"):
+            maybe_find({lane_id})
+        return jsonify(state)
 
     @app.post("/api/lanes/<int:lane_id>/corners")
     def api_set_corners(lane_id: int):
@@ -800,6 +950,43 @@ def create_app(config_path: str | None = None) -> Flask:
         name = str(body.get("name") or "").strip()[:40] or None    # None = own size in mm
         storage.set_calibre(lane_id, hole, name)
         return jsonify({"hole_mm": hole, "name": name})
+
+    # ---- how far the camera is from the card: the lens is only sharp at one distance --------------------
+    # The camera does not move, so the scale of the card in the photo (frame_scale, from Set up card) gives the
+    # distance: px/mm x m is the same for every camera with this lens. A distance measured with a laser
+    # calibrates it for that lane; lanes without their own use the calibrations of the other lanes.
+    focus_m = float(config.get("camera_focus_m", 2.5))       # the distance the lenses are focused for
+
+    def camera_distance(lane_id: int, info: dict) -> dict | None:
+        if not info.get("frame_scale"):
+            return None
+        own = info.get("lens_scale")
+        if own:
+            scale, how = own, "this lane"
+        else:
+            others = sorted(s for s in (storage.lane(i).get("lens_scale") for i in lanes if i != lane_id) if s)
+            scale, how = (others[len(others) // 2], "other lanes") if others else (LENS_SCALE, None)
+        return {"m": round(scale / info["frame_scale"], 2), "focus_m": focus_m, "calibrated": how}
+
+    @app.post("/api/lanes/<int:lane_id>/camera-distance")
+    def api_camera_distance(lane_id: int):
+        """The camera distance measured with a laser (lens to the middle of the card), or null to forget it."""
+        get_lane(lane_id)
+        info = storage.lane(lane_id)
+        value = (request.get_json(silent=True) or {}).get("measured_m")
+        if value in (None, ""):
+            storage.set_lens_scale(lane_id, None)
+        else:
+            if not info.get("frame_scale"):
+                abort(400, "Set up card first")
+            try:
+                measured = float(value)
+            except (TypeError, ValueError):
+                abort(400, "Fill in the distance in metres")
+            if not 0.5 <= measured <= 10:
+                abort(400, "The camera distance must be between 0.5 and 10 m")
+            storage.set_lens_scale(lane_id, info["frame_scale"] * measured)
+        return jsonify({"camera_distance": camera_distance(lane_id, storage.lane(lane_id))})
 
     @app.post("/api/lanes/<int:lane_id>/distance")
     def api_distance(lane_id: int):

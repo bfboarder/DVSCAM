@@ -56,6 +56,7 @@ MIGRATIONS = [
     ("lanes", "frame_scale", "REAL"),
     ("lanes", "rotate", "TEXT"),
     ("lanes", "camera_url", "TEXT"),
+    ("lanes", "lens_scale", "REAL"),
     ("series", "dark_path", "TEXT"),
     ("series", "meta", "TEXT"),
 ]
@@ -146,6 +147,12 @@ class Storage:
     def set_calibre(self, lane_id: int, hole_mm: float, name: str | None) -> None:
         with self._lock:
             self._db.execute("UPDATE lanes SET hole_mm = ?, calibre = ? WHERE id = ?", (hole_mm, name, lane_id))
+            self._db.commit()
+
+    def set_lens_scale(self, lane_id: int, scale: float | None) -> None:
+        """frame_scale x the camera distance measured with a laser (m): turns a scale into a distance."""
+        with self._lock:
+            self._db.execute("UPDATE lanes SET lens_scale = ? WHERE id = ?", (scale, lane_id))
             self._db.commit()
 
     def set_distance(self, lane_id: int, distance_m: float | None) -> None:

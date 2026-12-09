@@ -277,5 +277,7 @@
   "Ring {b} must be wider than ring {a}": "Ring {b} moet breder zijn dan ring {a}",
   "There is already a card with this name": "Er is al een kaart met deze naam",
   "There are no cards in this file": "Er staan geen kaarten in dit bestand",
-  "At most {n} own cards": "Maximaal {n} eigen kaarten"
+  "At most {n} own cards": "Maximaal {n} eigen kaarten",
+  "Set up card first": "Stel eerst de kaart in",
+  "The camera distance must be between 0.5 and 10 m": "De afstand van de camera moet tussen 0,5 en 10 m liggen"
 }

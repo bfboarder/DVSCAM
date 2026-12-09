@@ -251,3 +251,39 @@ details.invite .poster-step h2 { font-size: 20px; }
 #form select, #progress progress { width: 100%; }
 #form .check input { width: auto; min-height: 0; display: inline; margin: 0; }
 .flash-log { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; font-size: 12px; }
+
+/* settings (Windows version) */
+#settings h2 { margin-top: 20px; }
+#settings .check input { width: auto; min-height: 0; display: inline; margin: 0; }
+#lane-names input { width: 100%; min-height: 40px; font-size: 16px; padding: 0 8px; box-sizing: border-box; }
+.logo-now img { max-height: 80px; max-width: 100%; background: #18232e; padding: 6px; border-radius: 8px; }
+.welcome { border: 2px solid var(--accent); }
+.saved { background: #d9f2e4; color: var(--ok); border-radius: 12px; padding: 12px; font-weight: 600; }
+#settings .error, #msg.error { color: var(--bad); font-weight: 600; }
+
+/* signal of the cameras */
+.signal-list { display: grid; gap: 10px; }
+.signal-row { background: var(--card); border: 1px solid var(--line); border-left: 8px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.signal-row.good { border-left-color: var(--ok); }
+.signal-row.usable { border-left-color: var(--accent); }
+.signal-row.weak { border-left-color: var(--bad); }
+.signal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.signal-value { font-size: 28px; font-weight: 700; margin: 4px 0; }
+.signal-bar { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
+.signal-bar span { display: block; height: 100%; width: 0; background: currentColor; border-radius: 5px; }
+.signal-row.good .signal-bar span { background: var(--ok); }
+.signal-row.usable .signal-bar span { background: var(--accent); }
+.signal-row.weak .signal-bar span { background: var(--bad); }
+
+/* Windows version: is this PC ready? (start page) */
+.pc-check { background: #fff4e5; border: 2px solid var(--accent); border-radius: 12px; padding: 4px 16px; margin: 12px 0; }
+.pc-check h2 { font-size: 17px; margin: 10px 0 4px; }
+.pc-check ul { margin: 6px 0 10px; padding-left: 20px; }
+.pc-check li { margin: 4px 0; }
+.pc-check li.bad { font-weight: 600; }
+
+/* Camera test: camera distance */
+.cam-dist { font-weight: 600; padding: 8px 12px; border-radius: 10px; border-left: 6px solid var(--line); background: var(--bg); }
+.cam-dist.good { border-left-color: var(--ok); }
+.cam-dist.usable { border-left-color: var(--accent); }
+.cam-dist.weak { border-left-color: var(--bad); }

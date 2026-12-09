@@ -16,6 +16,10 @@
       {{ lane_name(lane) }}<span class="lane-state">{{ _("checking…") }}</span></a>
     {% endfor %}
   </nav>
+  <section id="pc-check" class="pc-check" hidden>
+    <h2>Before you start</h2>
+    <ul id="pc-check-list"></ul>
+  </section>
   <p class="watch-links">{{ _("Just watching? Follow a lane without changing anything:") }}
     {% for lane in lanes %}<a href="{{ url_for('watch_page', lane_id=lane.id) }}">{{ lane_name(lane) }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
   <details class="invite">
@@ -42,6 +46,10 @@
     <p id="disk" class="muted"></p>
     <p><a href="{{ url_for('poster_page') }}">Poster for the range (wifi and site QR codes)</a></p>
     <p><a href="{{ url_for('cards_page') }}">Cards: add your own card types</a></p>
+    <p><a href="{{ url_for('signal_page') }}">Signal of the cameras: for placing the cameras and the router</a></p>
+    {% if can_settings %}
+    <p><a href="{{ url_for('settings_page') }}">Settings: name, logo, lanes, PIN</a></p>
+    {% endif %}
     {% if can_flash %}
     <p><a href="{{ url_for('new_camera_page') }}">New camera: flash over USB, or find cameras</a></p>
     {% endif %}
@@ -56,6 +64,18 @@
   </details>
 </main>
 <script>
+// Windows version, on the PC itself: is this PC ready for a session (power, lid, wifi)?
+async function pcCheck() {
+  try {
+    const { checks } = await (await fetch("/api/pc/check", { cache: "no-store" })).json();
+    document.getElementById("pc-check-list").replaceChildren(...checks.map((c) =>
+      Object.assign(document.createElement("li"), { className: c.level, textContent: c.text })));
+    document.getElementById("pc-check").hidden = !checks.length;
+  } catch { /* not important enough for a message */ }
+}
+pcCheck();
+setInterval(pcCheck, 30000);
+
 // colour the lane buttons: green = camera answers, red = camera not reachable
 async function refresh() {
   try {

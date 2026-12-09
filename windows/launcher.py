@@ -85,14 +85,17 @@ def command(*args: str) -> list[str]:
 
 
 # ---- settings and address ---------------------------------------------------------------------
-def prepare_home() -> None:
-    """First start: the settings, and the photos of the Demo lane. An update never touches them."""
+def prepare_home() -> bool:
+    """First start: the settings, and the photos of the Demo lane. An update never touches them.
+    True on the very first start (then the Settings page opens)."""
     HOME.mkdir(parents=True, exist_ok=True)
-    if not (HOME / "config.yaml").exists():
+    first = not (HOME / "config.yaml").exists()
+    if first:
         shutil.copyfile(FILES / "windows" / "config.windows.yaml", HOME / "config.yaml")
     if not (HOME / "demo_photos").exists():
         shutil.copytree(FILES / "examples", HOME / "demo_photos")
     (HOME / "branding").mkdir(exist_ok=True)                   # for logo.png
+    return first
 
 
 def read_port() -> int:
@@ -192,7 +195,8 @@ def run_icon(server, port: int) -> None:
         item("Open DVS CAM", lambda: webbrowser.open(site(port)), default=True),
         item(lambda _: f"On a phone: {site(port)}", None, enabled=False),
         line,
-        item("Settings (restart after a change)", lambda: subprocess.Popen(["notepad.exe", str(HOME / "config.yaml")])),
+        item("Settings", lambda: webbrowser.open(site(port) + "/settings")),
+        item("Settings file (restart after a change)", lambda: subprocess.Popen(["notepad.exe", str(HOME / "config.yaml")])),
         item("Folder with settings and photos", lambda: os.startfile(HOME)),
         item("Start with Windows", lambda: set_autostart(not autostart()), checked=lambda _: autostart()),
         line,
@@ -200,14 +204,18 @@ def run_icon(server, port: int) -> None:
         item("Quit", lambda icon: stop(icon)),
     )
     picture = Image.open(io.BytesIO(make_icon(192, None)))
+    import pc_power
     import pc_wifi
     from server.flasher import Flasher
     flasher = Flasher(firmware_dir())
     icon = pystray.Icon("DVSCAM", picture, NAME, menu)
     # 'Stop DVS CAM' on the start page: one second later, so the answer still reaches the browser
-    server.app.config.update(IS_THIS_PC=is_this_pc, STOP_PROGRAM=lambda: threading.Timer(1, stop, [icon]).start())
+    server.app.config.update(IS_THIS_PC=is_this_pc, STOP_PROGRAM=lambda: threading.Timer(1, stop, [icon]).start(),
+                             RESTART_PROGRAM=lambda: stop(icon, restart=True),     # the Settings page
+                             PC_ADDRESS=lan_address,            # also: look for cameras that got a new address
+                             PC_WIFI=pc_wifi.current, PC_POWER=pc_power.state)    # the check on the start page
     if flasher.available():                                     # 'New camera' on the start page
-        server.app.config.update(PC_WIFI=pc_wifi.current, PC_ADDRESS=lan_address, FLASHER=flasher)
+        server.app.config.update(FLASHER=flasher)
     icon.run()
 
 
@@ -247,17 +255,23 @@ def main() -> None:
     if args.autostart:
         set_autostart(args.autostart == "on")
         return
-    if not only_copy(15 if args.wait else 0):
-        if not args.background:
+    if not only_copy(60 if args.wait else 0):
+        if args.wait:                                           # Restart: the old copy did not stop in time
+            HOME.mkdir(parents=True, exist_ok=True)
+            with (HOME / "dvscam.log").open("a", encoding="utf-8") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} ERROR Restart: the old copy did not stop within 60 s\n")
+            ask("DVS CAM could not restart, because the old copy did not stop.\n\nStart it again with the DVS CAM shortcut.")
+        elif not args.background:
             webbrowser.open(site(read_port()))
         return
 
     try:
-        prepare_home()
+        first = prepare_home()
         handler = logging.handlers.RotatingFileHandler(HOME / "dvscam.log", maxBytes=1_000_000, backupCount=2,
                                                        encoding="utf-8")
         logging.basicConfig(level=logging.INFO, handlers=[handler], format="%(asctime)s %(levelname)s %(message)s")
         logging.getLogger("werkzeug").setLevel(logging.WARNING)      # not a line for every request
+        logging.getLogger("urllib3").setLevel(logging.ERROR)         # looking for cameras: odd answers of other devices
         os.environ["DVSCAM_HOME"] = str(HOME)                        # before the server is imported
         sys.path.insert(0, str(FILES))
         port = read_port()
@@ -269,7 +283,9 @@ def main() -> None:
         sys.exit(1)
 
     threading.Thread(target=stay_awake, name="awake", daemon=True).start()
-    if not args.background:
+    if first:
+        webbrowser.open(site(port) + "/settings?welcome")
+    elif not args.background:
         webbrowser.open(site(port))
     run_icon(server, port)
 

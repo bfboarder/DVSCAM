@@ -6,7 +6,7 @@ the site itself, under **How does it work?** (`/help`).
 **Contents**
 
 1. [What you need](#1-what-you-need)
-2. [Install the server](#2-install-the-server): [Raspberry Pi](#raspberry-pi) or [Windows PC](#windows-pc)
+2. [Install the server](#2-install-the-server): [Windows PC](#windows-pc) or [Raspberry Pi](#raspberry-pi)
 3. [Settings](#3-settings)
 4. [Put the firmware on the cameras](#4-put-the-firmware-on-the-cameras)
 5. [Place and set up a camera](#5-place-and-set-up-a-camera)
@@ -20,8 +20,8 @@ the site itself, under **How does it work?** (`/help`).
 |---|---|
 | One camera per lane | ESP32-S3 N16R8 board with an OV5640 camera and a 12 mm M12 lens, in a [printed housing](../hardware/housing/README.md) |
 | Power per camera | USB, for example a power bank, or 4 × AA NiMH. See the warnings below |
-| One server | a Raspberry Pi (3B+ or newer), or a Windows 10 or 11 PC (64-bit) |
-| A 2.4 GHz wifi network | the Pi makes its own with a USB wifi adapter; with a Windows PC you need a small router |
+| One server | a Windows 10 or 11 laptop (64-bit), which most clubs already have; or a Raspberry Pi (3B+ or newer) |
+| A 2.4 GHz wifi network | with a laptop: a small travel router; the Pi makes its own with a USB wifi adapter |
 | A Windows PC, once | the easiest way to put the firmware on the cameras, also when you use a Pi |
 | Phones, or a screen | any recent browser; nothing to install |
 
@@ -38,13 +38,59 @@ the photos in `examples/`.
 
 ## 2. Install the server
 
-Choose one of the two. Do not run both on the same camera network.
+Choose one of the two. Do not run both on the same camera network. For most clubs the Windows PC is the easiest:
+no commands, and everything is set up in the browser.
 
-| | Raspberry Pi | Windows PC |
+| | Windows PC | Raspberry Pi |
 |---|---|---|
-| Installing | with commands, step by step | one Setup file |
-| Wifi for the cameras | its own network, no router needed | needs a router |
-| Best for | a fixed place on the range | trying it out, or a laptop you already have |
+| Installing | one Setup file | with commands, step by step |
+| Wifi for the cameras | a small travel router | its own network, no router needed |
+| Best for | most clubs: a laptop you already have | a fixed place on the range, for someone who knows Linux |
+
+### Windows PC
+
+**1. Run `DVSCAM-Setup-<version>.exe`** from the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest).
+Python and everything else is in it. Windows warns about an unknown publisher, because the file is not signed: *More info* → *Run anyway*.
+
+**2. Start DVS CAM** with the shortcut. The first time, the *Settings* page opens: fill in the name of your club,
+the number of lanes and a PIN, and choose *Save and restart* (see [Settings](#3-settings)). An icon appears next to the clock (perhaps behind the
+little arrow). Right-click it for:
+
+| Menu | What it does |
+|---|---|
+| *On a phone: http://…* | the address to open on phones |
+| *Settings* | the Settings page in the browser |
+| *Settings file* | opens `config.yaml`, for everything else; choose *Restart* after a change |
+| *Folder with settings and photos* | `C:\ProgramData\DVSCAM` |
+| *Start with Windows* | off by default |
+| *Quit* | stops the server. Closing the browser does not stop it |
+
+**3. Choose the network.** The PC does not make a wifi network itself:
+
+- **At home, or to try it:** use the wifi the PC is already on. The cameras get their address from the router.
+- **On the range:** a small travel router of your own. The laptop, the cameras and the phones of the shooters all join its wifi.
+  - Wifi on **2.4 GHz** (the cameras cannot use 5 GHz), security **WPA2 (AES)**, a name and a password of your own.
+  - Addresses: leave them as the router gives them, and flash the cameras with *From the router*. DVS CAM finds a camera that got
+    another address by itself. Phones scan the QR code on the start page, which always shows the current address.
+    Do you want fixed addresses (for example for a printed poster)? Set the router to 192.168.0.1 with addresses from .10 to .99,
+    flash the cameras with *Fixed* (lane N is 192.168.0.(100 + N)) and give the laptop a fixed address, for example 192.168.0.2.
+  - **Where:** the cameras lie on the floor near the cards, which costs signal over a long distance. Put the router about halfway
+    along the range, **against the side wall, out of the line of fire**, with its antennas up, on a USB power box with 4 × AA
+    rechargeable NiMH batteries: no lithium batteries on the range. Use **Admin → Signal** to find a good place
+    (see [step 5](#5-place-and-set-up-a-camera)).
+  - Step-by-step instructions for a tested router and battery box will follow here.
+- Fill in the name of this wifi on the *Settings* page, so the start page can warn when the laptop is on another network.
+
+**4. Get the laptop ready.** On the PC itself, the start page shows a box *Before you start* when something is not right:
+
+- **Power:** use the charger if you can. A session of 2 hours is fine on a full battery.
+- **Lid:** closing the lid normally puts a laptop to sleep, and then every lane stops. Keep it open, or in Windows search
+  for *lid* (*Change what closing the lid does*) and choose *Do nothing*.
+- **Sleep:** DVS CAM keeps the PC awake while someone uses the site. The screen may go dark; that does not matter.
+- **Windows Update:** it may restart the PC by itself. Set the *active hours* to the times you shoot, or pause updates on a shooting day.
+
+Good to know: the firewall rule lets every device on the same network open the site, whatever network the PC is on. Set a PIN
+(below) and choose *Quit* when you do not need it.
 
 ### Raspberry Pi
 
@@ -103,33 +149,13 @@ Join the network `DVSCAM` with your phone and open `http://192.168.0.1`.
   (`ip link`): `sudo nmcli con modify dvscam-ap connection.interface-name "" wifi.mac-address <MAC>`.
 - A USB extension cable puts the antenna higher and away from the Pi.
 
-### Windows PC
-
-**1. Run `DVSCAM-Setup-<version>.exe`** from the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest).
-Python and everything else is in it. Windows warns about an unknown publisher, because the file is not signed: *More info* → *Run anyway*.
-
-**2. Start DVS CAM** with the shortcut. The site opens, and an icon appears next to the clock (perhaps behind the
-little arrow). Right-click it for:
-
-| Menu | What it does |
-|---|---|
-| *On a phone: http://…* | the address to open on phones |
-| *Settings* | opens `config.yaml`; choose *Restart* after a change |
-| *Folder with settings and photos* | `C:\ProgramData\DVSCAM` |
-| *Start with Windows* | off by default |
-| *Quit* | stops the server. Closing the browser does not stop it |
-
-**3. Choose the network.** The PC does not make a wifi network itself:
-
-- **At home, or to try it:** use the wifi the PC is already on. The cameras get their address from the router.
-- **On the range:** use a small router of your own: 2.4 GHz, WPA2 (AES), router address 192.168.0.1, DHCP from .10 to .99.
-  Give the PC a fixed address, for example 192.168.0.2, so the address for phones stays the same.
-
-Good to know: the firewall rule lets every device on the same network open the site, whatever network the PC is on. Set a PIN
-(below) and choose *Quit* when you do not need it. The PC stays awake while someone uses the site, but closing the
-lid of a laptop still puts it to sleep.
-
 ## 3. Settings
+
+**Windows: the Settings page.** Start page → Admin → *Settings*, or the icon next to the clock → *Settings*. It only
+opens on the PC itself. There you set the name and the text under it, the logo, the number of lanes and their names, the Demo lane, the
+admin PIN, the wifi for the QR codes, how long photos are kept, and the port. *Save and restart* changes `config.yaml`
+(the old one is kept as `config.yaml.bak`) and restarts DVS CAM; that takes a few seconds. A lane you remove keeps its
+photos: add it again and they are back. For everything else, use the settings file below.
 
 All settings are in one text file, `config.yaml`:
 
@@ -149,9 +175,9 @@ Spaces at the start of a line matter; do not use tabs. The settings you are most
 | `hole_mm` | calibre to start with; the shooter chooses on the lane page |
 | `lanes` | one entry per lane |
 
-Your club's logo goes in `branding/logo.png`, next to `config.yaml`.
+Your club's logo goes in `branding/logo.png`, next to `config.yaml` (Windows: on the Settings page).
 
-**Lanes.** The Windows version already has lanes 1 to 6. On the Pi, replace everything under `lanes:`. The camera of lane N has the
+**Lanes.** The Windows version starts with lanes 1 to 6; change the number on the Settings page. On the Pi, replace everything under `lanes:`. The camera of lane N has the
 address 192.168.0.(100 + N):
 
 ```yaml
@@ -205,6 +231,8 @@ Agree on the place with the range officer, and only go to the cards when the ran
 **Set it up.** Choose the lane on the start page, then **Camera test** at the bottom of the lane page:
 
 1. **Status:** *Reachable* must say yes. Signal: above −67 dBm is excellent, down to −80 is usable, below that is weak.
+   To compare all cameras at once, or to find a place for the router: start page → **Admin** → **Signal**. It shows every
+   camera every 2 seconds, and the weakest value since you opened it. Open it on a phone and walk the router or a camera around.
 2. **Turn the photos:** take a **Test photo**, whole frame. Is the card on its side or upside down? Choose another setting and **Save**.
    In the flat housing this is normally *90° to the left*, in the upright housing *180°*.
 3. **Aim:** the whole card must be in the photo, with some space around it.
@@ -215,6 +243,10 @@ Agree on the place with the range officer, and only go to the cards when the ran
    worked well. Then **Save for this lane**.
 6. **Distance to the card:** the distance from the shooter to the card, in metres. It is used for MOA, mrad and scope clicks.
 7. **Set up card:** check that the orange frame is on the edges of the card, and **Save**.
+   Then look at **Camera distance** on Camera test: it shows how far the camera is from the card, from the size of the card
+   in the photo, and how far to move it when that is not the distance the lens is sharp at (2.5 m; `camera_focus_m` in
+   `config.yaml`). For a precise value, measure once with a laser from the lens to the middle of the card (not along the
+   floor) and choose **Use to calibrate**; the other lanes use it too, until they have their own.
 8. **Wifi test:** 10 photos in a row. All 10 should arrive.
 
 **Try it:** on the lane page leave *Card* on *Recognise automatically*, tap **New card**, make a hole in the card (or
@@ -226,9 +258,9 @@ After moving the camera, do steps 3, 4 and 7 again. Changing *Turn the photos* c
 
 **Before**
 
-1. Switch on the server, then the cameras.
+1. Switch on the router (Windows) and the server, then the cameras.
 2. Put the cameras on their marks.
-3. Open the start page: every lane you use must be **green**.
+3. Open the start page: every lane you use must be **green**. Windows: is there a box *Before you start*? Fix what it says.
 4. On every lane: **New card** with a clean card. Does it ask for it? Tap **Set up card** first.
 5. Hang up the poster: start page → **Admin** → **Poster**. It has QR codes for the wifi and the site.
 
@@ -237,7 +269,7 @@ on a big screen. That page cannot change anything.
 
 **After**
 
-1. Switch off the cameras and charge the batteries.
+1. Switch off the cameras (and the router) and charge the batteries.
 2. Pi: start page → **Admin** → **Shut down Pi**. Wait until its green light stays off before you take the power away.
    Windows: *Quit* at the icon, or **Stop DVS CAM** under Admin on the PC itself.
 
@@ -318,11 +350,11 @@ yourself if you do not need them.
 
 | Problem | What to do |
 |---|---|
-| A lane is red | Check the power and the antenna; switch the camera off and on and wait a minute. Windows with addresses from the router: **New camera** → **Find cameras** |
-| Often red, or slow photos | Weak signal: put the antennas of the camera and the server higher, with nothing in between |
+| A lane is red | Check the power and the antenna; switch the camera off and on and wait a minute. Windows with addresses from the router: DVS CAM looks for a camera with a new address by itself (at once, then less often while it stays red); **New camera** → **Find cameras** does it now |
+| Often red, or slow photos | Weak signal: look at **Admin** → **Signal**. Put the antennas of the camera and the router (or the Pi) higher, with nothing in between, or the router closer to the cameras |
 | The first photo after switching on takes very long | Is the lens cap still on? A black photo is full of noise, and too big to send |
 | The card is on its side or upside down | **Camera test** → *Turn the photos*, then **Set up card** |
-| Photos are not sharp | Is the camera at the distance it was focused for? Otherwise use **Focus** |
+| Photos are not sharp | Is the camera at the distance it was focused for? See **Camera distance** on Camera test. Otherwise use **Focus** |
 
 ### Flashing a camera
 

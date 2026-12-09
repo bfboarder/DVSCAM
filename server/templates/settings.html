@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% include "_brand.html" %}
+<main class="wrap">
+  <header class="top">
+    <a href="{{ url_for('index') }}" class="back" aria-label="Back to all lanes">&larr;</a>
+    <h1>Settings</h1>
+  </header>
+
+  {% if welcome %}
+  <section class="panel welcome">
+    <h2>Welcome to DVS CAM</h2>
+    <p>Fill in the name of your club, the number of lanes and a PIN for the admin pages. You can change all of this
+      later: start page &rarr; Admin &rarr; Settings.</p>
+  </section>
+  {% endif %}
+  {% if saved %}<p class="saved" role="status">Saved. DVS CAM has restarted with the new settings.
+    <a href="{{ url_for('index') }}">To the start page</a></p>{% endif %}
+
+  <form id="settings" class="panel" hidden>
+    <h2>Name and logo</h2>
+    <div class="row">
+      <label>Name of the site <input id="title" name="title" type="text" maxlength="40" required></label>
+      <label>Under the name, e.g. your club <input id="subtitle" name="subtitle" type="text" maxlength="80"></label>
+    </div>
+    <div class="row">
+      <strong>Logo</strong>
+      <div class="logo-now"><img id="logo-img" alt="" hidden><span id="logo-none" class="muted">No logo</span></div>
+      <label>New logo (PNG or JPG) <input id="logo" name="logo" type="file" accept="image/png,image/jpeg"></label>
+      <label class="check" id="no-logo-row" hidden><input id="no_logo" name="no_logo" type="checkbox" value="1"> Remove the logo</label>
+    </div>
+
+    <h2>Lanes</h2>
+    <div class="row">
+      <label>Number of lanes <input id="lanes" name="lanes" type="number" min="1" required></label>
+      <p class="muted small">The camera of lane N has the address <span id="net"></span>(100 + N), so lane 1 is
+        <span id="net1"></span>. A lane you remove keeps its photos; add it again and they are back.</p>
+    </div>
+    <table class="kv" id="lane-names"></table>
+    <label class="check"><input id="demo" name="demo" type="checkbox" value="1"> Demo lane: example photos instead of a camera, to try DVS CAM</label>
+
+    <h2>Admin PIN</h2>
+    <p class="muted small">For Camera test, Focus, Settings, New camera, the poster and your own cards. Shooters do not need it.</p>
+    <p id="pin-now"></p>
+    <div class="row">
+      <label><span id="pin-label">New PIN</span> <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="12"
+        autocomplete="new-password" pattern="[0-9A-Za-z]{4,12}"></label>
+      <label class="check"><input id="show-pin" type="checkbox"> Show the PIN</label>
+      <label class="check" id="no-pin-row" hidden><input id="no_pin" name="no_pin" type="checkbox" value="1"> No PIN: everyone on the wifi can use the admin pages</label>
+    </div>
+
+    <h2>Wifi on the poster</h2>
+    <p class="muted small">The wifi the shooters join, for the QR code on the start page and on the poster. DVS CAM does
+      not make this wifi: that is the router at the range. Leave the name empty for no wifi QR code.</p>
+    <div class="row">
+      <label>Name of the wifi <input id="wifi_ssid" name="wifi_ssid" type="text" maxlength="32" autocomplete="off"
+        autocapitalize="none" spellcheck="false"></label>
+      <label>Password <input id="wifi_password" name="wifi_password" type="password" maxlength="63" autocomplete="new-password"></label>
+      <label class="check"><input id="wifi_no_password" name="wifi_no_password" type="checkbox" value="1"> This wifi has no password</label>
+      <label class="check"><input id="wifi_show_password" name="wifi_show_password" type="checkbox" value="1"> Also print the password under the QR code</label>
+    </div>
+
+    <h2>More</h2>
+    <div class="row two">
+      <label>Keep photos (days, 0 = always) <input id="keep_days" name="keep_days" type="number" min="0" max="3650" required></label>
+      <label>Port <input id="port" name="port" type="number" min="80" max="65535" required></label>
+    </div>
+    <p class="muted small">The port is the number at the end of the address (http://…:8000). Change it only when another program uses it.
+      For more settings: the icon next to the clock &rarr; Settings file.</p>
+
+    <p id="error" class="error" role="alert"></p>
+    <div class="actions"><button id="btn-save" class="primary" type="submit">Save and restart</button></div>
+    <p class="muted small">DVS CAM restarts to use the new settings. That takes a few seconds; lanes in use wait.</p>
+  </form>
+  <p id="msg" role="status"></p>
+</main>
+<script src="{{ asset('settings.js') }}"></script>
+</body>
+</html>
