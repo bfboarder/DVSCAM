@@ -27,6 +27,7 @@ from .config import ROOT, load_config
 from .storage import Storage
 
 log = logging.getLogger("dvscam")
+LENS_SCALE = 7.5             # px/mm on the card x camera distance in m: 3.0 px/mm at 2.5 m (12 mm lens, OV5640, 2560 px)
 AUTO_FIND_FIRST = 30          # s: Windows version, look for an offline camera again after this, then twice as long
 AUTO_FIND_MAX = 600           # s: at most this long between two searches while the same lanes stay offline
 
@@ -98,7 +99,7 @@ def create_app(config_path: str | None = None) -> Flask:
     ADMIN_PAGES = {"camera_page", "focus_page", "poster_page", "cards_page", "api_export_cards", "new_camera_page",
                    "settings_page", "signal_page"}   # the poster shows the wifi password
     # 'Set up card' (api_preview, api_set_corners) is open: a shooter who hangs a new card may need it
-    ADMIN_API = {"api_shutdown", "api_stop", "api_flash_info", "api_flash", "api_find_cameras", "api_distance", "api_rotate", "api_set_exposure",
+    ADMIN_API = {"api_shutdown", "api_stop", "api_flash_info", "api_flash", "api_find_cameras", "api_distance", "api_camera_distance", "api_rotate", "api_set_exposure",
                  "api_upload_firmware", "api_update_firmware", "api_testshot", "api_focus",
                  "api_cards", "api_add_card", "api_change_card", "api_delete_card", "api_import_cards", "api_settings", "api_save_settings", "api_signal"}
 
@@ -692,6 +693,7 @@ def create_app(config_path: str | None = None) -> Flask:
             "hole_mm": info["hole_mm"],
             "calibre": info.get("calibre"),
             "distance_m": info.get("distance_m"),
+            "camera_distance": camera_distance(lane_id, info),
             "rotate": lane["camera"].rotate,
             "target": info.get("target_id") if lane_target(info) else None,
             "target_name": tr(lane_target(info).name) if lane_target(info) else None,
@@ -948,6 +950,43 @@ def create_app(config_path: str | None = None) -> Flask:
         name = str(body.get("name") or "").strip()[:40] or None    # None = own size in mm
         storage.set_calibre(lane_id, hole, name)
         return jsonify({"hole_mm": hole, "name": name})
+
+    # ---- how far the camera is from the card: the lens is only sharp at one distance --------------------
+    # The camera does not move, so the scale of the card in the photo (frame_scale, from Set up card) gives the
+    # distance: px/mm x m is the same for every camera with this lens. A distance measured with a laser
+    # calibrates it for that lane; lanes without their own use the calibrations of the other lanes.
+    focus_m = float(config.get("camera_focus_m", 2.5))       # the distance the lenses are focused for
+
+    def camera_distance(lane_id: int, info: dict) -> dict | None:
+        if not info.get("frame_scale"):
+            return None
+        own = info.get("lens_scale")
+        if own:
+            scale, how = own, "this lane"
+        else:
+            others = sorted(s for s in (storage.lane(i).get("lens_scale") for i in lanes if i != lane_id) if s)
+            scale, how = (others[len(others) // 2], "other lanes") if others else (LENS_SCALE, None)
+        return {"m": round(scale / info["frame_scale"], 2), "focus_m": focus_m, "calibrated": how}
+
+    @app.post("/api/lanes/<int:lane_id>/camera-distance")
+    def api_camera_distance(lane_id: int):
+        """The camera distance measured with a laser (lens to the middle of the card), or null to forget it."""
+        get_lane(lane_id)
+        info = storage.lane(lane_id)
+        value = (request.get_json(silent=True) or {}).get("measured_m")
+        if value in (None, ""):
+            storage.set_lens_scale(lane_id, None)
+        else:
+            if not info.get("frame_scale"):
+                abort(400, "Set up card first")
+            try:
+                measured = float(value)
+            except (TypeError, ValueError):
+                abort(400, "Fill in the distance in metres")
+            if not 0.5 <= measured <= 10:
+                abort(400, "The camera distance must be between 0.5 and 10 m")
+            storage.set_lens_scale(lane_id, info["frame_scale"] * measured)
+        return jsonify({"camera_distance": camera_distance(lane_id, storage.lane(lane_id))})
 
     @app.post("/api/lanes/<int:lane_id>/distance")
     def api_distance(lane_id: int):
