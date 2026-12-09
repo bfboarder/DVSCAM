@@ -52,6 +52,10 @@ no commands, and everything is set up in the browser.
 **1. Run `DVSCAM-Setup-<version>.exe`** from the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest).
 Python and everything else is in it. Windows warns about an unknown publisher, because the file is not signed: *More info* → *Run anyway*.
 
+Does Windows 11 block it completely, without *Run anyway*? Then **Smart App Control** is on, and it blocks every
+program that is not signed. Turn it off: *Start* → *Settings* → *Privacy & security* → *Windows Security* →
+*App & browser control* → *Smart App Control settings* → *Off*. Then run the Setup file again.
+
 **2. Start DVS CAM** with the shortcut. The first time, the *Settings* page opens: fill in the name of your club,
 the number of lanes and a PIN, and choose *Save and restart* (see [Settings](#3-settings)). An icon appears next to the clock (perhaps behind the
 little arrow). Right-click it for:
