@@ -326,7 +326,7 @@ yourself if you do not need them.
 
 | Problem | What to do |
 |---|---|
-| A lane is red | Check the power and the antenna; switch the camera off and on and wait a minute. Windows with addresses from the router: **New camera** → **Find cameras** |
+| A lane is red | Check the power and the antenna; switch the camera off and on and wait a minute. Windows with addresses from the router: DVS CAM looks for a camera with a new address by itself (at once, then less often while it stays red); **New camera** → **Find cameras** does it now |
 | Often red, or slow photos | Weak signal: put the antennas of the camera and the server higher, with nothing in between |
 | The first photo after switching on takes very long | Is the lens cap still on? A black photo is full of noise, and too big to send |
 | The card is on its side or upside down | **Camera test** → *Turn the photos*, then **Set up card** |
