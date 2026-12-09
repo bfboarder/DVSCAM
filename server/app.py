@@ -30,6 +30,7 @@ log = logging.getLogger("dvscam")
 LENS_SCALE = 7.5             # px/mm on the card x camera distance in m: 3.0 px/mm at 2.5 m (12 mm lens, OV5640, 2560 px)
 AUTO_FIND_FIRST = 30          # s: Windows version, look for an offline camera again after this, then twice as long
 AUTO_FIND_MAX = 600           # s: at most this long between two searches while the same lanes stay offline
+SEEN_RECENTLY = 90            # s: a lane busy taking a photo counts as online only if its camera answered this recently
 
 
 def create_app(config_path: str | None = None) -> Flask:
@@ -299,8 +300,11 @@ def create_app(config_path: str | None = None) -> Flask:
         camera = lane["camera"]
         with lane["lock"]:
             if peek and hasattr(camera, "peek"):
-                return camera.peek(region, exposure, scale)
-            return camera.capture(region, exposure, scale)
+                result = camera.peek(region, exposure, scale)
+            else:
+                result = camera.capture(region, exposure, scale)
+            lane["seen"] = time.monotonic()
+            return result
 
     # ---- pages ---------------------------------------------------------------
     @app.get("/")
@@ -416,9 +420,12 @@ def create_app(config_path: str | None = None) -> Flask:
         """Which cameras answer, for the colours on the start page. Checked at most every 4 s,
         all lanes at the same time, so several phones on the start page do not add load."""
         def check(lane: dict) -> bool:
-            if lane["lock"].locked():           # taking a photo: busy, not gone
-                return True
-            return bool(lane["camera"].status(timeout=3).get("online"))
+            if lane["lock"].locked():           # taking a photo: busy, not gone, if it answered not long ago
+                return time.monotonic() - lane.get("seen", -1e9) < SEEN_RECENTLY
+            online = bool(lane["camera"].status(timeout=3).get("online"))
+            if online:
+                lane["seen"] = time.monotonic()
+            return online
 
         with online_lock:
             if time.monotonic() - online_cache["time"] > 4:
