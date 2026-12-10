@@ -155,9 +155,9 @@ Join the network `DVSCAM` with your phone and open `http://192.168.0.1`.
 
 ## 3. Settings
 
-**Windows: the Settings page.** Start page → Admin → *Settings*, or the icon next to the clock → *Settings*. It only
-opens on the PC itself. There you set the name and the text under it, the logo, the number of lanes and their names, the Demo lane, the
-admin PIN, the wifi for the QR codes, how long photos are kept, and the port. *Save and restart* changes `config.yaml`
+**The Settings page.** Start page → Admin → *Settings* (Windows: also the icon next to the clock → *Settings*). On
+Windows it only opens on the PC itself; on the Pi it opens from any phone or PC on the wifi, behind the admin PIN. There you set the name and the text under it, the logo, the number of lanes and their names, the Demo lane, the
+admin PIN, the wifi for the QR codes, how long photos are kept, and (Windows) the port. *Save and restart* changes `config.yaml`
 (the old one is kept as `config.yaml.bak`) and restarts DVS CAM; that takes a few seconds. A lane you remove keeps its
 photos: add it again and they are back. For everything else, use the settings file below.
 
@@ -179,9 +179,9 @@ Spaces at the start of a line matter; do not use tabs. The settings you are most
 | `hole_mm` | calibre to start with; the shooter chooses on the lane page |
 | `lanes` | one entry per lane |
 
-Your club's logo goes in `branding/logo.png`, next to `config.yaml` (Windows: on the Settings page).
+Your club's logo: on the Settings page, or as `branding/logo.png` next to `config.yaml`.
 
-**Lanes.** The Windows version starts with lanes 1 to 6; change the number on the Settings page. On the Pi, replace everything under `lanes:`. The camera of lane N has the
+**Lanes.** Change the number of lanes and their names on the Settings page (the Windows version starts with lanes 1 to 6), or under `lanes:` in `config.yaml`. The camera of lane N has the
 address 192.168.0.(100 + N):
 
 ```yaml
