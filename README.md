@@ -14,7 +14,7 @@ from .177 up. Free and open source.
 <img src="docs/img/screen_watch.png" width="27%" alt="The watch page: others follow the lane on their own phone">
 </p>
 
-> **Status:** prototype, being tested on the range. See the [roadmap](docs/reports/DVSCAM_roadmap.pdf),
+> **Status:** prototype, being tested on the range. What is being worked on is on the [project board](https://github.com/users/bfboarder/projects/5). See also the [roadmap](docs/reports/DVSCAM_roadmap.pdf),
 > the [white paper](docs/reports/DVSCAM_whitepaper.pdf) and the [test plan](docs/testplan.md).
 
 ## Why I started this
