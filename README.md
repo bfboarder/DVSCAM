@@ -214,6 +214,10 @@ To make the Windows installer (Python 3.12, PlatformIO for the camera firmware, 
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 ```
 
+## Contributing
+
+Questions, bug reports, ideas, translations and card types are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md). Please follow the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Licence
 
 DVS CAM is free and open source, and must stay that way.
