@@ -57,6 +57,10 @@ round the ball. Tilting the camera turns the ball about its neck; turning left/r
 ~20°. No bolts, no glue, no support.
 
 <p>
+<img src="img/camera_printed.jpg" width="40%" alt="The printed camera on the ball-mount stand, in front of a target card">
+</p>
+
+<p>
 <img src="img/ball_mount_camera.png" width="32%" alt="The camera on the stand with the ball mount, seen from the card">
 <img src="img/ball_mount_camera_back.png" width="32%" alt="The camera on the stand, seen from behind">
 <img src="img/ball_mount_apart.png" width="34%" alt="Stand with cup and ring, housing with ball and lid, apart">
