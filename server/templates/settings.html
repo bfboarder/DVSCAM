@@ -57,8 +57,13 @@
     </div>
 
     <h2>Wifi on the poster</h2>
+    {% if pi %}
+    <p class="muted small">The wifi the shooters join, for the QR code on the start page and on the poster: the wifi of
+      this Pi (its access point), or of the router at the range. Leave the name empty for no wifi QR code.</p>
+    {% else %}
     <p class="muted small">The wifi the shooters join, for the QR code on the start page and on the poster. DVS CAM does
       not make this wifi: that is the router at the range. Leave the name empty for no wifi QR code.</p>
+    {% endif %}
     <div class="row">
       <label>Name of the wifi <input id="wifi_ssid" name="wifi_ssid" type="text" maxlength="32" autocomplete="off"
         autocapitalize="none" spellcheck="false"></label>
@@ -70,10 +75,15 @@
     <h2>More</h2>
     <div class="row two">
       <label>Keep photos (days, 0 = always) <input id="keep_days" name="keep_days" type="number" min="0" max="3650" required></label>
-      <label>Port <input id="port" name="port" type="number" min="80" max="65535" required></label>
+      {% if not pi %}<label>Port <input id="port" name="port" type="number" min="80" max="65535" required></label>{% endif %}
     </div>
+    {% if pi %}
+    <p class="muted small">For more settings: <code>config.yaml</code> in the dvscam folder on the Pi (the old one is kept as
+      <code>config.yaml.bak</code> when you save here).</p>
+    {% else %}
     <p class="muted small">The port is the number at the end of the address (http://…:8000). Change it only when another program uses it.
       For more settings: the icon next to the clock &rarr; Settings file.</p>
+    {% endif %}
 
     <p id="error" class="error" role="alert"></p>
     <div class="actions"><button id="btn-save" class="primary" type="submit">Save and restart</button></div>

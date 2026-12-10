@@ -1,4 +1,4 @@
-// Settings of the Windows version: name, logo, lanes, PIN and wifi. Saving changes config.yaml and restarts DVS CAM.
+// Settings: name, logo, lanes, PIN and wifi. Saving changes config.yaml and restarts DVS CAM (Windows and Raspberry Pi).
 (() => {
   const $ = (id) => document.getElementById(id);
   const form = $("settings");
@@ -11,7 +11,7 @@
     const body = await r.json().catch(() => ({}));
     if (!r.ok) { $("msg").textContent = body.error || `Error ${r.status}`; $("msg").className = "error"; return; }
     info = body;
-    for (const key of ["title", "subtitle", "keep_days", "port"]) $(key).value = info[key];
+    for (const key of ["title", "subtitle", "keep_days", "port"]) if ($(key)) $(key).value = info[key];
     $("wifi_ssid").value = info.wifi.ssid;
     $("wifi_show_password").checked = info.wifi.show_password;
     $("demo").checked = info.demo;
@@ -91,7 +91,7 @@
 
   // the new copy of DVS CAM answers with another start time; on another port only "it answers" can be seen
   async function waitForRestart(port) {
-    const base = `${location.protocol}//${location.hostname}${Number(port) === 80 ? "" : ":" + port}`;
+    const base = port ? `${location.protocol}//${location.hostname}${Number(port) === 80 ? "" : ":" + port}` : location.origin;
     const samePort = base === location.origin;
     const end = Date.now() + 60000;
     await new Promise((ok) => setTimeout(ok, 2500));

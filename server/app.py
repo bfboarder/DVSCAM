@@ -5,6 +5,7 @@ import dataclasses
 import json
 import logging
 import math
+import os
 import re
 import secrets
 import shutil
@@ -637,11 +638,26 @@ def create_app(config_path: str | None = None) -> Flask:
             abort(409, "This PC is not on a network")
         return jsonify({"found": find_and_use(own)})
 
-    # ---- Settings (Windows version): name, logo, lanes, PIN, wifi in a form instead of config.yaml ---------
-    # windows/launcher.py sets RESTART_PROGRAM: the server reads config.yaml only when it starts.
-    # Only on the PC itself, like New camera: the form can change the PIN and the wifi password.
+    # ---- Settings: name, logo, lanes, PIN, wifi in a form instead of config.yaml -----------------------------
+    # The server reads config.yaml only when it starts, so saving restarts it.
+    # Windows: windows/launcher.py sets RESTART_PROGRAM, and the page only works on the PC itself, like New camera
+    # (the form can change the PIN and the wifi password).
+    # Raspberry Pi: systemd runs the server (deploy/dvscam.service, Restart=on-failure); it starts it again when the
+    # server stops with an error code. The Pi often has no screen, so the page works from any phone, behind the PIN.
+    def on_pi_service() -> bool:
+        return "RESTART_PROGRAM" not in app.config and sys.platform.startswith("linux") and bool(os.environ.get("INVOCATION_ID"))
+
     def can_settings() -> bool:
-        return "RESTART_PROGRAM" in app.config and app.config["IS_THIS_PC"](request.remote_addr)
+        if "RESTART_PROGRAM" in app.config:
+            return app.config["IS_THIS_PC"](request.remote_addr)
+        return on_pi_service()
+
+    def restart_program() -> None:
+        if "RESTART_PROGRAM" in app.config:
+            app.config["RESTART_PROGRAM"]()
+        else:
+            log.info("Stopping, so that systemd starts the server again")
+            os._exit(3)
 
     def need_settings() -> None:
         if not can_settings():
@@ -651,7 +667,7 @@ def create_app(config_path: str | None = None) -> Flask:
     def settings_page():
         need_settings()
         return render_template("settings.html", title=title, welcome="welcome" in request.args,
-                               saved="saved" in request.args)
+                               saved="saved" in request.args, pi=on_pi_service())
 
     @app.get("/api/settings")
     def api_settings():
@@ -661,13 +677,16 @@ def create_app(config_path: str | None = None) -> Flask:
         except settings.SettingsError as e:
             return jsonify({"error": str(e)}), 409
         return jsonify({**values, "logo": logo_path.is_file(), "started": started,
-                        "camera_net": settings.CAMERA_NET, "max_lanes": settings.MAX_LANES})
+                        "camera_net": settings.CAMERA_NET, "max_lanes": settings.MAX_LANES,
+                        "fixed_port": on_pi_service()})
 
     @app.post("/api/settings")
     def api_save_settings():
         """Form with the settings (and maybe a logo): change config.yaml, then restart DVS CAM."""
         need_settings()
         form = request.form.to_dict()
+        if on_pi_service():                               # the port is in the systemd service, not in config.yaml
+            form.pop("port", None)
         try:
             changed = settings.write(config_file, form)
             picture = request.files.get("logo")
@@ -681,7 +700,7 @@ def create_app(config_path: str | None = None) -> Flask:
             session.permanent = True
             session["admin"] = changed["pin"]
         log.info("Settings changed on the Settings page; restarting")
-        threading.Timer(1, app.config["RESTART_PROGRAM"]).start()   # one second: the answer still reaches the browser
+        threading.Timer(1, restart_program).start()      # one second: the answer still reaches the browser
         return jsonify({"ok": True, "port": changed["port"], "started": started})
 
     @app.get("/api/lanes/<int:lane_id>")
