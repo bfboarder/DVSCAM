@@ -23,7 +23,8 @@ from flask import (Flask, Response, abort, jsonify, redirect, render_template, r
                    g, send_from_directory, session, url_for)
 
 from . import flasher, i18n, qr, recognise, settings, targets, vision
-from .cameras import make_camera, rotation
+from .cameras import rotation
+from .lanes import CameraOffline, Lane
 from .config import ROOT, load_config
 from .storage import Storage
 
@@ -31,7 +32,6 @@ log = logging.getLogger("dvscam")
 LENS_SCALE = 7.5             # px/mm on the card x camera distance in m: 3.0 px/mm at 2.5 m (12 mm lens, OV5640, 2560 px)
 AUTO_FIND_FIRST = 30          # s: Windows version, look for an offline camera again after this, then twice as long
 AUTO_FIND_MAX = 600           # s: at most this long between two searches while the same lanes stay offline
-SEEN_RECENTLY = 90            # s: a lane busy taking a photo counts as online only if its camera answered this recently
 
 
 def create_app(config_path: str | None = None) -> Flask:
@@ -61,29 +61,14 @@ def create_app(config_path: str | None = None) -> Flask:
 
     remove_old_cards()
 
-    lanes: dict[int, dict] = {}
+    lanes: dict[int, Lane] = {}
     for lane_cfg in config.get("lanes", []):
         lane_id = int(lane_cfg["id"])
-        name = lane_cfg.get("name", f"Lane {lane_id}")
-        storage.ensure_lane(lane_id, name, lane_cfg.get("exposure", {"ae": -2}), lane_cfg.get("dark_exposure"),
+        storage.ensure_lane(lane_id, lane_cfg.get("name", f"Lane {lane_id}"), lane_cfg.get("exposure", {"ae": -2}),
+                            lane_cfg.get("dark_exposure"),
                             {"width_mm": default_card.width_mm, "height_mm": default_card.height_mm},
                             default_hole_mm, default_card.px_per_mm)
-        lanes[lane_id] = {
-            "id": lane_id,
-            "name": name,
-            "camera": make_camera(lane_cfg.get("camera", {}), config.get("rotate", "none")),
-            "lock": threading.Lock(),  # one capture per lane at a time
-            "frame": None,             # (width, height) of the full camera frame
-        }
-        chosen = storage.lane(lane_id).get("rotate")      # set on the Camera test page: goes before config.yaml
-        if chosen:
-            lanes[lane_id]["camera"].rotate = rotation(chosen)
-        found = storage.lane(lane_id).get("camera_url")   # from the page for a new camera
-        camera = lanes[lane_id]["camera"]
-        if hasattr(camera, "url"):
-            lanes[lane_id]["config_url"] = camera.url
-            if found and found["config"] == camera.url:
-                camera.url = found["url"]
+        lanes[lane_id] = Lane.from_config(lane_cfg, config.get("rotate", "none"), storage.lane(lane_id))
 
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024   # firmware uploads (~1 MB)
@@ -161,11 +146,8 @@ def create_app(config_path: str | None = None) -> Flask:
             resp.set_cookie("lang", code, max_age=365 * 24 * 3600, samesite="Lax")
         return resp
 
-    def lane_name(lane: dict) -> str:
-        """The lane's name: 'Lane 3' (also when config.yaml says so) in the page's language; a name
-        of its own (e.g. 'Demo') stays as it is."""
-        m = re.fullmatch(r"\s*Lane\s+(\d+)\s*", lane["name"])
-        return tr("Lane {n}", n=m.group(1)) if m else lane["name"]
+    def lane_name(lane: Lane) -> str:
+        return lane.display_name(tr)
 
     @app.context_processor
     def language_helper():
@@ -218,7 +200,7 @@ def create_app(config_path: str | None = None) -> Flask:
             icons[size] = make_icon(size, logo_path if logo_path.is_file() else None)
         return app.response_class(icons[size], mimetype="image/png", headers={"Cache-Control": "max-age=3600"})
 
-    def get_lane(lane_id: int) -> dict:
+    def get_lane(lane_id: int) -> Lane:
         if lane_id not in lanes:
             abort(404, "Unknown lane")
         return lanes[lane_id]
@@ -226,13 +208,11 @@ def create_app(config_path: str | None = None) -> Flask:
     def rel(path) -> str:
         return path.relative_to(data_dir).as_posix()
 
-    def frame_size(lane: dict) -> tuple[int, int]:
-        if lane["frame"] is None:
-            status = lane["camera"].status()
-            if not status.get("online"):
-                abort(503, "Camera not reachable")
-            lane["frame"] = (int(status["width"]), int(status["height"]))
-        return lane["frame"]
+    def frame_size(lane: Lane) -> tuple[int, int]:
+        try:
+            return lane.frame_size()
+        except CameraOffline:
+            abort(503, "Camera not reachable")
 
     def lane_card(info: dict) -> vision.CardSpec:
         c = info.get("card") or {}
@@ -297,15 +277,8 @@ def create_app(config_path: str | None = None) -> Flask:
         half = [[x / 2, y / 2] for x, y in info["corners"]]
         return measure_bulls(lane_id, preview, half, vision.CardSpec(card.width_mm, card.height_mm, card.px_per_mm / 2))
 
-    def capture(lane: dict, region=None, exposure=None, peek=False, scale=1):
-        camera = lane["camera"]
-        with lane["lock"]:
-            if peek and hasattr(camera, "peek"):
-                result = camera.peek(region, exposure, scale)
-            else:
-                result = camera.capture(region, exposure, scale)
-            lane["seen"] = time.monotonic()
-            return result
+    def capture(lane: Lane, region=None, exposure=None, peek=False, scale=1):
+        return lane.capture(region, exposure, peek, scale)
 
     # ---- pages ---------------------------------------------------------------
     @app.get("/")
@@ -409,7 +382,7 @@ def create_app(config_path: str | None = None) -> Flask:
     @app.get("/api/lanes")
     def api_lanes():
         return jsonify([
-            {"id": l["id"], "name": lane_name(l), "calibrated": storage.get_corners(l["id"]) is not None}
+            {"id": l.id, "name": lane_name(l), "calibrated": storage.get_corners(l.id) is not None}
             for l in lanes.values()
         ])
 
@@ -420,21 +393,13 @@ def create_app(config_path: str | None = None) -> Flask:
     def api_online():
         """Which cameras answer, for the colours on the start page. Checked at most every 4 s,
         all lanes at the same time, so several phones on the start page do not add load."""
-        def check(lane: dict) -> bool:
-            if lane["lock"].locked():           # taking a photo: busy, not gone, if it answered not long ago
-                return time.monotonic() - lane.get("seen", -1e9) < SEEN_RECENTLY
-            online = bool(lane["camera"].status(timeout=3).get("online"))
-            if online:
-                lane["seen"] = time.monotonic()
-            return online
-
         with online_lock:
             if time.monotonic() - online_cache["time"] > 4:
                 with ThreadPoolExecutor(max_workers=max(1, len(lanes))) as pool:
-                    results = list(pool.map(check, lanes.values()))
-                online_cache["lanes"] = {str(l["id"]): ok for l, ok in zip(lanes.values(), results)}
+                    results = list(pool.map(Lane.is_online, lanes.values()))
+                online_cache["lanes"] = {str(l.id): ok for l, ok in zip(lanes.values(), results)}
                 online_cache["time"] = time.monotonic()
-                maybe_find({l["id"] for l, ok in zip(lanes.values(), results) if not ok and hasattr(l["camera"], "url")},
+                maybe_find({l.id for l, ok in zip(lanes.values(), results) if not ok and l.has_address},
                            every_lane=True)
             return jsonify(online_cache["lanes"])
 
@@ -475,11 +440,11 @@ def create_app(config_path: str | None = None) -> Flask:
     @app.get("/api/signal")
     def api_signal():
         """Signal strength of every camera, at most every 1.5 s however many phones ask."""
-        def check(lane: dict) -> dict:                  # in another thread: no lane_name (language of the request)
-            row = {"id": lane["id"], "url": lane["camera"].url}
-            if lane["lock"].locked():                   # taking a photo: do not disturb it
+        def check(lane: Lane) -> dict:                  # in another thread: no lane_name (language of the request)
+            row = {"id": lane.id, "url": lane.camera.url}
+            if lane.busy:                   # taking a photo: do not disturb it
                 return {**row, "busy": True}
-            state = lane["camera"].status(timeout=3)
+            state = lane.camera.status(timeout=3)
             return {**row, "online": bool(state.get("online")), "rssi": state.get("rssi"), "ping_ms": state.get("ping_ms")}
 
         with signal_lock:
@@ -571,7 +536,7 @@ def create_app(config_path: str | None = None) -> Flask:
             return app.config["PC_ADDRESS"]()
         import socket
         for lane in camera_lanes():                   # the Pi: the address it uses to reach a camera
-            host = lane["camera"].url.split("//", 1)[-1].split("/")[0].split(":")[0]
+            host = lane.camera.url.split("//", 1)[-1].split("/")[0].split(":")[0]
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
                     s.connect((host, 80))             # sends nothing
@@ -595,16 +560,14 @@ def create_app(config_path: str | None = None) -> Flask:
         abort(403, "This only works on the PC that runs DVS CAM")
 
     def camera_lanes() -> list[dict]:
-        return [l for l in lanes.values() if hasattr(l["camera"], "url")]
+        return [l for l in lanes.values() if l.has_address]
 
     def use_address(lane_id: int, url: str) -> bool:
         """Keep the camera's address. True when the camera answers there."""
         lane = lanes[lane_id]
-        with lane["lock"]:
-            lane["camera"].url = url
-            lane["frame"] = None
-            storage.set_camera_url(lane_id, url, lane["config_url"])
-        return bool(lane["camera"].status(timeout=8).get("online"))
+        lane.use_address(url)
+        storage.set_camera_url(lane_id, url, lane.config_url)
+        return bool(lane.camera.status(timeout=8).get("online"))
 
     @app.get("/camera/new")
     def new_camera_page():
@@ -622,13 +585,13 @@ def create_app(config_path: str | None = None) -> Flask:
         return jsonify({"job": job, "ports": get_flasher().ports(), "address": own_address(), "pi": "FLASHER" not in app.config,
                         "wifi": {"ssid": wifi_now.get("ssid"), "band": wifi_now.get("band"),
                                  "has_password": wifi_now.get("password") is not None},     # never the password itself
-                        "lanes": [{"id": l["id"], "name": lane_name(l), "url": l["camera"].url} for l in camera_lanes()]})
+                        "lanes": [{"id": l.id, "name": lane_name(l), "url": l.camera.url} for l in camera_lanes()]})
 
     @app.post("/api/flash")
     def api_flash():
         need_flash()
         body = request.get_json(silent=True) or {}
-        lane = next((l for l in camera_lanes() if l["id"] == body.get("lane")), None)
+        lane = next((l for l in camera_lanes() if l.id == body.get("lane")), None)
         if lane is None:
             abort(400, "Choose a lane")
         ssid, password = str(body.get("ssid") or ""), str(body.get("password") or "")
@@ -640,7 +603,7 @@ def create_app(config_path: str | None = None) -> Flask:
                 abort(409, "Type the password of the wifi network")
             password = now["password"]
         try:
-            get_flasher().start(str(body.get("port") or ""), lane["id"], ssid, password, lane["camera"].ota_token,
+            get_flasher().start(str(body.get("port") or ""), lane.id, ssid, password, lane.camera.ota_token,
                                         bool(body.get("static_ip")), use_address)
         except flasher.FlashError as e:
             return jsonify({"error": str(e)}), 400
@@ -652,10 +615,10 @@ def create_app(config_path: str | None = None) -> Flask:
             found = flasher.find_cameras(own)
             for c in found:
                 c["double"] = sum(o["lane"] == c["lane"] for o in found) > 1
-                lane = next((l for l in camera_lanes() if l["id"] == c["lane"]), None)
+                lane = next((l for l in camera_lanes() if l.id == c["lane"]), None)
                 c["used"] = bool(lane) and not c["double"]
-                if c["used"] and lane["camera"].url != c["url"]:
-                    log.info("Lane %d: camera found at %s (was %s)", c["lane"], c["url"], lane["camera"].url)
+                if c["used"] and lane.camera.url != c["url"]:
+                    log.info("Lane %d: camera found at %s (was %s)", c["lane"], c["url"], lane.camera.url)
                     use_address(c["lane"], c["url"])
             return found
 
@@ -782,20 +745,20 @@ def create_app(config_path: str | None = None) -> Flask:
             "calibre": info.get("calibre"),
             "distance_m": info.get("distance_m"),
             "camera_distance": camera_distance(lane_id, info),
-            "rotate": lane["camera"].rotate,
+            "rotate": lane.camera.rotate,
             "target": info.get("target_id") if lane_target(info) else None,
             "target_name": tr(lane_target(info).name) if lane_target(info) else None,
             "target_auto": target_auto(info),
             "card_id": card_id,
-            "busy": lane["lock"].locked(),      # a photo is being taken (shown on the watch page)
+            "busy": lane.busy,      # a photo is being taken (shown on the watch page)
             "series": storage.series_for_card(card_id) if card_id else [],
         })
 
     @app.get("/api/lanes/<int:lane_id>/camera")
     def api_camera_status(lane_id: int):
         lane = get_lane(lane_id)
-        state = lane["camera"].status()
-        if not state.get("online") and hasattr(lane["camera"], "url"):
+        state = lane.camera.status()
+        if not state.get("online") and lane.has_address:
             maybe_find({lane_id})
         return jsonify(state)
 
@@ -1058,7 +1021,7 @@ def create_app(config_path: str | None = None) -> Flask:
             scale, how = (others[len(others) // 2], "other lanes") if others else (LENS_SCALE, None)
         return {"m": round(scale / frame_scale, 2), "focus_m": focus_m, "calibrated": how}
 
-    def live_scale(lane: dict, info: dict, full: np.ndarray) -> float | None:
+    def live_scale(lane: Lane, info: dict, full: np.ndarray) -> float | None:
         """px/mm of the card in a whole frame, found again in every image of the Focus page (a quarter of the
         pixels is enough, ~0.03 s). None when the card is not found."""
         card = lane_card(info)
@@ -1079,7 +1042,7 @@ def create_app(config_path: str | None = None) -> Flask:
         Uses the scale of the last image on the Focus page when it is recent, else the one of Set up card."""
         lane = get_lane(lane_id)
         info = storage.lane(lane_id)
-        live = lane.get("live_scale")
+        live = lane.live_scale
         now_scale = live[0] if live and time.monotonic() - live[1] < 30 else info.get("frame_scale")
         value = (request.get_json(silent=True) or {}).get("measured_m")
         if value in (None, ""):
@@ -1126,12 +1089,9 @@ def create_app(config_path: str | None = None) -> Flask:
             rotate = rotation(value)
         except ValueError:
             abort(400, "Choose none, left, right or 180")
-        with lane["lock"]:                        # not halfway a photo
-            changed = rotate != lane["camera"].rotate
-            if changed:
-                storage.set_rotate(lane_id, rotate)
-                lane["camera"].rotate = rotate
-                lane["frame"] = None              # width and height may be swapped
+        changed = lane.set_rotate(rotate)
+        if changed:
+            storage.set_rotate(lane_id, rotate)
         return jsonify({"rotate": rotate, "changed": changed})
 
     @app.post("/api/lanes/<int:lane_id>/exposure")
@@ -1181,7 +1141,7 @@ def create_app(config_path: str | None = None) -> Flask:
     def api_update_firmware(lane_id: int):
         """Tell this lane's camera to fetch /firmware.bin from this server and install it."""
         lane = get_lane(lane_id)
-        camera = lane["camera"]
+        camera = lane.camera
         if not hasattr(camera, "update_firmware"):
             abort(400, "This lane has no real camera")
         info = firmware_info()
@@ -1190,9 +1150,9 @@ def create_app(config_path: str | None = None) -> Flask:
         port = request.environ.get("SERVER_PORT", "80")
         host = camera.local_address() + ("" if port == "80" else f":{port}")
         url = f"http://{host}/firmware.bin"
-        with lane["lock"]:                       # no photo during the update
+        with lane.lock:                       # no photo during the update
             result = camera.update_firmware(url)
-        lane["frame"] = None
+        lane.frame = None
         log.info("Lane %s: firmware %s installed from %s", lane_id, info["version"], url)
         return jsonify({**result, "version": info["version"]})
 
@@ -1248,7 +1208,7 @@ def create_app(config_path: str | None = None) -> Flask:
         img = np.ascontiguousarray(full[y:y + h, x:x + w])
         scale_now = live_scale(lane, info, full)
         if scale_now:
-            lane["live_scale"] = (scale_now, time.monotonic())
+            lane.live_scale = (scale_now, time.monotonic())
         score = vision.sharpness(img)
         ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])
         resp = app.response_class(buf.tobytes(), mimetype="image/jpeg")
@@ -1272,7 +1232,7 @@ def create_app(config_path: str | None = None) -> Flask:
         path = storage.path("lane%d" % lane_id, "preview.jpg")
         cv2.imwrite(str(path), result.image, [cv2.IMWRITE_JPEG_QUALITY, 92])
         h, w = result.image.shape
-        lane["frame"] = (w * result.scale, h * result.scale)
+        lane.frame = (w * result.scale, h * result.scale)
         card = lane_card(storage.lane(lane_id))
         try:
             found = vision.auto_corners(result.image, card.width_mm, card.height_mm, lane_bulls(storage.lane(lane_id), card))
@@ -1291,8 +1251,8 @@ def create_app(config_path: str | None = None) -> Flask:
         if not storage.get_corners(lane_id):
             abort(409, "Set up the card first: tap 'Set up card' and then the 4 corners.")
         shooter = (request.get_json(silent=True) or {}).get("shooter")
-        if hasattr(lane["camera"], "restart"):  # test folder: start again at the first photo
-            lane["camera"].restart()
+        if hasattr(lane.camera, "restart"):  # test folder: start again at the first photo
+            lane.camera.restart()
         card_id = storage.new_card(lane_id, shooter)
         result = _capture_series(lane, card_id, number=0)
         remove_old_cards()
@@ -1527,8 +1487,8 @@ def create_app(config_path: str | None = None) -> Flask:
         log.info("Lane %s, series %s edited: %d holes", lane_id, series["number"], len(new_holes))
         return jsonify(result)
 
-    def _capture_series(lane: dict, card_id: int, number: int, previous: dict | None = None) -> dict:
-        lane_id = lane["id"]
+    def _capture_series(lane: Lane, card_id: int, number: int, previous: dict | None = None) -> dict:
+        lane_id = lane.id
         info = storage.lane(lane_id)
         corners = info["corners"]
         card = lane_card(info)
@@ -1545,7 +1505,7 @@ def create_app(config_path: str | None = None) -> Flask:
             # clean card: the whole frame, to check where the card hangs now; then cut out the card
             result = capture(lane, None, info["exposure"])
             h, w = result.image.shape
-            lane["frame"] = (w, h)
+            lane.frame = (w, h)
             rec = recognise_card(lane_id, result.image, corners, card) if target_auto(info) and card_types else {}
             if rec:
                 meta["recognised"] = rec
