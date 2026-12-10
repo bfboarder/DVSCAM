@@ -85,3 +85,14 @@ def test_windows_only_things_are_hidden(admin):
     assert admin.get("/camera/new").status_code == 403
     assert admin.get("/settings").status_code == 403
     assert admin.post("/api/system/stop").status_code == 403
+
+
+def test_shut_down_asks_for_the_pin_first(anon, admin, app, monkeypatch):
+    """Not logged in: a link to log in instead of a Shut down button that would only ask for the PIN after the click."""
+    monkeypatch.setattr(type(app.extensions["dvscam"].host), "can_shut_down", property(lambda self: True))
+    page = anon.get("/").get_data(as_text=True)
+    assert 'id="btn-shutdown"' not in page and "Log in with the admin PIN" in page
+    page = admin.get("/").get_data(as_text=True)
+    assert 'id="btn-shutdown"' in page and "Log out (admin)" in page
+    r = anon.post("/admin", data={"pin": "1234", "next": "/?admin"})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/?admin")

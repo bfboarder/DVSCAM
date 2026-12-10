@@ -53,6 +53,9 @@
     {% if can_flash %}
     <p><a href="{{ url_for('system.new_camera_page') }}">New camera: flash over USB, or find cameras</a></p>
     {% endif %}
+    {% if (can_shutdown or can_stop) and need_pin %}
+    <p><a href="{{ url_for('pages.admin_login', next='/?admin') }}">Log in with the admin PIN</a> to {{ "shut down the Pi" if can_shutdown else "stop DVS CAM" }}</p>
+    {% else %}
     {% if can_shutdown %}
     <button id="btn-shutdown" type="button">Shut down Pi</button>
     <p id="shutdown-msg" class="muted" aria-live="polite"></p>
@@ -61,9 +64,15 @@
     <button id="btn-stop" type="button">Stop DVS CAM</button>
     <p id="stop-msg" class="muted" aria-live="polite"></p>
     {% endif %}
+    {% endif %}
+    {% if logged_in %}
+    <p><a href="{{ url_for('pages.admin_logout') }}">Log out (admin)</a></p>
+    {% endif %}
   </details>
 </main>
 <script>
+// back from logging in for the Admin block: show it open
+if (new URLSearchParams(location.search).has("admin")) document.getElementById("admin").open = true;
 // Windows version, on the PC itself: is this PC ready for a session (power, lid, wifi)?
 async function pcCheck() {
   try {
@@ -106,7 +115,7 @@ document.getElementById("btn-shutdown")?.addEventListener("click", async () => {
   const msg = document.getElementById("shutdown-msg");
   try {
     const r = await fetch("/api/system/shutdown", { method: "POST" });
-    if (r.status === 401) { location.href = "/admin?next=/"; return; }    // admin PIN first
+    if (r.status === 401) { location.href = "/admin?next=" + encodeURIComponent("/?admin"); return; }    // PIN expired: log in again
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
     document.getElementById("btn-shutdown").disabled = true;
@@ -120,7 +129,7 @@ document.getElementById("btn-stop")?.addEventListener("click", async () => {
   const msg = document.getElementById("stop-msg");
   try {
     const r = await fetch("/api/system/stop", { method: "POST" });
-    if (r.status === 401) { location.href = "/admin?next=/"; return; }    // admin PIN first
+    if (r.status === 401) { location.href = "/admin?next=" + encodeURIComponent("/?admin"); return; }    // PIN expired: log in again
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
     document.getElementById("btn-stop").disabled = true;

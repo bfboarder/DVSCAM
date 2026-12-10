@@ -37,7 +37,10 @@ def invitation() -> dict:
 def index():
     # the wifi QR code on the start page needs no PIN: whoever sees this page is on the wifi already
     host, address = site().host, request.remote_addr
+    pin = rng().admin_pin
     return render_template("index.html", lanes=rng().lanes.values(), invite=invitation(),
+                           # buttons that act at once (Shut down, Stop) need the PIN before the click, not after
+                           need_pin=bool(pin) and session.get("admin") != pin, logged_in=bool(pin) and session.get("admin") == pin,
                            can_shutdown=host.can_shut_down, can_stop=host.can_stop(address),
                            can_flash=host.can_flash(address), can_settings=host.can_settings(address))
 
