@@ -7,6 +7,8 @@ questions, bug reports, ideas, translations, card types and code.
 
 - Look at the [issues](https://github.com/bfboarder/DVSCAM/issues) and the
   [project board](https://github.com/users/bfboarder/projects/5) first: it may be known already.
+- **A question**, or want to show your setup or a card type? Use [Discussions](https://github.com/bfboarder/DVSCAM/discussions):
+  *Q&A* for questions, *Show and tell* for photos and cards.
 - **Bug:** open an issue with the *Bug* form. Say whether it runs on a Raspberry Pi or Windows, which version,
   what you did and what happened. A photo of the card, a screenshot or a few lines of the log help a lot.
 - **Idea:** open an issue with the *Idea* form. Say what you want to do at the range, not only how.
