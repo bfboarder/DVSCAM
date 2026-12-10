@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: A question
+    url: https://github.com/bfboarder/DVSCAM/discussions/categories/q-a
+    about: Ask it in Discussions (Q&A), not as an issue.
   - name: Security problem
     url: https://github.com/bfboarder/DVSCAM/security/advisories/new
     about: Please report security problems privately, not in a public issue.
