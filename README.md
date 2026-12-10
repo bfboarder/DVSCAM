@@ -9,7 +9,7 @@ from .177 up. Free and open source.
 <p align="center">
 <img src="docs/img/screen_lane.png" width="31%" alt="The lane page on a phone: the card with the new holes numbered and scored, the group size and the scope correction">
 &nbsp;
-<img src="hardware/housing/img/ball_mount_camera.png" width="36%" alt="The camera in its 3D-printed housing on a stand">
+<img src="hardware/housing/img/camera_printed.jpg" width="31%" alt="The camera in its 3D-printed housing on the ball-mount stand, in front of a target card">
 &nbsp;
 <img src="docs/img/screen_watch.png" width="27%" alt="The watch page: others follow the lane on their own phone">
 </p>
