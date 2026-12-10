@@ -109,7 +109,7 @@ blue one; see d. below). With the Pi on the internet:
 curl -fsSL https://raw.githubusercontent.com/bfboarder/DVSCAM/main/deploy/install.sh | sh
 ```
 
-This takes a few minutes and asks for a password for the wifi network `DVSCAM`. It installs the packages, puts the
+This takes a few minutes. It asks for your own password (for sudo) and for a new password for the wifi network `DVSCAM`. It installs the packages, puts the
 program in `~/dvscam` with settings for 6 lanes and a Demo lane, starts the service on port 80, allows the
 Shut down Pi button, sets up New camera, and makes the wifi network on the adapter. At the end it shows the address.
 Then go on with [Settings](#3-settings). Running it again is safe: it keeps your settings, photos and wifi network.

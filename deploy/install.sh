@@ -1,5 +1,5 @@
 #!/bin/sh
-# DVS CAM on a fresh Raspberry Pi (Raspberry Pi OS 64-bit, Bookworm or Trixie, Lite or desktop).
+# DVS CAM on a fresh Raspberry Pi (Raspberry Pi OS 64-bit, Trixie, Lite or desktop; Bookworm is not tested).
 # Run it as your normal user (not root), with the Pi on the internet:
 #
 #   curl -fsSL https://raw.githubusercontent.com/bfboarder/DVSCAM/main/deploy/install.sh | sh
