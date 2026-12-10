@@ -64,7 +64,8 @@ def write(path: Path, form: dict) -> dict:
     new = _check(form, config)
 
     for key in ("title", "subtitle", "keep_days", "port"):
-        text = set_line(text, key, new[key])
+        if new[key] is not None:                                # no port on the Pi: it is in the systemd service
+            text = set_line(text, key, new[key])
     if new["pin"] is not None:                                  # None = keep the PIN as it is
         text = set_line(text, "admin_pin", new["pin"] or None)
     text = set_block(text, "wifi", _wifi_block(config.get("wifi") or {}, new["wifi"]))
@@ -116,8 +117,8 @@ def _check(form: dict, config: dict) -> dict:
         return value
 
     new = {"title": text("title", 40, needed=True), "subtitle": text("subtitle", 80),
-           "keep_days": number("keep_days", 0, 3650), "port": number("port", 80, 65535)}
-    if 80 < new["port"] < 1024:
+           "keep_days": number("keep_days", 0, 3650), "port": number("port", 80, 65535) if "port" in form else None}
+    if new["port"] is not None and 80 < new["port"] < 1024:
         raise SettingsError("Use port 80, or a number from 1024 up (for example 8000)")
 
     new["pin"] = None
