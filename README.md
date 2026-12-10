@@ -1,5 +1,6 @@
 # DVS CAM
-n[![Tests](https://github.com/bfboarder/DVSCAM/actions/workflows/tests.yml/badge.svg)](https://github.com/bfboarder/DVSCAM/actions/workflows/tests.yml)
+
+[![Tests](https://github.com/bfboarder/DVSCAM/actions/workflows/tests.yml/badge.svg)](https://github.com/bfboarder/DVSCAM/actions/workflows/tests.yml)
 
 **Never walk 100 metres to check your target again.**
 
