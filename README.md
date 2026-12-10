@@ -1,4 +1,5 @@
 # DVS CAM
+n[![Tests](https://github.com/bfboarder/DVSCAM/actions/workflows/tests.yml/badge.svg)](https://github.com/bfboarder/DVSCAM/actions/workflows/tests.yml)
 
 **Never walk 100 metres to check your target again.**
 
@@ -14,8 +15,8 @@ from .177 up. Free and open source.
 <img src="docs/img/screen_watch.png" width="27%" alt="The watch page: others follow the lane on their own phone">
 </p>
 
-> **Status:** prototype, being tested on the range. What is being worked on is on the [project board](https://github.com/users/bfboarder/projects/5). See also the [roadmap](docs/reports/DVSCAM_roadmap.pdf),
-> the [white paper](docs/reports/DVSCAM_whitepaper.pdf) and the [test plan](docs/testplan.md).
+> **Status:** prototype, being tested on the range. What is being worked on is on the [project board](https://github.com/users/bfboarder/projects/5). See also the [roadmap](docs/reports/DVSCAM_roadmap.pdf)
+> and the [white paper](docs/reports/DVSCAM_whitepaper.pdf).
 
 ## Why I started this
 
@@ -148,9 +149,11 @@ in the Python files of `server/`.
 | `tools/check_i18n.py` | Check the translations in `server/i18n/`, or start a new language |
 | `examples/` | Generated example photos to try things right away |
 | `testdata/` | Put your own test photos here (not committed) |
-| `deploy/` | Start automatically on the Pi (systemd) |
+| `deploy/` | Raspberry Pi: install script (`install.sh`), systemd service, New camera on the Pi |
+| `tests/` | Automatic tests (`python -m pytest`), with recorded results in `tests/snapshots/` |
+| `.github/` | Issue and pull request templates, and the tests that run on every push |
 | `windows/` | Installer for a Windows PC |
-| `docs/` | [Installation and admin guide](docs/guide.md), test plan, images |
+| `docs/` | [Installation and admin guide](docs/guide.md), images |
 | `docs/reports/` | White paper and roadmap (PDF + the Python scripts that make them) |
 | `hardware/lens_extender/` | 3D-printed lens extender for the M12 lens (OpenSCAD, STL, generator) |
 | `hardware/housing/` | 3D-printed camera and Pi housing (the STL files are in the [release](https://github.com/bfboarder/DVSCAM/releases/latest)) |
