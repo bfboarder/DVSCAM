@@ -1,0 +1,26 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt "pytest>=8"
+      - name: Translations
+        run: python tools/check_i18n.py
+      - name: Tests
+        # the card recognition tests need testdata/cards (not in git) and are skipped here
+        run: python -m pytest -q
