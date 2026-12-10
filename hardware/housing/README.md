@@ -32,7 +32,7 @@ each lane, because the old card corners no longer fit.
 
 ### Upright version
 
-The same housing on its short side: antenna at the top, USB at the bottom. The lid
+The same housing on its short side (for the easier version without bolts, see [Ball mount](#ball-mount) below): antenna at the top, USB at the bottom. The lid
 (`dvscam_top.stl`) stays the same; the base and the stand are different:
 
 | File | Part |
@@ -48,7 +48,7 @@ Print both flat on their underside, as the files are.
 The photo is then landscape (2560 × 1920). Choose *180* for *Turn the photos* on the **Camera
 test** page (is the card upside down with your camera module? Then *none*), and run **Set up card** again.
 
-### Ball mount (being tested)
+### Ball mount
 
 Instead of the hinge with two bolts: an 18 mm ball on the side of the housing sits in a cup on a
 post of the stand. The cup is a collet: eight short segments around the ball and a ring with a coarse
@@ -86,6 +86,9 @@ The print files as they lie on the bed (cup, ring, base, lid, stand, and the two
 **Putting it together:** slide the cup into the groove of the post from the top, screw the ring
 onto the cup by about half a turn only, push the ball through the ring into the cup (it clicks in),
 aim the camera and screw the ring down (the last ~1/4 turn clamps).
+
+Printed and tested: the ball holds well with the ring tight. The photo is landscape, as with the upright version:
+choose *180* for *Turn the photos* on the **Camera test** page, and run **Set up card** again.
 
 Make them with `python make_ball_mount.py` (needs `dvscam_base.stl` in this
 folder and `pip install numpy manifold3d`). Print everything as the files are, in PETG, without support.
