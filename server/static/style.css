@@ -24,7 +24,7 @@ h2 { font-size: 18px; }
   align-content: center; gap: 2px; }
 .system { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
 .system button { font-size: 14px; }
-.system .low { color: #c62828; font-weight: 600; }
+.system .low, #disk.low { color: #c62828; font-weight: 600; }
 .lane-state { font-size: 13px; font-weight: 500; color: var(--muted); }
 .lane-btn.online { background: #e3f4ea; border: 2px solid var(--ok); }
 .lane-btn.online .lane-state { color: var(--ok); }

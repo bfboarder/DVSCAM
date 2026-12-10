@@ -2,11 +2,11 @@ DVS CAM is installed.
 
 Start it with the DVS CAM shortcut. The first time, the Settings page opens in your browser: fill in the name of your club, the number of lanes and a PIN. An icon appears next to the clock (perhaps behind the little arrow). Right-click the icon for the settings, the address for phones, "Start with Windows" and Quit.
 
-To stop: choose Quit at the icon, or Stop DVS CAM on the start page under Admin. Closing the browser does not stop it, so phones keep working.
+To stop: choose Quit at the icon, or Stop DVS CAM on the Admin page (start page -> Admin). Closing the browser does not stop it, so phones keep working.
 
 Try it without a camera: open the lane "Demo", tap Set up card, Save, New card and then Series done.
 
-A new camera: connect the board with a USB cable and choose New camera on the start page under Admin. It can use the wifi network of this PC.
+A new camera: connect the board with a USB cable and choose Admin -> New camera on the start page. It can use the wifi network of this PC.
 
 For a separate camera network, for example with a small travel router:
 - 2.4 GHz, WPA2 (AES); fill in its name and password at New camera, and choose the fixed address

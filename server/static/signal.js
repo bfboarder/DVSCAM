@@ -42,7 +42,7 @@
   async function refresh() {
     try {
       const r = await fetch("/api/signal", { cache: "no-store" });
-      if (r.status === 401) { location.href = "/admin?next=/signal"; return; }
+      if (r.status === 401) { location.href = "/admin/login?next=/signal"; return; }
       const body = await r.json();
       $("signal").replaceChildren(...body.lanes.map(row));
       if (!body.lanes.length) $("msg").textContent = "No lanes with a camera.";

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% include "_brand.html" %}
+<main class="wrap">
+  <header class="top">
+    <a href="{{ url_for('pages.index') }}" class="back" aria-label="Back to all lanes">&larr;</a>
+    <h1>Admin</h1>
+  </header>
+
+  <section class="panel">
+    <h2>Lanes</h2>
+    {% for lane in lanes %}
+    <p>{{ lane_name(lane) }}:
+      <a href="{{ url_for('pages.camera_page', lane_id=lane.id) }}">Camera test</a> ·
+      <a href="{{ url_for('pages.focus_page', lane_id=lane.id) }}">Focus</a></p>
+    {% endfor %}
+    <p><a href="{{ url_for('camera.signal_page') }}">Signal of the cameras</a>: for placing the cameras and the router</p>
+    {% if can_flash %}
+    <p><a href="{{ url_for('system.new_camera_page') }}">New camera</a>: flash a board over USB, or find cameras</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Range</h2>
+    <p><a href="{{ url_for('cards.cards_page') }}">Cards</a>: add your own card types</p>
+    <p><a href="{{ url_for('pages.poster_page') }}">Poster</a>: wifi and site QR codes to hang at the lanes</p>
+    {% if can_settings %}
+    <p><a href="{{ url_for('system.settings_page') }}">Settings</a>: name, logo, lanes, PIN, wifi</p>
+    {% endif %}
+    <p id="disk" class="muted"></p>
+  </section>
+
+  {% if can_shutdown or can_stop or logged_in %}
+  <section class="panel system-actions">
+    {% if can_shutdown %}
+    <p><button id="btn-shutdown" type="button">Shut down Pi</button></p>
+    <p id="shutdown-msg" class="muted" aria-live="polite"></p>
+    {% endif %}
+    {% if can_stop %}
+    <p><button id="btn-stop" type="button">Stop DVS CAM</button></p>
+    <p id="stop-msg" class="muted" aria-live="polite"></p>
+    {% endif %}
+    {% if logged_in %}
+    <p><a href="{{ url_for('pages.admin_logout') }}">Log out</a> <span class="muted small">(you stay logged in on this device for 12 hours)</span></p>
+    {% endif %}
+  </section>
+  {% endif %}
+</main>
+<script>
+// free space on the disk (SD card); red when it gets low
+fetch("/api/system/disk").then((r) => r.json()).then((d) => {
+  const el = document.getElementById("disk");
+  el.textContent = `Disk: ${d.free_gb} GB free of ${d.total_gb} GB` +
+    (d.keep_days > 0 ? ` · photos are kept for ${d.keep_days} days` : " · old photos are never removed");
+  el.classList.toggle("low", d.free_gb < 2);
+}).catch(() => {});
+
+// the login can expire while this page is open: log in again, then back here
+function loginAgain() { location.href = "/admin/login?next=/admin"; }
+
+document.getElementById("btn-shutdown")?.addEventListener("click", async () => {
+  if (!confirm("Shut down the Pi? All lanes stop working until it is switched on again.")) return;
+  const msg = document.getElementById("shutdown-msg");
+  try {
+    const r = await fetch("/api/system/shutdown", { method: "POST" });
+    if (r.status === 401) return loginAgain();
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
+    document.getElementById("btn-shutdown").disabled = true;
+    msg.textContent = "The Pi is shutting down. Wait until its green light has stopped blinking " +
+                      "(about 20 s) before you unplug the power.";
+  } catch (e) { msg.textContent = e.message; }
+});
+
+document.getElementById("btn-stop")?.addEventListener("click", async () => {
+  if (!confirm("Stop DVS CAM on this PC? All lanes stop working until you start it again.")) return;
+  const msg = document.getElementById("stop-msg");
+  try {
+    const r = await fetch("/api/system/stop", { method: "POST" });
+    if (r.status === 401) return loginAgain();
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
+    document.getElementById("btn-stop").disabled = true;
+    msg.textContent = "DVS CAM has stopped. Start it again with the DVS CAM shortcut. You can close this page.";
+  } catch (e) { msg.textContent = e.message; }
+});
+</script>
+</body>
+</html>

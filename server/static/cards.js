@@ -16,7 +16,7 @@
 
   async function api(url, options) {
     const r = await fetch(url, options);
-    if (r.status === 401) { location.href = "/admin?next=/cards"; throw new Error("PIN"); }
+    if (r.status === 401) { location.href = "/admin/login?next=/cards"; throw new Error("PIN"); }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(data.error || `Error ${r.status}`), { fields: data.fields });
     return data;
