@@ -75,7 +75,7 @@ flashed from the browser, with the board in the USB of the PC or the Pi. The [gu
 
 ## Installation and admin
 
-The **[installation and admin guide](docs/guide.md)** takes you from a Windows PC (one Setup file) or an empty Raspberry Pi to a working lane,
+The **[installation and admin guide](docs/guide.md)** takes you from a Windows PC (one Setup file) or an empty Raspberry Pi (one command) to a working lane,
 and covers flashing the cameras, updates, backups and solving problems.
 
 ## Hardware (per lane)
