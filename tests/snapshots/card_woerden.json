@@ -1,0 +1,205 @@
+{
+ "series": [
+  {
+   "calibrated": true,
+   "card_id": 1,
+   "holes": [],
+   "meta": {
+    "calibre": null,
+    "corners": [
+     [
+      700.0,
+      300.0
+     ],
+     [
+      1900.0,
+      320.0
+     ],
+     [
+      2050.0,
+      1650.0
+     ],
+     [
+      560.0,
+      1620.0
+     ]
+    ],
+    "hole_mm": 4.5,
+    "origin": [
+     520,
+     260
+    ],
+    "target": "knsa_100m_woerden"
+   },
+   "number": 0
+  },
+  {
+   "calibrated": true,
+   "card_id": 1,
+   "holes": [
+    {
+     "label": "3",
+     "manual": false,
+     "r_mm": 2.5,
+     "score": 3,
+     "x": false,
+     "x_mm": 300.1,
+     "y_mm": 100.1
+    },
+    {
+     "label": "2",
+     "manual": false,
+     "r_mm": 2.5,
+     "score": 2,
+     "x": false,
+     "x_mm": 150.0,
+     "y_mm": 325.1
+    }
+   ],
+   "meta": {
+    "calibre": null,
+    "corners": [
+     [
+      700.0,
+      300.0
+     ],
+     [
+      1900.0,
+      320.0
+     ],
+     [
+      2050.0,
+      1650.0
+     ],
+     [
+      560.0,
+      1620.0
+     ]
+    ],
+    "detect": {
+     "noise": 2.0,
+     "rejected": 0,
+     "threshold": 28
+    },
+    "group_mm": 270.5,
+    "hole_mm": 4.5,
+    "offset_mm": [
+     0.1,
+     -2.5
+    ],
+    "origin": [
+     520,
+     260
+    ],
+    "score": 5,
+    "target": "knsa_100m_woerden",
+    "x_count": 0
+   },
+   "number": 1
+  },
+  {
+   "calibrated": true,
+   "card_id": 1,
+   "holes": [
+    {
+     "label": "2",
+     "manual": false,
+     "r_mm": 2.5,
+     "score": 2,
+     "x": false,
+     "x_mm": 100.1,
+     "y_mm": 150.1
+    },
+    {
+     "label": "8",
+     "manual": false,
+     "r_mm": 2.5,
+     "score": 8,
+     "x": false,
+     "x_mm": 260.0,
+     "y_mm": 190.1
+    },
+    {
+     "label": "10",
+     "manual": false,
+     "r_mm": 2.5,
+     "score": 10,
+     "x": false,
+     "x_mm": 235.0,
+     "y_mm": 200.0
+    },
+    {
+     "label": "9",
+     "manual": false,
+     "r_mm": 2.7,
+     "score": 9,
+     "x": false,
+     "x_mm": 215.2,
+     "y_mm": 225.4
+    },
+    {
+     "label": "1",
+     "manual": false,
+     "r_mm": 2.5,
+     "score": 1,
+     "x": false,
+     "x_mm": 350.1,
+     "y_mm": 300.1
+    }
+   ],
+   "meta": {
+    "calibre": null,
+    "corners": [
+     [
+      700.0,
+      300.0
+     ],
+     [
+      1900.0,
+      320.0
+     ],
+     [
+      2050.0,
+      1650.0
+     ],
+     [
+      560.0,
+      1620.0
+     ]
+    ],
+    "detect": {
+     "noise": 2.0,
+     "rejected": 0,
+     "threshold": 28
+    },
+    "group_mm": 291.5,
+    "hole_mm": 4.5,
+    "offset_mm": [
+     7.1,
+     -3.0
+    ],
+    "origin": [
+     520,
+     260
+    ],
+    "score": 30,
+    "target": "knsa_100m_woerden",
+    "x_count": 0
+   },
+   "number": 2
+  }
+ ],
+ "setup": {
+  "bulls": [
+   [
+    224.6,
+    209.9,
+    99.9
+   ]
+  ],
+  "ok": true,
+  "px_per_mm": 2.5,
+  "recognised": null,
+  "wrong_card": null
+ }
+}

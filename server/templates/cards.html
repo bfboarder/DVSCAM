@@ -10,7 +10,7 @@
 {% include "_brand.html" %}
 <main class="wrap">
   <header class="top">
-    <a href="{{ url_for('index') }}" class="back" aria-label="{{ _("Back to all lanes") }}">&larr;</a>
+    <a href="{{ url_for('pages.index') }}" class="back" aria-label="{{ _("Back to all lanes") }}">&larr;</a>
     <h1>{{ _("Cards") }}</h1>
   </header>
   <p id="msg" class="card-msg" role="status" hidden></p>
@@ -22,7 +22,7 @@
       <ul class="card-list" id="own"></ul>
       <div class="actions"><button type="button" class="primary" id="btn-new">{{ _("New card type") }}</button></div>
       <div class="actions">
-        <a class="button" id="btn-export" href="{{ url_for('api_export_cards') }}" hidden>{{ _("Download all own cards") }}</a>
+        <a class="button" id="btn-export" href="{{ url_for('cards.api_export_cards') }}" hidden>{{ _("Download all own cards") }}</a>
         <button type="button" id="btn-import">{{ _("Add cards from a file") }}</button>
         <input type="file" id="file" accept=".json,application/json" hidden>
       </div>

@@ -12,7 +12,7 @@
 {% macro say(text) -%}
   {{ _(text, **kwargs) }}{% if lang != 'en' %}<span class="en" lang="en">{{ english(text, **kwargs) }}</span>{% endif %}
 {%- endmacro %}
-<p class="no-print admin-link"><a href="{{ url_for('index') }}">&larr; {{ _("Back to all lanes") }}</a> ·
+<p class="no-print admin-link"><a href="{{ url_for('pages.index') }}">&larr; {{ _("Back to all lanes") }}</a> ·
   <a href="#" onclick="window.print(); return false;">{{ _("Print this poster") }}</a></p>
 <main class="poster">
   <h1>{{ title }}</h1>

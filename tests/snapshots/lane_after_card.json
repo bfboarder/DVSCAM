@@ -1,0 +1,52 @@
+{
+ "bulls": [
+  [
+   225.0,
+   210.1,
+   100.1
+  ]
+ ],
+ "busy": false,
+ "calibre": null,
+ "camera_distance": {
+  "calibrated": null,
+  "focus_m": 2.5,
+  "m": 2.44
+ },
+ "card": {
+  "height_mm": 420,
+  "px_per_mm": 2.5,
+  "width_mm": 450
+ },
+ "card_id": 1,
+ "corners": [
+  [
+   700.0,
+   300.0
+  ],
+  [
+   1900.0,
+   320.0
+  ],
+  [
+   2050.0,
+   1650.0
+  ],
+  [
+   560.0,
+   1620.0
+  ]
+ ],
+ "dark_exposure": null,
+ "distance_m": null,
+ "exposure": {
+  "ae": -2
+ },
+ "hole_mm": 4.5,
+ "id": 1,
+ "name": "Lane 1",
+ "rotate": "none",
+ "target": null,
+ "target_auto": true,
+ "target_name": null
+}

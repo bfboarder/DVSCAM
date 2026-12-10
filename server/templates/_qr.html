@@ -2,5 +2,5 @@
 <div class="qr-box">
   <button id="btn-qr" type="button" class="edit-btn">{{ _("Show QR code to watch") }}</button>
   <img id="qr" class="qr" hidden alt="{{ _("QR code: open the watch page of {lane}", lane=lane_name(lane)) }}"
-       data-src="{{ url_for('watch_qr', lane_id=lane.id) }}">
+       data-src="{{ url_for('pages.watch_qr', lane_id=lane.id) }}">
 </div>

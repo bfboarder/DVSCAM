@@ -4,7 +4,7 @@
     python tools/check_i18n.py --new de   # start a new language: server/i18n/de.json with all texts, empty
 
 The texts are collected from the code: _("...") in the templates, T("...") in the JavaScript,
-tr("...") and abort(code, "...") in server/app.py, problem("...") in server/targets.py, and the card
+tr("...") and abort(code, "...") in the Python files of server/, problem("...") in server/targets.py, and the card
 names in server/targets.json.
 An empty translation counts as missing (the page then shows the English text).
 Exit code 1 when a language misses texts, so it can run before a release.
@@ -45,17 +45,18 @@ def collect() -> dict[str, str]:
     for f in sorted((SERVER / "static").glob("*.js")):
         for m in re.finditer(r"\bT\(\s*" + STRING, f.read_text(encoding="utf-8")):
             add(_unescape(m.group(1)), f.relative_to(ROOT).as_posix())
-    nodes = [n for f in ("app.py", "targets.py") for n in ast.walk(ast.parse((SERVER / f).read_text(encoding="utf-8")))]
-    for node in nodes:
+    nodes = [(f.relative_to(ROOT).as_posix(), n) for f in sorted(SERVER.rglob("*.py"))
+             for n in ast.walk(ast.parse(f.read_text(encoding="utf-8")))]
+    for where, node in nodes:
         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
             continue
         args = node.args
         if node.func.id == "problem" and args and isinstance(args[0], ast.Constant) and isinstance(args[0].value, str):
-            add(args[0].value, "server/targets.py")
+            add(args[0].value, where)
         if node.func.id == "tr" and args and isinstance(args[0], ast.Constant) and isinstance(args[0].value, str):
-            add(args[0].value, "server/app.py")
+            add(args[0].value, where)
         if node.func.id == "abort" and len(args) > 1 and isinstance(args[1], ast.Constant) and isinstance(args[1].value, str):
-            add(args[1].value, "server/app.py")
+            add(args[1].value, where)
     data = json.loads((SERVER / "targets.json").read_text(encoding="utf-8"))
     for t in data.get("targets") or []:
         for key in ("name", "outside_label"):

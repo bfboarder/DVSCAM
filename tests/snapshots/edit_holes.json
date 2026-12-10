@@ -1,0 +1,69 @@
+{
+ "annotated_path": "lane1/card1/s01_marked.jpg",
+ "card_id": 1,
+ "dark_path": null,
+ "holes": [
+  {
+   "label": "10x",
+   "manual": false,
+   "r_mm": 2.25,
+   "score": 10,
+   "x": true,
+   "x_mm": 225.0,
+   "y_mm": 210.0
+  },
+  {
+   "label": "2",
+   "manual": false,
+   "r_mm": 2.25,
+   "score": 2,
+   "x": false,
+   "x_mm": 150.0,
+   "y_mm": 325.1
+  }
+ ],
+ "id": 2,
+ "meta": {
+  "calibre": null,
+  "corners": [
+   [
+    700.0,
+    300.0
+   ],
+   [
+    1900.0,
+    320.0
+   ],
+   [
+    2050.0,
+    1650.0
+   ],
+   [
+    560.0,
+    1620.0
+   ]
+  ],
+  "detect": {
+   "noise": 2.0,
+   "rejected": 0,
+   "threshold": 28
+  },
+  "edited": true,
+  "group_mm": 137.4,
+  "hole_mm": 4.5,
+  "offset_mm": [
+   -37.5,
+   -57.5
+  ],
+  "origin": [
+   520,
+   260
+  ],
+  "score": 12,
+  "target": "knsa_100m_woerden",
+  "x_count": 1
+ },
+ "number": 1,
+ "raw_path": "lane1/card1/s01_raw.png",
+ "rect_path": "lane1/card1/s01_rect.png"
+}
