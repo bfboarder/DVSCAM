@@ -4,7 +4,7 @@
   const api = (path, opts = {}) => fetch(path, { headers: { "Content-Type": "application/json" }, ...opts })
     .then(async (r) => {
       const body = await r.json().catch(() => ({}));
-      if (r.status === 401) location.href = "/admin?next=/camera/new";
+      if (r.status === 401) location.href = "/admin/login?next=/camera/new";
       if (!r.ok) throw new Error(body.error || `Error ${r.status}`);
       return body;
     });

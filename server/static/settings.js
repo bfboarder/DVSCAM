@@ -7,7 +7,7 @@
 
   async function load() {
     const r = await fetch("/api/settings");
-    if (r.status === 401) { location.href = "/admin?next=" + encodeURIComponent(location.pathname + location.search); return; }
+    if (r.status === 401) { location.href = "/admin/login?next=" + encodeURIComponent(location.pathname + location.search); return; }
     const body = await r.json().catch(() => ({}));
     if (!r.ok) { $("msg").textContent = body.error || `Error ${r.status}`; $("msg").className = "error"; return; }
     info = body;
@@ -77,7 +77,7 @@
     try {
       const r = await fetch("/api/settings", { method: "POST", body: data });
       const body = await r.json().catch(() => ({}));
-      if (r.status === 401) { location.href = "/admin?next=/settings"; return; }
+      if (r.status === 401) { location.href = "/admin/login?next=/settings"; return; }
       if (!r.ok) throw new Error(body.error || `Error ${r.status}`);
       form.hidden = true;
       $("msg").className = "";

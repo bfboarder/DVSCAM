@@ -67,7 +67,7 @@ def anon(app):
 def admin(app):
     """A visitor who typed the PIN (the range officer)."""
     client = app.test_client()
-    assert client.post("/admin", data={"pin": PIN}).status_code == 302
+    assert client.post("/admin/login", data={"pin": PIN}).status_code == 302
     return client
 
 

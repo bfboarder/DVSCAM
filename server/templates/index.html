@@ -41,27 +41,8 @@
     </div>
   </details>
   <p class="help-link"><a href="{{ url_for('pages.help_page') }}">{{ _("How does it work?") }}</a></p>
-  <details class="system" id="admin">
-    <summary>Admin</summary>
-    <p id="disk" class="muted"></p>
-    <p><a href="{{ url_for('pages.poster_page') }}">Poster for the range (wifi and site QR codes)</a></p>
-    <p><a href="{{ url_for('cards.cards_page') }}">Cards: add your own card types</a></p>
-    <p><a href="{{ url_for('camera.signal_page') }}">Signal of the cameras: for placing the cameras and the router</a></p>
-    {% if can_settings %}
-    <p><a href="{{ url_for('system.settings_page') }}">Settings: name, logo, lanes, PIN</a></p>
-    {% endif %}
-    {% if can_flash %}
-    <p><a href="{{ url_for('system.new_camera_page') }}">New camera: flash over USB, or find cameras</a></p>
-    {% endif %}
-    {% if can_shutdown %}
-    <button id="btn-shutdown" type="button">Shut down Pi</button>
-    <p id="shutdown-msg" class="muted" aria-live="polite"></p>
-    {% endif %}
-    {% if can_stop %}
-    <button id="btn-stop" type="button">Stop DVS CAM</button>
-    <p id="stop-msg" class="muted" aria-live="polite"></p>
-    {% endif %}
-  </details>
+  <p class="system admin-link"><a class="button" href="{{ url_for('pages.admin_home') }}">Admin</a>
+    <span id="disk-low" class="low" hidden>The disk is nearly full: see Admin</span></p>
 </main>
 <script>
 // Windows version, on the PC itself: is this PC ready for a session (power, lid, wifi)?
@@ -92,41 +73,10 @@ async function refresh() {
 refresh();
 setInterval(refresh, 5000);
 
-// free space on the disk (SD card); red when it gets low
+// for the range officer: a warning when the disk (SD card) is nearly full
 fetch("/api/system/disk").then((r) => r.json()).then((d) => {
-  const el = document.getElementById("disk");
-  el.textContent = `Disk: ${d.free_gb} GB free of ${d.total_gb} GB` +
-    (d.keep_days > 0 ? ` · photos are kept for ${d.keep_days} days` : " · old photos are never removed");
-  el.classList.toggle("low", d.free_gb < 2);
-  if (d.free_gb < 2) document.getElementById("admin").open = true;   // nearly full: show it
+  document.getElementById("disk-low").hidden = d.free_gb >= 2;
 }).catch(() => {});
-
-document.getElementById("btn-shutdown")?.addEventListener("click", async () => {
-  if (!confirm("Shut down the Pi? All lanes stop working until it is switched on again.")) return;
-  const msg = document.getElementById("shutdown-msg");
-  try {
-    const r = await fetch("/api/system/shutdown", { method: "POST" });
-    if (r.status === 401) { location.href = "/admin?next=/"; return; }    // admin PIN first
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
-    document.getElementById("btn-shutdown").disabled = true;
-    msg.textContent = "The Pi is shutting down. Wait until its green light has stopped blinking " +
-                      "(about 20 s) before you unplug the power.";
-  } catch (e) { msg.textContent = e.message; }
-});
-
-document.getElementById("btn-stop")?.addEventListener("click", async () => {
-  if (!confirm("Stop DVS CAM on this PC? All lanes stop working until you start it again.")) return;
-  const msg = document.getElementById("stop-msg");
-  try {
-    const r = await fetch("/api/system/stop", { method: "POST" });
-    if (r.status === 401) { location.href = "/admin?next=/"; return; }    // admin PIN first
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
-    document.getElementById("btn-stop").disabled = true;
-    msg.textContent = "DVS CAM has stopped. Start it again with the DVS CAM shortcut. You can close this page.";
-  } catch (e) { msg.textContent = e.message; }
-});
 </script>
 </body>
 </html>

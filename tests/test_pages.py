@@ -5,7 +5,7 @@ import pytest
 
 SHOOTER_PAGES = ["/", "/help", "/lane/1", "/lane/1/watch", "/lane/2", "/lang/nl", "/lane/1/watch/qr.svg",
                  "/manifest.webmanifest", "/icon-192.png", "/api/lanes", "/api/lanes/1", "/api/system/disk"]
-ADMIN_PAGES = ["/lane/1/camera", "/lane/1/focus", "/poster", "/cards", "/signal", "/cards/export"]
+ADMIN_PAGES = ["/admin", "/lane/1/camera", "/lane/1/focus", "/poster", "/cards", "/signal", "/cards/export"]
 ADMIN_API_GET = ["/api/cards", "/api/signal"]
 
 
@@ -33,7 +33,7 @@ def test_admin_api_needs_the_pin(anon, admin):
 
 
 def test_wrong_pin(anon):
-    r = anon.post("/admin", data={"pin": "0000"})
+    r = anon.post("/admin/login", data={"pin": "0000"})
     assert r.status_code == 200
     assert anon.get("/lane/1/camera").status_code == 302
 
@@ -85,3 +85,16 @@ def test_windows_only_things_are_hidden(admin):
     assert admin.get("/camera/new").status_code == 403
     assert admin.get("/settings").status_code == 403
     assert admin.post("/api/system/stop").status_code == 403
+
+
+def test_admin_page(anon, admin, app, monkeypatch):
+    """The start page has only an Admin button; Shut down is on the admin page, behind the PIN, so one click works."""
+    monkeypatch.setattr(type(app.extensions["dvscam"].host), "can_shut_down", property(lambda self: True))
+    start = anon.get("/").get_data(as_text=True)
+    assert 'href="/admin"' in start and "btn-shutdown" not in start
+    r = anon.get("/admin")
+    assert r.status_code == 302 and "/admin/login" in r.headers["Location"]
+    page = admin.get("/admin").get_data(as_text=True)
+    assert 'id="btn-shutdown"' in page and "Log out" in page and "/lane/1/camera" in page
+    r = anon.post("/admin/login", data={"pin": "1234"})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/admin")

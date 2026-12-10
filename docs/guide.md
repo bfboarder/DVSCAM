@@ -310,7 +310,7 @@ on a big screen. That page cannot change anything.
 
 ## 7. Admin tasks
 
-Admin pages ask for the PIN once; the browser remembers it for 12 hours. On a shared screen, log out with `/admin/logout`.
+Start page → **Admin** asks for the PIN once; the browser remembers it for 12 hours. Everything for the range officer is on that page: Camera test and Focus per lane, Signal, New camera, Cards, Poster, Settings, the free disk space, and Shut down. On a shared screen, use **Log out** there.
 
 ### Your own cards
 
