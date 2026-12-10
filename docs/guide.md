@@ -102,20 +102,36 @@ Good to know: the firewall rule lets every device on the same network open the s
 Imager. Set a user name and password, your home wifi and SSH there. Lite is enough; choose the desktop version
 for a screen at the range. Start the Pi and log in.
 
-**2. Install the software.** Everything comes from apt:
+**2. Install it with one command.** Put the USB wifi adapter in a **USB 2 port** first (the black one, not the
+blue one; see d. below). With the Pi on the internet:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bfboarder/DVSCAM/main/deploy/install.sh | sh
+```
+
+This takes a few minutes and asks for a password for the wifi network `DVSCAM`. It installs the packages, puts the
+program in `~/dvscam` with settings for 6 lanes and a Demo lane, starts the service on port 80, allows the
+Shut down Pi button, sets up New camera, and makes the wifi network on the adapter. At the end it shows the address.
+Then go on with [Settings](#3-settings). Running it again is safe: it keeps your settings, photos and wifi network.
+Without New camera or without the wifi network: add `-s -- --no-flasher` or `-s -- --no-ap` after `sh`.
+
+**Or by hand**, step by step (this is what the script does):
+
+**a. Install the software.** Everything comes from apt:
 
 ```bash
 sudo apt update
 sudo apt install -y git python3-flask python3-opencv python3-numpy python3-yaml python3-requests
 git clone https://github.com/bfboarder/DVSCAM.git ~/dvscam
 cd ~/dvscam
-cp config.example.yaml config.yaml
+cp deploy/config.pi.yaml config.yaml          # 6 lanes and a Demo lane
+mkdir -p demo_photos && cp examples/*.jpg demo_photos/
 python3 -m server
 ```
 
 Open `http://<address of the Pi>:8000` on another device. Do you see the site? Stop it with Ctrl+C.
 
-**3. Start it automatically**, on port 80, so the address needs no number:
+**b. Start it automatically**, on port 80, so the address needs no number:
 
 ```bash
 sed "s/USER/$USER/g" deploy/dvscam.service | sudo tee /etc/systemd/system/dvscam.service
@@ -123,14 +139,14 @@ sudo systemctl enable --now dvscam
 systemctl status dvscam          # should say "active (running)"
 ```
 
-**4. Allow the Shut down Pi button** (recommended: pulling the plug can damage the SD card). The server may run only this one command:
+**c. Allow the Shut down Pi button** (recommended: pulling the plug can damage the SD card). The server may run only this one command:
 
 ```bash
 sed "s/USER/$USER/g" deploy/dvscam-shutdown.sudoers | sudo tee /etc/sudoers.d/dvscam-shutdown
 sudo chmod 440 /etc/sudoers.d/dvscam-shutdown
 ```
 
-**5. Make the wifi network.** Put the USB wifi adapter (tested: BrosTrend AXE3000) in a **USB 2 port**: the black one, not the blue one. In a
+**d. Make the wifi network.** Put the USB wifi adapter (tested: BrosTrend AXE3000) in a **USB 2 port**: the black one, not the blue one. In a
 USB 3 port the Pi 5 said the network was up, but nothing was sent. `nmcli device` shows the name of the adapter;
 below it is `wlan1`. Choose your own password:
 
@@ -153,7 +169,7 @@ Join the network `DVSCAM` with your phone and open `http://192.168.0.1`.
   (`ip link`): `sudo nmcli con modify dvscam-ap connection.interface-name "" wifi.mac-address <MAC>`.
 - A USB extension cable puts the antenna higher and away from the Pi.
 
-**6. New camera** (recommended): flash new camera boards from the website, with the board in the Pi's USB.
+**e. New camera** (recommended): flash new camera boards from the website, with the board in the Pi's USB.
 This puts esptool and the camera firmware in `~/dvscam/flasher` (needs the internet, about 45 MB):
 
 ```bash
@@ -211,7 +227,7 @@ Every new board needs this once, over USB. It gives the board its lane number an
 ### From the browser
 
 On the **Windows version**: on the PC itself. On the **Pi**: from any phone or PC, behind the PIN, with the board in the
-Pi's USB (after [step 6](#raspberry-pi) of the Pi installation). Without that step, a Pi can also use the Windows
+Pi's USB (set up by the install script, or by hand in [step e](#raspberry-pi)). Without that step, a Pi can also use the Windows
 version on any PC, only for this.
 
 1. Connect the antenna, then the USB cable. Two USB sockets on the board? Use the one marked **UART** or **COM**.
@@ -313,7 +329,7 @@ Make a backup first (below).
 
 Only needed when there is new firmware. The cameras keep their lane number and wifi.
 
-1. Get the file `firmware.bin`: in `dvscam-camera-firmware.zip` of the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest), on the Pi in `~/dvscam/flasher/firmware` (step 6), in the Windows version in `C:\Program Files\DVSCAM\_internal\firmware`, or build it with `pio run -e ota`.
+1. Get the file `firmware.bin`: in `dvscam-camera-firmware.zip` of the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest), on the Pi in `~/dvscam/flasher/firmware`, in the Windows version in `C:\Program Files\DVSCAM\_internal\firmware`, or build it with `pio run -e ota`.
 2. **Camera test** of any lane → **Firmware** → choose the file → **Upload**. Once is enough for all lanes.
 3. Per lane: **Update firmware**. The camera is back after about 15 seconds. Try one lane first.
 
