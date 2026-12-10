@@ -1,0 +1,47 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! A security problem? Please use a private report instead (see SECURITY.md).
+  - type: dropdown
+    id: base
+    attributes:
+      label: Base unit
+      options:
+        - Windows PC
+        - Raspberry Pi 5
+        - Raspberry Pi 4
+        - Raspberry Pi 3B+
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release (for example v0.5.0, or the Setup file name), or the commit.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: At the range
+      description: Card type, distance camera to card, calibre, light, camera board. Leave out what does not matter.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: 'A few lines of the log. Pi: journalctl -u dvscam -n 50. Windows: dvscam.log in C:\ProgramData\DVSCAM (icon next to the clock -> Folder with settings and photos). Remove passwords.'
+      render: text
+  - type: markdown
+    attributes:
+      value: A photo of the card or a screenshot helps a lot; you can drop it in the box above.
