@@ -1,0 +1,98 @@
+"""A whole card on lane 1 with the example photos: Set up card, New card, two times Series done, Edit holes."""
+from __future__ import annotations
+
+from conftest import CORNERS
+
+# changes from run to run, or a path: left out of the recorded results
+VARIABLE = {"seconds", "total_seconds", "kbytes", "annotated", "raw", "created", "image"}
+
+
+def clean(data):
+    if isinstance(data, dict):
+        return {k: clean(v) for k, v in data.items() if k not in VARIABLE}
+    if isinstance(data, list):
+        return [clean(v) for v in data]
+    return data
+
+
+def set_up(client, target: str | None = None) -> dict:
+    r = client.post("/api/lanes/1/preview")
+    assert r.status_code == 200, r.text
+    if target:
+        assert client.post("/api/lanes/1/target", json={"target": target}).status_code == 200
+    r = client.post("/api/lanes/1/corners", json={"corners": CORNERS})
+    assert r.status_code == 200, r.text
+    return r.json
+
+
+def play_card(client) -> list[dict]:
+    series = []
+    for path in ["/api/lanes/1/card", "/api/lanes/1/series", "/api/lanes/1/series"]:
+        r = client.post(path, json={})
+        assert r.status_code == 200, r.text
+        series.append(r.json)
+    return series
+
+
+def test_preview_finds_the_card(anon, snapshot):
+    r = anon.post("/api/lanes/1/preview")
+    assert r.status_code == 200
+    data = r.json
+    assert data["scale"] == 2 and data["auto"]["method"] == "edge"
+    snapshot("preview", clean({k: v for k, v in data.items() if k != "image"}))
+
+
+def test_series_need_a_card(anon):
+    assert anon.post("/api/lanes/1/card", json={}).status_code == 409       # no corners yet
+    set_up(anon)
+    assert anon.post("/api/lanes/1/series", json={}).status_code == 409     # no card yet
+
+
+def test_whole_card_free_size(anon, snapshot):
+    setup = set_up(anon)
+    assert setup["px_per_mm"] == 2.5
+    card, s1, s2 = play_card(anon)
+    assert [len(s["holes"]) for s in (card, s1, s2)] == [0, 2, 5]
+    assert [s["number"] for s in (card, s1, s2)] == [0, 1, 2]
+    assert all(h["score"] is None for h in s1["holes"] + s2["holes"])     # free size: no score
+    snapshot("card_free_size", clean({"setup": setup, "series": [card, s1, s2]}))
+
+    lane = anon.get("/api/lanes/1").json
+    assert lane["card_id"] == card["card_id"] and len(lane["series"]) == 3
+    snapshot("lane_after_card", clean({k: v for k, v in lane.items() if k != "series"}))
+
+
+def test_whole_card_with_score(anon, snapshot):
+    setup = set_up(anon, "knsa_100m_woerden")
+    card, s1, s2 = play_card(anon)
+    assert [len(s["holes"]) for s in (s1, s2)] == [2, 5]
+    assert all(h["score"] is not None for h in s1["holes"] + s2["holes"])
+    snapshot("card_woerden", clean({"setup": setup, "series": [card, s1, s2]}))
+
+
+def test_edit_holes(anon, snapshot):
+    set_up(anon, "knsa_100m_woerden")
+    card, s1, s2 = play_card(anon)
+    holes = [{"x_mm": h["x_mm"], "y_mm": h["y_mm"]} for h in s1["holes"]][1:] + [{"x_mm": 225.0, "y_mm": 210.0}]
+    sid = anon.get("/api/lanes/1").json["series"][1]["id"]
+    r = anon.post(f"/api/lanes/1/series/{sid}/holes", json={"holes": holes})
+    assert r.status_code == 200, r.text
+    snapshot("edit_holes", clean(r.json))
+    assert anon.post(f"/api/lanes/1/series/{sid}/holes", json={"holes": [{"x_mm": -5, "y_mm": 10}]}).status_code == 400
+
+
+def test_calibre_changes_hole_size(anon):
+    set_up(anon)
+    r = anon.post("/api/lanes/1/calibre", json={"name": ".22 LR", "hole_mm": 5.6})
+    assert r.status_code == 200, r.text
+    lane = anon.get("/api/lanes/1").json
+    assert lane["hole_mm"] == 5.6 and lane["calibre"] == ".22 LR"
+    assert anon.post("/api/lanes/1/calibre", json={"hole_mm": 40}).status_code == 400
+
+
+def test_new_card_starts_again(anon):
+    set_up(anon)
+    first = play_card(anon)
+    second = play_card(anon)
+    assert second[0]["card_id"] == first[0]["card_id"] + 1
+    assert [len(s["holes"]) for s in second] == [0, 2, 5]
