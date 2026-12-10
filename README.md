@@ -85,7 +85,7 @@ and covers flashing the cameras, updates, backups and solving problems.
 | Camera | ESP32-S3 N16R8 with OV5640 (Freenove/ESP32-S3-EYE pinout), e.g. Otronic OT7110 |
 | Lens | M12 × 0.5, 12 mm, in a printed lens extender (`hardware/lens_extender/`) |
 | Power | 4 × AA NiMH 2800 mAh, straight on 5 V (no alkaline: the voltage is too high) |
-| Housing | 3D print (PETG) on a stand with a ball mount (being tested), no bolts or glue; STL files in the [release](https://github.com/bfboarder/DVSCAM/releases/latest), see [`hardware/housing/`](hardware/housing/); the camera sits turned: choose *Turn the photos* on the Camera test page, or `rotate` in `config.yaml` |
+| Housing | 3D print (PETG) on a stand with a ball mount, no bolts or glue; STL files in the [release](https://github.com/bfboarder/DVSCAM/releases/latest), see [`hardware/housing/`](hardware/housing/); the camera sits turned: choose *Turn the photos* on the Camera test page, or `rotate` in `config.yaml` |
 
 Base unit: a Windows 10 or 11 laptop with a small 2.4 GHz travel router (on a USB box with 4 × AA NiMH, so no lithium on
 the range; being tested). Or a Raspberry Pi 3B+ (1 GB is enough: a series takes ~1.5 s) with Raspberry Pi OS Lite 64-bit,
