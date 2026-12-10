@@ -526,15 +526,73 @@ def create_app(config_path: str | None = None) -> Flask:
         app.config["STOP_PROGRAM"]()
         return jsonify({"ok": True})
 
-    # ---- a new camera (Windows version): put the firmware on it over USB --------------------------------
-    # windows/launcher.py sets FLASHER, PC_WIFI and PC_ADDRESS. Only on the PC itself: the USB cable is there,
-    # and the wifi password must not go over the network.
+    # ---- a new camera: put the firmware on it over USB ---------------------------------------------------
+    # Windows: windows/launcher.py sets FLASHER, PC_WIFI and PC_ADDRESS. Only on the PC itself: the USB cable is there,
+    # and the wifi password Windows knows must not go over the network.
+    # Raspberry Pi: the board goes into the Pi's USB. esptool and the firmware are in flasher/ next to server/
+    # (deploy/install_flasher.sh); the wifi is the access point from config.yaml. From any phone, behind the PIN.
+    pi_tools: dict = {}
+
+    def get_flasher():
+        if "FLASHER" in app.config:
+            return app.config["FLASHER"]
+        if not on_pi_service():
+            return None
+        if "flasher" not in pi_tools:
+            pi_tools["flasher"] = pi_flasher()
+        return pi_tools["flasher"]
+
+    def pi_flasher():
+        lib, firmware = ROOT / "flasher" / "python", ROOT / "flasher" / "firmware"
+        if lib.is_dir() and str(lib) not in sys.path:
+            sys.path.append(str(lib))                 # after the packages from apt
+        try:
+            import esp_idf_nvs_partition_gen  # noqa: F401
+            import esptool  # noqa: F401
+            import serial  # noqa: F401
+        except ImportError:
+            log.info("New camera: no esptool (deploy/install_flasher.sh)")
+            return None
+        tool = flasher.Flasher(firmware)
+        if not tool.available():
+            log.info("New camera: no firmware in %s (deploy/install_flasher.sh)", firmware)
+            return None
+        return tool
+
+    def flash_wifi() -> dict:
+        """The wifi the cameras use: the PC's own (Windows), or the Pi's access point (wifi: in config.yaml)."""
+        if "PC_WIFI" in app.config:
+            return app.config["PC_WIFI"]() or {}
+        return {"ssid": wifi.get("ssid"), "password": str(wifi["password"]) if wifi.get("password") else None}
+
+    def own_address() -> str | None:
+        """This computer's address on the camera network."""
+        if "PC_ADDRESS" in app.config:
+            return app.config["PC_ADDRESS"]()
+        import socket
+        for lane in camera_lanes():                   # the Pi: the address it uses to reach a camera
+            host = lane["camera"].url.split("//", 1)[-1].split("/")[0].split(":")[0]
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                    s.connect((host, 80))             # sends nothing
+                    mine = s.getsockname()[0]
+            except OSError:
+                continue
+            if mine.rsplit(".", 1)[0] == host.rsplit(".", 1)[0]:
+                return mine
+        return None
+
     def can_flash() -> bool:
-        return "FLASHER" in app.config and app.config["IS_THIS_PC"](request.remote_addr)
+        if get_flasher() is None:
+            return False
+        return "FLASHER" not in app.config or app.config["IS_THIS_PC"](request.remote_addr)
 
     def need_flash() -> None:
-        if not can_flash():
-            abort(403, "This only works on the PC that runs DVS CAM")
+        if can_flash():
+            return
+        if on_pi_service():
+            abort(403, "First put esptool and the firmware on the Pi: see docs/guide.md, New camera")
+        abort(403, "This only works on the PC that runs DVS CAM")
 
     def camera_lanes() -> list[dict]:
         return [l for l in lanes.values() if hasattr(l["camera"], "url")]
@@ -551,17 +609,17 @@ def create_app(config_path: str | None = None) -> Flask:
     @app.get("/camera/new")
     def new_camera_page():
         need_flash()
-        return render_template("new_camera.html", title=title)
+        return render_template("new_camera.html", title=title, pi="FLASHER" not in app.config)
 
     @app.get("/api/flash")
     def api_flash_info():
         """What the page needs; with ?job only how far the flashing is."""
         need_flash()
-        job = app.config["FLASHER"].state()
+        job = get_flasher().state()
         if "job" in request.args:
             return jsonify({"job": job})
-        wifi_now = app.config["PC_WIFI"]() or {}
-        return jsonify({"job": job, "ports": app.config["FLASHER"].ports(), "address": app.config["PC_ADDRESS"](),
+        wifi_now = flash_wifi()
+        return jsonify({"job": job, "ports": get_flasher().ports(), "address": own_address(), "pi": "FLASHER" not in app.config,
                         "wifi": {"ssid": wifi_now.get("ssid"), "band": wifi_now.get("band"),
                                  "has_password": wifi_now.get("password") is not None},     # never the password itself
                         "lanes": [{"id": l["id"], "name": lane_name(l), "url": l["camera"].url} for l in camera_lanes()]})
@@ -574,20 +632,22 @@ def create_app(config_path: str | None = None) -> Flask:
         if lane is None:
             abort(400, "Choose a lane")
         ssid, password = str(body.get("ssid") or ""), str(body.get("password") or "")
-        if body.get("pc_password"):                       # the password Windows keeps for this network
-            now = app.config["PC_WIFI"]() or {}
+        if body.get("pc_password"):                       # the password Windows keeps, or the one in config.yaml
+            now = flash_wifi()
             if now.get("ssid") != ssid or now.get("password") is None:
-                abort(409, "This PC is no longer on that wifi network: type the password")
+                if "FLASHER" in app.config:
+                    abort(409, "This PC is no longer on that wifi network: type the password")
+                abort(409, "Type the password of the wifi network")
             password = now["password"]
         try:
-            app.config["FLASHER"].start(str(body.get("port") or ""), lane["id"], ssid, password, lane["camera"].ota_token,
+            get_flasher().start(str(body.get("port") or ""), lane["id"], ssid, password, lane["camera"].ota_token,
                                         bool(body.get("static_ip")), use_address)
         except flasher.FlashError as e:
             return jsonify({"error": str(e)}), 400
         return jsonify({"ok": True})
 
     def find_and_use(own: str) -> list[dict]:
-        """Look for the cameras on the network of this PC and use their addresses (a router can give out new ones)."""
+        """Look for the cameras on the camera network and use their addresses (a router can give out new ones)."""
         with finding:
             found = flasher.find_cameras(own)
             for c in found:
@@ -633,9 +693,11 @@ def create_app(config_path: str | None = None) -> Flask:
     def api_find_cameras():
         """Look for cameras on this PC's network and use their addresses (a router can give out new ones)."""
         need_flash()
-        own = app.config["PC_ADDRESS"]()
+        own = own_address()
         if not own:
-            abort(409, "This PC is not on a network")
+            if "FLASHER" in app.config:
+                abort(409, "This PC is not on a network")
+            abort(409, "The Pi is not on the network of the cameras. Is its access point on?")
         return jsonify({"found": find_and_use(own)})
 
     # ---- Settings: name, logo, lanes, PIN, wifi in a form instead of config.yaml -----------------------------

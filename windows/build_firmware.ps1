@@ -24,3 +24,5 @@ if ($LASTEXITCODE -ne 0) { throw "Building the firmware failed" }
 $bin = Join-Path $work ".pio\build\ota"
 Copy-Item (Join-Path $bin "bootloader.bin"), (Join-Path $bin "partitions.bin"), (Join-Path $bin "firmware.bin") $out -Force
 Copy-Item "$env:USERPROFILE\.platformio\packages\framework-arduinoespressif32\tools\partitions\boot_app0.bin" $out -Force
+# the same files for the Pi (deploy/install_flasher.sh): put this zip in the release
+Compress-Archive -Path (Join-Path $out "*.bin") -DestinationPath (Join-Path $build "dvscam-camera-firmware.zip") -Force

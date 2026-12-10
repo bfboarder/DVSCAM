@@ -153,6 +153,17 @@ Join the network `DVSCAM` with your phone and open `http://192.168.0.1`.
   (`ip link`): `sudo nmcli con modify dvscam-ap connection.interface-name "" wifi.mac-address <MAC>`.
 - A USB extension cable puts the antenna higher and away from the Pi.
 
+**6. New camera** (recommended): flash new camera boards from the website, with the board in the Pi's USB.
+This puts esptool and the camera firmware in `~/dvscam/flasher` (needs the internet, about 45 MB):
+
+```bash
+sudo apt install -y python3-venv
+cd ~/dvscam && sh deploy/install_flasher.sh
+sudo systemctl restart dvscam
+```
+
+Your user must be in the group `dialout` (it usually is; the script says so if not).
+
 ## 3. Settings
 
 **The Settings page.** Start page → Admin → *Settings* (Windows: also the icon next to the clock → *Settings*). On
@@ -197,29 +208,32 @@ and do not make the site reachable from the internet.
 
 Every new board needs this once, over USB. It gives the board its lane number and wifi network.
 
-### From the browser (Windows version)
+### From the browser
 
-Also the easiest way when your server is a Pi: install the Windows version on any PC, and use it only for this.
+On the **Windows version**: on the PC itself. On the **Pi**: from any phone or PC, behind the PIN, with the board in the
+Pi's USB (after [step 6](#raspberry-pi) of the Pi installation). Without that step, a Pi can also use the Windows
+version on any PC, only for this.
 
 1. Connect the antenna, then the USB cable. Two USB sockets on the board? Use the one marked **UART** or **COM**.
-2. On that PC, open the start page → **Admin** → **New camera**. The board appears in the list by itself.
+2. Open the start page → **Admin** → **New camera**. The board appears in the list by itself.
 3. Choose the lane, the wifi network and the kind of address:
 
    | Your server | Wifi network | Address |
    |---|---|---|
-   | Pi | `DVSCAM`, with the password you chose for it | *Fixed* |
+   | Pi, board in the Pi | `DVSCAM` is filled in; leave the password empty to use the one in **Settings** (`wifi:` in `config.yaml`) | *Fixed* |
+   | Pi, board in a Windows PC | `DVSCAM`, with the password you chose for it | *Fixed* |
    | Windows PC with its own router (192.168.0.x) | the network of that router | *Fixed* |
    | Windows PC on a home network | already filled in; leave the password empty to use the one Windows knows | *From the router* |
 
 4. Click **Flash the camera**. This replaces everything on the board. It takes about a minute.
 5. Wait for **The camera is ready**. Put a label with the lane number on the camera.
 
-Flashing for the Pi while the PC is on another network? Then the page says that this PC cannot reach the camera. That is normal:
+Flashing for the Pi on a Windows PC that is on another network? Then the page says that this PC cannot reach the camera. That is normal:
 check on the Pi's site that the lane turns green.
 
 ### With PlatformIO
 
-For developers, or without a Windows PC: see [the firmware README](../esp32_arduino/README.md).
+For developers: see [the firmware README](../esp32_arduino/README.md).
 
 ## 5. Place and set up a camera
 
@@ -292,13 +306,14 @@ Start page → **Admin** → **Cards**: add, copy and change card types, and sha
 Make a backup first (below).
 
 - **Pi:** connect it to the internet, then `cd ~/dvscam && git pull && sudo systemctl restart dvscam`.
+  For the newest camera firmware on **New camera**, also run `sh deploy/install_flasher.sh` again before the restart.
 - **Windows:** run the new Setup. Settings, photos and cards stay.
 
 ### Update the cameras over wifi
 
 Only needed when there is new firmware. The cameras keep their lane number and wifi.
 
-1. Get the file `firmware.bin`: the Windows version has it in `C:\Program Files\DVSCAM\_internal\firmware`, or build it with `pio run -e ota`.
+1. Get the file `firmware.bin`: in `dvscam-camera-firmware.zip` of the [latest release](https://github.com/bfboarder/DVSCAM/releases/latest), on the Pi in `~/dvscam/flasher/firmware` (step 6), in the Windows version in `C:\Program Files\DVSCAM\_internal\firmware`, or build it with `pio run -e ota`.
 2. **Camera test** of any lane → **Firmware** → choose the file → **Upload**. Once is enough for all lanes.
 3. Per lane: **Update firmware**. The camera is back after about 15 seconds. Try one lane first.
 
@@ -365,7 +380,7 @@ yourself if you do not need them.
 
 | Problem | What to do |
 |---|---|
-| No board found | Try another cable: some only charge. Windows may need the driver of the USB chip (CH343 or CH340, from wch-ic.com) |
+| No board found | Try another cable: some only charge. On a Pi: is your user in the group `dialout`? Windows may need the driver of the USB chip (CH343 or CH340, from wch-ic.com) |
 | The board does not answer | Hold BOOT, press RST (or EN) once, let go of BOOT, and try again |
 | The port is in use | Close other programs that use it, such as the Serial Monitor in VS Code |
 | It cannot join the wifi | Check the name and the password (capitals count), the antenna, and that the network sends on 2.4 GHz |

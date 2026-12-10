@@ -68,7 +68,8 @@ class Flasher:
     def ports(self) -> list[dict]:
         from serial.tools import list_ports
         found = [{"port": p.device, "name": p.description or p.device, "board": p.vid in KNOWN_CHIPS,
-                  "native": p.vid == NATIVE_USB} for p in list_ports.comports()]
+                  "native": p.vid == NATIVE_USB} for p in list_ports.comports()
+                 if p.vid is not None]           # only USB: not the Pi's own serial ports, or COM1 of a PC
         return sorted(found, key=lambda p: (not p["board"], p["native"], p["port"]))
 
     def state(self) -> dict:

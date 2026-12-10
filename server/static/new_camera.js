@@ -1,4 +1,4 @@
-// Flash a new camera over USB (only on the PC that runs DVS CAM), and find cameras on the network.
+// Flash a new camera over USB (on the PC that runs DVS CAM, or on the Pi), and find cameras on the network.
 (() => {
   const $ = (id) => document.getElementById(id);
   const api = (path, opts = {}) => fetch(path, { headers: { "Content-Type": "application/json" }, ...opts })
@@ -24,18 +24,21 @@
   const addressKind = () => document.querySelector("input[name=address]:checked")?.value;
   const setAddressKind = (kind) => { document.querySelector(`input[name=address][value=${kind}]`).checked = true; };
 
-  // the empty password field means: use the password Windows has for this network
+  // the empty password field means: use the password Windows has for this network (on the Pi: the one in Settings)
+  const pc = () => (info.pi ? "the Pi" : "this PC");
+  const Pc = () => (info.pi ? "The Pi" : "This PC");
   const usesPcPassword = () => info.wifi.has_password && $("ssid").value === info.wifi.ssid && !$("password").value;
 
   function wifiText() {
     const onPc = info.wifi.ssid && $("ssid").value === info.wifi.ssid;
     const parts = [];
-    $("password").placeholder = usesPcPassword() ? "The password this PC uses" : "";
-    if (onPc && info.wifi.has_password) parts.push("Leave the password empty to use the one this PC has for this network.");
+    $("password").placeholder = !usesPcPassword() ? "" : info.pi ? "The password in Settings" : "The password this PC uses";
+    if (onPc && info.wifi.has_password) parts.push(info.pi ? "Leave the password empty to use the one of the Pi's wifi (Settings)."
+      : "Leave the password empty to use the one this PC has for this network.");
     if (onPc && info.wifi.band === "5") parts.push("This PC is on 5 GHz. The camera can only use 2.4 GHz: fine when the router sends both under the same name.");
     $("wifi-msg").textContent = parts.join(" ");
     $("btn-pc-wifi").hidden = !info.wifi.ssid || onPc;
-    $("btn-pc-wifi").textContent = `Use the network of this PC: ${info.wifi.ssid}`;
+    $("btn-pc-wifi").textContent = `Use the network of ${pc()}: ${info.wifi.ssid}`;
     $("fixed").textContent = `192.168.0.${100 + Number($("lane").value || 1)}`;
   }
 
@@ -49,7 +52,8 @@
     fill($("port"), info.ports.map((p) => [p.port, p.name.includes(p.port) ? p.name : `${p.port} · ${p.name}`]));
     const now = info.ports.find((p) => p.port === $("port").value);
     $("port-msg").textContent = !info.ports.length
-      ? "No board found. Put the USB cable in; some cables only charge. Still nothing? Windows may need the driver of the USB chip (CH343 or CH340, from wch-ic.com)."
+      ? "No board found. Put the USB cable in; some cables only charge." +
+        (info.pi ? "" : " Still nothing? Windows may need the driver of the USB chip (CH343 or CH340, from wch-ic.com).")
       : !now.board ? "This does not look like a camera board: check that it is the right one."
       : now.native ? "This is the board's own USB socket. Is there another one (UART or COM)? Use that." : "";
     $("btn-flash").disabled = !info.ports.length;
@@ -99,7 +103,8 @@
       Object.assign(document.createElement("p"), { className: "card-msg bad", textContent: w })));
     $("detail").textContent = job.step === "failed" ? job.error : job.step !== "done" ? "Leave the USB cable in." :
       `Lane ${job.lane} has the address ${job.url.replace("http://", "")}, signal ${job.rssi} dBm. ` +
-      (job.reachable ? "This PC can reach it: you can take out the USB cable."
+      (job.reachable ? `${Pc()} can reach it: you can take out the USB cable.`
+        : info.pi ? "The Pi cannot reach it. Is its access point on, and did the camera get the wifi of the Pi?"
         : "This PC cannot reach it. Is the PC on the same wifi network as the camera?");
     $("log").textContent = (job.log || []).join("\n");
     $("btn-test").hidden = job.step !== "done" || !job.reachable;
@@ -145,7 +150,7 @@
     $("find-msg").textContent = "Looking…";
     try {
       const { found } = await api("/api/cameras/find", { method: "POST" });
-      $("find-msg").textContent = !found.length ? "No cameras found on the network of this PC."
+      $("find-msg").textContent = !found.length ? `No cameras found on the network of ${pc()}.`
         : found.map((c) => `Lane ${c.lane}: ${c.url.replace("http://", "")}` +
             (c.double ? " (two cameras have this lane number: flash one of them again)" : c.used ? "" : " (this lane is not in the settings)")).join(" · ");
       await load();
