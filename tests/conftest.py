@@ -44,6 +44,13 @@ lanes:
     return path
 
 
+@pytest.fixture(autouse=True)
+def not_a_service(monkeypatch):
+    """Tests run as a plain program: systemd sets INVOCATION_ID (also on the GitHub runner), and then the
+    server thinks it is the Pi service (Settings, restart)."""
+    monkeypatch.delenv("INVOCATION_ID", raising=False)
+
+
 @pytest.fixture
 def config_file(tmp_path) -> Path:
     return write_config(tmp_path)
