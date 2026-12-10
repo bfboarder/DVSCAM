@@ -70,8 +70,8 @@ and one for the site, and there is a printable **poster** with both. A guide for
 ### For the range officer
 
 **Camera test** and **Focus** (behind a PIN) show the signal strength, exposure, test photos, a live view with a
-sharpness score and the live camera-to-card distance. Cameras get new firmware over wifi; on Windows a new camera
-is flashed from the browser. The [guide](docs/guide.md) explains it all.
+sharpness score and the live camera-to-card distance. Cameras get new firmware over wifi; a new camera is
+flashed from the browser, with the board in the USB of the PC or the Pi. The [guide](docs/guide.md) explains it all.
 
 ## Installation and admin
 

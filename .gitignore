@@ -48,3 +48,6 @@ esp32_arduino/src/config.h.*
 
 # Housing STL files (~210 MB): in the GitHub release, not in the repository
 hardware/housing/*.stl
+
+# New camera on the Pi: esptool and firmware (deploy/install_flasher.sh)
+/flasher/

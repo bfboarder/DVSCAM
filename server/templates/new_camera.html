@@ -15,7 +15,7 @@
   </header>
 
   <form id="form" class="panel">
-    <p>Connect the board (ESP32-S3 N16R8 with OV5640) to this PC with a USB cable. Has it two USB sockets? Use the one
+    <p>Connect the board (ESP32-S3 N16R8 with OV5640) to {% if pi %}the Pi{% else %}this PC{% endif %} with a USB cable. Has it two USB sockets? Use the one
       marked <strong>UART</strong> or <strong>COM</strong>. Connect the antenna first, and no batteries at the same time.</p>
     <div class="row">
       <label for="port"><strong>1. Board</strong></label>
@@ -59,8 +59,9 @@
 
   <section class="panel">
     <h2>Find cameras</h2>
-    <p>Is a camera offline after the router was restarted? It may have another address. DVS CAM looks for it by itself
-      when a lane is offline; this button does it now. It looks for the cameras on the network of this PC and keeps their addresses.</p>
+    <p>Is a camera offline after the router was restarted? It may have another address. {% if not pi %}DVS CAM looks for it by itself
+      when a lane is offline; this button does it now. {% endif %}It looks for the cameras on the network of
+      {% if pi %}the Pi{% else %}this PC{% endif %} and keeps their addresses.</p>
     <table class="kv" id="addresses"></table>
     <div class="actions"><button id="btn-find" type="button">Find cameras</button></div>
     <p id="find-msg" role="status"></p>
