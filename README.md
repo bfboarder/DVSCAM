@@ -135,7 +135,7 @@ Translate the values and the guide, then restart the server: the language shows 
 A text that is not translated yet is shown in English. `python tools/check_i18n.py` lists what is missing
 in every language (also after new features were added to the pages). New text for shooters in the code goes
 through `_("...")` in the templates, `T("...")` in the JavaScript, and `tr("...")` or `abort(code, "...")`
-in `server/app.py`.
+in the Python files of `server/`.
 
 ## Folders
 
@@ -178,6 +178,27 @@ python -m server --debug
 Open `http://localhost:8000`, choose **Lane 1**, go to **Camera test → Set up card**
 (the corners are found automatically), then on the lane page tap **New card** and then
 **Series done**. The folder of photos acts as the camera.
+
+How the server is built:
+
+| File | What it does |
+|---|---|
+| `server/app.py` | `create_app()`: puts the parts together, the admin PIN, error messages |
+| `server/range.py` | `Range`: `config.yaml`, the database, the lanes and the card types |
+| `server/lanes.py` | `Lane`: one lane's camera, taking a photo, online or not |
+| `server/recorder.py` | `Recorder`: Set up card, New card, Series done, Edit holes |
+| `server/host.py` | `Host`: what the computer can do (Windows version, Pi service) |
+| `server/finder.py` | `CameraFinder`: cameras that got another address |
+| `server/routes/` | The pages and the API (Flask blueprints); `@admin_page` / `@admin_api` (`server/web.py`) put one behind the PIN |
+| `server/vision.py`, `recognise.py`, `targets.py` | Image processing, card recognition, card types and scores |
+| `server/storage.py`, `cameras.py` | The SQLite database; the cameras (over wifi, or a folder of photos) |
+
+Run the tests before a change goes to `main`:
+
+```bash
+python -m pytest                       # about 20 s; on a Pi 3B+ about 80 s (apt install python3-pytest)
+UPDATE_SNAPSHOTS=1 python -m pytest    # after a change in the results that is meant (tests/snapshots)
+```
 
 To test only the hole detection, without the server:
 

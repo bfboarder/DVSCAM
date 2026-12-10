@@ -1,7 +1,7 @@
 <link rel="stylesheet" href="{{ asset('style.css') }}">
-<link rel="icon" href="{{ url_for('logo') if brand.logo else url_for('app_icon', size=192) }}">
-<link rel="manifest" href="{{ url_for('manifest') }}">
-<link rel="apple-touch-icon" href="{{ url_for('app_icon', size=180) }}">
+<link rel="icon" href="{{ url_for('pages.logo') if brand.logo else url_for('pages.app_icon', size=192) }}">
+<link rel="manifest" href="{{ url_for('pages.manifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('pages.app_icon', size=180) }}">
 <meta name="theme-color" content="#18232e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">

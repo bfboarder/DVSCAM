@@ -10,9 +10,9 @@
 {% include "_brand.html" %}
 <main class="wrap" data-lane="{{ lane.id }}">
   <header class="top">
-    <a href="{{ url_for('lane_page', lane_id=lane.id) }}" class="back" aria-label="Back to {{ lane_name(lane) }}">&larr;</a>
+    <a href="{{ url_for('pages.lane_page', lane_id=lane.id) }}" class="back" aria-label="Back to {{ lane_name(lane) }}">&larr;</a>
     <h1>Camera {{ lane_name(lane) }}</h1>
-    <a class="link" href="{{ url_for('focus_page', lane_id=lane.id) }}">Focus</a>
+    <a class="link" href="{{ url_for('pages.focus_page', lane_id=lane.id) }}">Focus</a>
   </header>
 
   <section class="panel">
@@ -48,13 +48,13 @@
     <p class="muted">After placing or moving the camera: find the card in the image and check the corners.</p>
     <div class="actions">
       <button type="button" class="primary"
-              onclick="location.href='{{ url_for('lane_page', lane_id=lane.id) }}#setup'">Set up card</button>
+              onclick="location.href='{{ url_for('pages.lane_page', lane_id=lane.id) }}#setup'">Set up card</button>
     </div>
   </section>
 
   <section class="panel">
     <h2>Camera distance and focus</h2>
-    <p class="muted">The lens is only sharp at one distance (2.5 m). <a href="{{ url_for('focus_page', lane_id=lane.id) }}">Focus</a>
+    <p class="muted">The lens is only sharp at one distance (2.5 m). <a href="{{ url_for('pages.focus_page', lane_id=lane.id) }}">Focus</a>
       shows live how far the camera is from the card, and how sharp the image is.</p>
   </section>
 

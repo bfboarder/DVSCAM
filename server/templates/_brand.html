@@ -1,7 +1,7 @@
 <header class="brand{{ ' big' if big else '' }}">
   <div class="brand-bar">
-    <a class="brand-in" href="{{ url_for('index') }}">
-      {% if brand.logo %}<img class="brand-logo" src="{{ url_for('logo') }}" alt="">{% endif %}
+    <a class="brand-in" href="{{ url_for('pages.index') }}">
+      {% if brand.logo %}<img class="brand-logo" src="{{ url_for('pages.logo') }}" alt="">{% endif %}
       <span class="brand-text">
         <span class="brand-title">{{ brand.title }}</span>
         {% if brand.subtitle %}<span class="brand-sub">{{ brand.subtitle }}</span>{% endif %}

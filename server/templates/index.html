@@ -12,7 +12,7 @@
   <h2 class="pick-lane">{{ _("Choose your lane") }}</h2>
   <nav class="lanes">
     {% for lane in lanes %}
-    <a class="lane-btn" data-lane="{{ lane.id }}" href="{{ url_for('lane_page', lane_id=lane.id) }}">
+    <a class="lane-btn" data-lane="{{ lane.id }}" href="{{ url_for('pages.lane_page', lane_id=lane.id) }}">
       {{ lane_name(lane) }}<span class="lane-state">{{ _("checking…") }}</span></a>
     {% endfor %}
   </nav>
@@ -21,7 +21,7 @@
     <ul id="pc-check-list"></ul>
   </section>
   <p class="watch-links">{{ _("Just watching? Follow a lane without changing anything:") }}
-    {% for lane in lanes %}<a href="{{ url_for('watch_page', lane_id=lane.id) }}">{{ lane_name(lane) }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% for lane in lanes %}<a href="{{ url_for('pages.watch_page', lane_id=lane.id) }}">{{ lane_name(lane) }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
   <details class="invite">
     <summary>{{ _("Invite someone: QR codes for the wifi and this site") }}</summary>
     <div class="poster-steps">
@@ -40,18 +40,18 @@
       </section>
     </div>
   </details>
-  <p class="help-link"><a href="{{ url_for('help_page') }}">{{ _("How does it work?") }}</a></p>
+  <p class="help-link"><a href="{{ url_for('pages.help_page') }}">{{ _("How does it work?") }}</a></p>
   <details class="system" id="admin">
     <summary>Admin</summary>
     <p id="disk" class="muted"></p>
-    <p><a href="{{ url_for('poster_page') }}">Poster for the range (wifi and site QR codes)</a></p>
-    <p><a href="{{ url_for('cards_page') }}">Cards: add your own card types</a></p>
-    <p><a href="{{ url_for('signal_page') }}">Signal of the cameras: for placing the cameras and the router</a></p>
+    <p><a href="{{ url_for('pages.poster_page') }}">Poster for the range (wifi and site QR codes)</a></p>
+    <p><a href="{{ url_for('cards.cards_page') }}">Cards: add your own card types</a></p>
+    <p><a href="{{ url_for('camera.signal_page') }}">Signal of the cameras: for placing the cameras and the router</a></p>
     {% if can_settings %}
-    <p><a href="{{ url_for('settings_page') }}">Settings: name, logo, lanes, PIN</a></p>
+    <p><a href="{{ url_for('system.settings_page') }}">Settings: name, logo, lanes, PIN</a></p>
     {% endif %}
     {% if can_flash %}
-    <p><a href="{{ url_for('new_camera_page') }}">New camera: flash over USB, or find cameras</a></p>
+    <p><a href="{{ url_for('system.new_camera_page') }}">New camera: flash over USB, or find cameras</a></p>
     {% endif %}
     {% if can_shutdown %}
     <button id="btn-shutdown" type="button">Shut down Pi</button>
