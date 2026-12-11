@@ -1,0 +1,127 @@
+# DVS CAM at the range
+
+How to set up the club kit, use it on a shooting day, and pack it up again. The short version is on the
+[quick card](quick_card.md). For installing and changing the software, see the [installation and admin guide](../guide.md).
+
+**Safety first.** The range officer decides when it is safe. Only go to the cards to place or move a camera when the
+range is safe, and never leave anything in the line of fire.
+
+## 1. What is in the case
+
+| Item | How many | Notes |
+|---|---|---|
+| Camera in its housing | 6 | Numbered 1 to 6: camera 1 belongs to lane 1, and so on |
+| Camera foot (with cup and ring) | 6 | In the bag next to the case |
+| Antenna for a camera | 6 | Screw it on **before** switching the camera on |
+| Battery holder for a camera, 4 × AA | 6 | Rechargeable NiMH only |
+| Base unit (Raspberry Pi) | 1 | With its power supply |
+| Travel router | 1 | With 2 antennas and its battery box (4 × AA NiMH) |
+| Poster with QR codes | 1 | To hang at the firing line |
+| This guide and the quick card | 1 each | |
+
+Count everything when you pack up, so the next person finds it complete.
+
+## 2. Before you go
+
+- **Charge the batteries:** 4 AA cells for every camera, and 4 for the router. A charge lasts 4 to 5 sessions of
+  2 hours, but start a day with full batteries.
+- **Only rechargeable NiMH cells.** Never ordinary (alkaline) batteries: they give too much voltage and can break a camera.
+- Bring a phone with you to check the cameras, and a sheet of clean cards for every lane.
+
+## 3. The base unit
+
+1. Put the base unit at the firing line, where it is dry and out of the way, near a socket.
+2. Connect the power. The red light comes on; the green light blinks while it starts.
+3. It needs about **1 minute** before the site works. Meanwhile, set up the router and the cameras.
+
+The base unit joins the wifi of the router by itself. Is the router not on yet? Then it keeps trying until it is.
+
+## 4. The router
+
+The router makes the wifi network **DVSCAM** for the cameras, the base unit and the phones.
+
+1. Screw on both antennas and point them **straight up**.
+2. Put it about **halfway down the range**, against the side wall, **out of the line of fire**. Higher is better:
+   on a ledge or a chair, not on the floor.
+3. Connect it to its battery box and switch the box on. After about a minute the network DVSCAM is there.
+
+Halfway means the cameras at the cards and the base unit at the firing line are both close enough.
+Later (section 6) you can check the signal and move the router if a camera is weak.
+
+## 5. The cameras
+
+Do this for every lane you use, when the range is safe.
+
+**Put it together**
+
+1. Screw the ring about **one turn** onto the cup of the foot.
+2. Click the ball of the camera into the cup.
+3. Screw on the antenna and point it up.
+4. Connect the battery holder (4 × AA, charged). Leave it switched off.
+
+![A camera on its foot with the ball mount, in front of a card](../../hardware/housing/img/camera_printed.jpg)
+
+**Place it**
+
+- On the floor, about **2.5 m in front of the card**, about **50 cm to the left** of the middle of the lane.
+  The distance matters: at 3 m the photos are clearly less sharp.
+- Aim the lens at the **middle of the card**. Tighten the ring: the last ¾ turn clamps the ball.
+- Make sure it cannot be knocked over, and mark its place on the floor (tape) for next time.
+- Light on the card from the front is best. Avoid bright light behind the card.
+
+**Switch it on.** Switch on the battery holder. After about 30 seconds the camera is on the wifi.
+
+## 6. Check everything
+
+1. On your phone, join the wifi **DVSCAM** (scan the wifi QR code on the poster). The phone may say "no internet":
+   that is normal, stay connected.
+2. Open the site: scan the site QR code on the poster, or type the address that is on it.
+3. The start page shows the lanes: **green** = the camera answers, **red** = it does not. Wait a minute after
+   switching on before you worry.
+4. **Signal:** tap **Admin** at the bottom of the start page, enter the PIN, then **Signal**. Every camera shows its
+   signal: *Good*, *Usable* or *Weak*. Weak? Move the router a little, or put it higher.
+5. **Distance and sharpness:** on the Admin page, choose **Focus** for a lane and tap **Start live view**. The camera
+   distance must be **green**; otherwise move the camera closer or further as it says. The lens itself is already
+   focused and fixed: do not turn it.
+6. **The card:** go to the lane (start page → the lane), check the card type under *Card* (leave it on *Recognise
+   automatically*), and tap **Set up card**. Check that the orange frame is on the edges of the card and tap **Save**.
+
+Moved a camera later? Do steps 5 and 6 again for that lane.
+
+## 7. On the shooting day
+
+1. Hang the poster at the firing line, so shooters can join the wifi and open the site with their phone.
+2. Every shooter chooses their lane on the start page and does everything themselves:
+   - **New card** after hanging up a clean card;
+   - **Series done** after every series: the new holes are marked, numbered and scored;
+   - **Edit holes** if a hole was missed or a mark is wrong.
+3. Others can follow a lane on their own phone (*Just watching?* on the start page) or on a big screen. That page
+   cannot change anything.
+
+The guide for shooters is on the site: **How does it work?** on the start page.
+
+## 8. Packing up
+
+1. Start page → **Admin** → **Shut down Pi**. Wait until the green light of the base unit has stopped blinking
+   (about 20 seconds), then pull the power. Pulling the power without this can damage it.
+2. Switch off the cameras and the router.
+3. Take the antennas off and the batteries out.
+4. Loosen the rings, take the cameras off their feet and put everything back in the case and the bag. Count it.
+5. At home: **charge all batteries**.
+
+## 9. When something does not work
+
+| Problem | What to do |
+|---|---|
+| The phone cannot open the site | Is the phone on the wifi DVSCAM? Switch off mobile data. Type `http://` in front of the address. Did the base unit have a minute to start? |
+| The wifi DVSCAM is not there | Is the router's battery box switched on, and are its batteries charged? |
+| A lane stays red | Is the camera switched on, with charged batteries and its antenna on? Switch it off and on and wait a minute. Look at **Admin** → **Signal** |
+| A lane is often red, or photos are slow | Weak signal: put the router higher or closer, with nothing between it and the cameras |
+| "Tap Set up card" | The card or the camera moved: **Set up card**, then **New card** |
+| Many false holes at once | Something moved: **Set up card**, then **New card** |
+| A hole is missed | Add it with **Edit holes** |
+| Wrong scores | Is the right card chosen under *Card*? Is the right calibre chosen? |
+| The photos are not sharp | Is the camera at 2.5 m? Look at the camera distance on **Focus** |
+| The PIN is not known | Ask the person who looks after the kit |
+
+Still stuck? Write down what you did and what you saw, and tell the person who looks after the kit.

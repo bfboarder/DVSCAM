@@ -291,6 +291,9 @@ After moving the camera, do steps 3, 4 and 7 again. Changing *Turn the photos* c
 
 ## 6. On a shooting day
 
+For a club kit in a case there is a printable [range guide](kit/range_guide.md) and [quick card](kit/quick_card.md)
+(make the PDFs with `python docs/kit/make_pdf.py`).
+
 **Before**
 
 1. Switch on the router (Windows) and the server, then the cameras.
