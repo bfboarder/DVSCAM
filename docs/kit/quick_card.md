@@ -4,7 +4,7 @@
 
 ## Set up
 
-1. **Base unit** at the firing line: connect the power. It needs about 1 minute.
+1. **Base unit** at the firing line, wifi adapter in its USB: connect the power. It needs about 1 minute.
 2. **Router** halfway down the range, against the side wall, out of the line of fire, as high as possible.
    Antennas up, battery box on.
 3. **Cameras** (camera 1 = lane 1): ring one turn on the cup, click the ball in, **antenna on**, battery holder on
@@ -15,7 +15,7 @@
 
 ## Check
 
-4. Phone on the wifi **DVSCAM**, open the site (QR codes on the poster).
+4. Phone on the wifi **DVSCAM**, open **http://192.168.0.5** (QR codes on the poster).
 5. Start page: every lane you use is **green**.
 6. **Admin** (PIN) → **Signal**: *Weak*? Move the router higher or closer.
 7. **Admin** → **Focus** of every lane → **Start live view**: the camera distance must be **green**.
@@ -33,7 +33,7 @@
 
 | Problem | What to do |
 |---|---|
-| Site does not open | On the wifi DVSCAM? Mobile data off. Base unit had 1 minute? |
+| Site does not open | On the wifi DVSCAM? Mobile data off. Base unit had 1 minute? Wifi adapter in? |
 | A lane is red | Camera on? Batteries? Antenna? Off and on, wait a minute. Look at Signal |
 | "Tap Set up card", many false holes | Something moved: **Set up card**, then **New card** |
 | Hole missed, wrong mark | **Edit holes** |

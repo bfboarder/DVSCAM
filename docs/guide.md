@@ -21,7 +21,7 @@ the site itself, under **How does it work?** (`/help`).
 | One camera per lane | ESP32-S3 N16R8 board with an OV5640 camera and a 12 mm M12 lens, in a [printed housing](../hardware/housing/README.md) |
 | Power per camera | USB, for example a power bank, or 4 × AA NiMH. See the warnings below |
 | One server | a Windows 10 or 11 laptop (64-bit), which most clubs already have; or a Raspberry Pi (3B+ or newer) |
-| A 2.4 GHz wifi network | with a laptop: a small travel router; the Pi makes its own with a USB wifi adapter |
+| A 2.4 GHz wifi network | a small [travel router](#the-travel-router) (tested: GL.iNet GL-AR300M) on 4 × AA NiMH; a Pi can also make its own with a USB wifi adapter |
 | A Windows PC, once | the easiest way to put the firmware on the cameras, also when you use a Pi |
 | Phones, or a screen | any recent browser; nothing to install |
 
@@ -44,7 +44,7 @@ no commands, and everything is set up in the browser.
 | | Windows PC | Raspberry Pi |
 |---|---|---|
 | Installing | one Setup file | with commands, step by step |
-| Wifi for the cameras | a small travel router | its own network, no router needed |
+| Wifi for the cameras | a small travel router | a travel router, or its own network with a USB wifi adapter |
 | Best for | most clubs: a laptop you already have | a fixed place on the range, for someone who knows Linux |
 
 ### Windows PC
@@ -82,7 +82,7 @@ little arrow). Right-click it for:
     along the range, **against the side wall, out of the line of fire**, with its antennas up, on a USB power box with 4 × AA
     rechargeable NiMH batteries: no lithium batteries on the range. Use **Admin → Signal** to find a good place
     (see [step 5](#5-place-and-set-up-a-camera)).
-  - Step-by-step instructions for a tested router and battery box will follow here.
+  - Setting up the router step by step: see [The travel router](#the-travel-router).
 - Fill in the name of this wifi on the *Settings* page, so the start page can warn when the laptop is on another network.
 
 **4. Get the laptop ready.** On the PC itself, the start page shows a box *Before you start* when something is not right:
@@ -98,7 +98,7 @@ Good to know: the firewall rule lets every device on the same network open the s
 
 ### Raspberry Pi
 
-**1. Prepare the Pi.** Put Raspberry Pi OS **64-bit** (Bookworm, Trixie or newer) on an SD card with Raspberry Pi
+**1. Prepare the Pi.** Put Raspberry Pi OS **64-bit** (Trixie; Bookworm may work but is not tested) on an SD card with Raspberry Pi
 Imager. Set a user name and password, your home wifi and SSH there. Lite is enough; choose the desktop version
 for a screen at the range. Start the Pi and log in.
 
@@ -114,6 +114,7 @@ program in `~/dvscam` with settings for 6 lanes and a Demo lane, starts the serv
 Shut down Pi button, sets up New camera, and makes the wifi network on the adapter. At the end it shows the address.
 Then go on with [Settings](#3-settings). Running it again is safe: it keeps your settings, photos and wifi network.
 Without New camera or without the wifi network: add `-s -- --no-flasher` or `-s -- --no-ap` after `sh`.
+With a [travel router](#the-travel-router) on the range, use `--no-ap` and then see [A Pi on the travel router](#a-pi-on-the-travel-router).
 
 **Or by hand**, step by step (this is what the script does):
 
@@ -146,7 +147,8 @@ sed "s/USER/$USER/g" deploy/dvscam-shutdown.sudoers | sudo tee /etc/sudoers.d/dv
 sudo chmod 440 /etc/sudoers.d/dvscam-shutdown
 ```
 
-**d. Make the wifi network.** Put the USB wifi adapter (tested: BrosTrend AXE3000) in a **USB 2 port**: the black one, not the blue one. In a
+**d. The wifi network.** With a [travel router](#the-travel-router) on the range, the Pi joins its network: see
+[A Pi on the travel router](#a-pi-on-the-travel-router). Without a router, the Pi makes the network itself. Put the USB wifi adapter (tested: BrosTrend AXE3000) in a **USB 2 port**: the black one, not the blue one. In a
 USB 3 port the Pi 5 said the network was up, but nothing was sent. `nmcli device` shows the name of the adapter;
 below it is `wlan1`. Choose your own password:
 
@@ -179,6 +181,66 @@ sudo systemctl restart dvscam
 ```
 
 Your user must be in the group `dialout` (it usually is; the script says so if not).
+
+### The travel router
+
+Tested: **GL.iNet GL-AR300M** (Shadow, firmware 4.3), 2.4 GHz only, on a USB power box with 4 × AA NiMH. Other routers
+work too, with the same settings; only the menus differ. The router needs no internet.
+
+**1. First login.** Screw on the antennas and give it power. Join its wifi (`GL-AR300M-…`; the password is on the label,
+often `goodlife`), open `http://192.168.8.1`, choose a language and an **admin password**. Write the password down for
+whoever looks after the kit.
+
+**2. Wifi** (*Wireless*): switch off the guest network. For the 2.4 GHz network:
+
+| Setting | Value |
+|---|---|
+| Name (SSID) | `DVSCAM`, or a name of your own (the same as for the cameras) |
+| Security | **WPA2-PSK**: not the mixed WPA/WPA2, not WPA3 |
+| Password | the one the cameras were flashed with |
+| Channel | **6**, fixed (not *Auto*) |
+| Bandwidth | 20 MHz |
+
+**3. Addresses** (*Network* → *LAN*): router IP **192.168.0.1**, netmask 255.255.255.0. Save; the router then moves to that
+address: join `DVSCAM` and open `http://192.168.0.1`.
+
+**4. Keep .100 and up free for the cameras.** The router hands out addresses from .100 by default, which clashes with the
+cameras (lane N is 192.168.0.(100 + N)). Firmware 4 has no setting for this in its own menus. On a PC on `DVSCAM`:
+
+```bash
+ssh root@192.168.0.1          # the admin password
+uci set dhcp.lan.start=10; uci set dhcp.lan.limit=90; uci commit dhcp; /etc/init.d/dnsmasq restart
+```
+
+Or in LuCI (*System* → *Advanced Settings*): *Network* → *Interfaces* → *LAN* → *Edit* → *DHCP Server*: start 10, limit 90.
+Phones then get an address from .10 to .99. They are not handed out in order; that is normal.
+
+**5. Check.** Switch on a camera flashed for this network with *Fixed*, and open `http://192.168.0.10N/status` (N = lane)
+on a PC or phone on `DVSCAM`. A camera with a fixed address often does **not** appear in the router's list of clients,
+because it does not ask the router for an address: that is fine.
+
+**On the range:** halfway, against the side wall, out of the line of fire, antennas up, as high as you can. The WAN port
+stays empty.
+
+### A Pi on the travel router
+
+The Pi joins the router's wifi with its **USB wifi adapter**, on the fixed address **192.168.0.5**. Its built-in wifi stays
+for your home network (updates); on the range only the adapter is used. Leave the adapter in the Pi, in a USB 2 port.
+
+```bash
+sudo nmcli con add type wifi ifname "*" con-name dvscam-router autoconnect yes ssid DVSCAM \
+  wifi.mac-address <MAC of the adapter> wifi.band bg wifi.powersave 2 \
+  wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp wifi-sec.psk "<wifi password>" \
+  ipv4.method manual ipv4.addresses 192.168.0.5/24 ipv4.never-default yes ipv4.ignore-auto-dns yes \
+  ipv6.method disabled connection.auth-retries 0
+sudo nmcli con modify dvscam-ap connection.autoconnect no     # only if the Pi had its own network (step d)
+```
+
+- `ip link` shows the MAC address of the adapter. Tying the profile to it means it works in any USB port.
+- `never-default` keeps the home network for the internet; `auth-retries 0` keeps trying until the router is on.
+- In `config.yaml`, under `wifi:`, set `site: http://192.168.0.5`, so the poster and the QR code
+  on the start page show this address. Then `sudo systemctl restart dvscam`.
+- Phones open `http://192.168.0.5`.
 
 ## 3. Settings
 
@@ -263,7 +325,7 @@ Agree on the place with the range officer, and only go to the cards when the ran
 - Light on the card from the front, next to the camera. Avoid light from behind the card and moving shadows.
 - The camera must not move during a card. Mark its place on the floor.
 
-**Set it up.** Choose the lane on the start page, then **Camera test** at the bottom of the lane page:
+**Set it up.** Choose the lane on the start page, then **Camera test** at the bottom of the lane page (or **Admin** → *Camera test* of the lane):
 
 1. **Status:** *Reachable* must say yes. Signal: above −67 dBm is excellent, down to −80 is usable, below that is weak.
    To compare all cameras at once, or to find a place for the router: start page → **Admin** → **Signal**. It shows every
@@ -297,7 +359,7 @@ For a club kit in a case there is a printable [range guide](kit/range_guide.md) 
 
 **Before**
 
-1. Switch on the router (Windows) and the server, then the cameras.
+1. Switch on the router and the server, then the cameras.
 2. Put the cameras on their marks.
 3. Open the start page: every lane you use must be **green**. Windows: is there a box *Before you start*? Fix what it says.
 4. On every lane: **New card** with a clean card. Does it ask for it? Tap **Set up card** first.
@@ -347,7 +409,7 @@ Flash the new board with the **same lane number** and switch the old one off. Th
 ### Change the wifi name or password
 
 The cameras do not follow by themselves: flash every camera again over USB with the new name and password. Change `wifi:` in `config.yaml` too, and print a new
-poster.
+poster. With a travel router: change it in the router and in the Pi's profile `dvscam-router` too.
 
 ### Backup
 
@@ -383,7 +445,8 @@ yourself if you do not need them.
 | The site does not open on a phone | Is the phone on the right wifi? "No internet" is normal there: stay connected, and switch off mobile data if needed. Type `http://` in front of the address |
 | Nobody can open the site (Pi) | `systemctl status dvscam`. After a change in `config.yaml` it is often a typing mistake; the log says where: `journalctl -u dvscam -n 50` |
 | Nobody can open the site (Windows) | Is the icon next to the clock there? Look in `dvscam.log` in `C:\ProgramData\DVSCAM` |
-| The wifi network DVSCAM is not there | Is the adapter in a USB 2 port? `nmcli device` should show `dvscam-ap`; start it with `sudo nmcli con up dvscam-ap` |
+| The wifi network DVSCAM is not there | With a travel router: is it on, with charged batteries? Pi without a router: is the adapter in a USB 2 port? `nmcli device` should show `dvscam-ap`; start it with `sudo nmcli con up dvscam-ap` |
+| The site opens, but every lane is red (Pi on a travel router) | Is the adapter in the Pi? `nmcli con show --active` should show `dvscam-router` |
 | PIN forgotten | Look at `admin_pin` in `config.yaml` |
 
 ### A camera
