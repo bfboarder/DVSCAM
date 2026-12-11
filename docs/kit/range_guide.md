@@ -6,19 +6,26 @@ How to set up the club kit, use it on a shooting day, and pack it up again. The 
 **Safety first.** The range officer decides when it is safe. Only go to the cards to place or move a camera when the
 range officer has declared the range safe, and never leave anything in the line of fire.
 
-## 1. What is in the case
+## 1. What is in the case and the bag
 
-| Item | How many | Notes |
-|---|---|---|
-| Camera in its housing | 6 | Numbered 1 to 6: camera 1 belongs to lane 1, and so on |
-| Camera foot (with cup and ring) | 6 | In the bag next to the case |
-| Antenna for a camera | 6 | Screw it on **before** switching the camera on |
-| Battery holder for a camera, 4 × AA | 6 | Rechargeable NiMH only |
-| Base unit (Raspberry Pi) | 1 | With its power supply, and a small USB wifi adapter in one of its USB ports: leave it in |
-| Travel router | 1 | With 2 antennas and its battery box (4 × AA NiMH) |
-| Laser distance meter | 1 | For placing the cameras at the right distance |
-| Poster with QR codes | 1 | To hang at the firing line |
-| This guide and the quick card | 1 each | |
+![The packed case, and a camera on its foot](img/case_and_camera.jpg)
+
+*Left, the packed case: the 6 cameras in two rows of 3; top right the antennas and the USB wifi adapter, below them the router, at the bottom the base unit and the laser distance meter. Right, a camera on its foot, as it stands in front of the card.*
+
+| Item | How many | Where | Notes |
+|---|---|---|---|
+| Camera in its housing, with ball | 6 | Case | Numbered 1 to 6: camera 1 belongs to lane 1, and so on |
+| Antenna for a camera | 6 | Case | Screw it on **before** switching the camera on |
+| Travel router with 2 antennas | 1 | Case | |
+| Laser distance meter | 1 | Case | For placing the cameras at the right distance |
+| Base unit (Raspberry Pi) | 1 | Case | |
+| USB wifi adapter | 1 | Case | Goes in the base unit, or it cannot reach the cameras |
+| This guide and the quick card | 1 each | Case | |
+| Camera foot (with cup and ring) | 6 | Bag | |
+| Battery holder for a camera, 4 × AA | 6 | Bag | Rechargeable NiMH only |
+| Battery box for the router (4 × AA NiMH) | 1 | Bag | |
+| Power supply of the base unit | 1 | Bag | |
+| Poster with QR codes | 1 | Bag | To hang at the firing line |
 
 Count everything when you pack up, so the next person finds the kit complete.
 
@@ -32,8 +39,9 @@ Count everything when you pack up, so the next person finds the kit complete.
 ## 3. The base unit
 
 1. Put the base unit at the firing line, where it is dry and out of the way, near a socket.
-2. Connect the power. The red light comes on; the green light blinks while it starts up.
-3. It needs about **1 minute** before the site works. Meanwhile, set up the router and the cameras.
+2. Put the USB wifi adapter in a USB port of the base unit, if it is not in yet.
+3. Connect the power. The red light comes on; the green light blinks while it starts up.
+4. It needs about **1 minute** before the site works. Meanwhile, set up the router and the cameras.
 
 The base unit joins the router's wifi network by itself, with the USB wifi adapter. Is the router not on yet?
 The base unit keeps trying until it connects.
@@ -60,8 +68,6 @@ Do this for every lane you use, and only when the range is safe.
 2. Click the ball of the camera into the cup.
 3. Screw on the antenna and point it up.
 4. Connect the battery holder (4 × AA, charged). Leave it switched off.
-
-![A camera on its foot with the ball mount, in front of a card](../../hardware/housing/img/camera_printed.jpg)
 
 **Place it**
 
