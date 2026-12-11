@@ -14,7 +14,7 @@ range is safe, and never leave anything in the line of fire.
 | Camera foot (with cup and ring) | 6 | In the bag next to the case |
 | Antenna for a camera | 6 | Screw it on **before** switching the camera on |
 | Battery holder for a camera, 4 × AA | 6 | Rechargeable NiMH only |
-| Base unit (Raspberry Pi) | 1 | With its power supply |
+| Base unit (Raspberry Pi) | 1 | With its power supply, and a small wifi adapter in its USB: leave it in |
 | Travel router | 1 | With 2 antennas and its battery box (4 × AA NiMH) |
 | Laser distance meter | 1 | For placing the cameras at the right distance |
 | Poster with QR codes | 1 | To hang at the firing line |
@@ -35,7 +35,8 @@ Count everything when you pack up, so the next person finds it complete.
 2. Connect the power. The red light comes on; the green light blinks while it starts.
 3. It needs about **1 minute** before the site works. Meanwhile, set up the router and the cameras.
 
-The base unit joins the wifi of the router by itself. Is the router not on yet? Then it keeps trying until it is.
+The base unit joins the wifi of the router by itself, with the small wifi adapter in its USB. Is the router not on yet?
+Then it keeps trying until it is.
 
 ## 4. The router
 
@@ -78,7 +79,7 @@ Do this for every lane you use, when the range is safe.
 
 1. On your phone, join the wifi **DVSCAM** (scan the wifi QR code on the poster). The phone may say "no internet":
    that is normal, stay connected.
-2. Open the site: scan the site QR code on the poster, or type the address that is on it.
+2. Open the site: scan the site QR code on the poster, or type **http://192.168.0.5**.
 3. The start page shows the lanes: **green** = the camera answers, **red** = it does not. Wait a minute after
    switching on before you worry.
 4. **Signal:** tap **Admin** at the bottom of the start page, enter the PIN, then **Signal**. Every camera shows its
@@ -118,6 +119,7 @@ The guide for shooters is on the site: **How does it work?** on the start page.
 |---|---|
 | The phone cannot open the site | Is the phone on the wifi DVSCAM? Switch off mobile data. Type `http://` in front of the address. Did the base unit have a minute to start? |
 | The wifi DVSCAM is not there | Is the router's battery box switched on, and are its batteries charged? |
+| The site opens, but every lane is red | Is the wifi adapter in the base unit? Restart the base unit (Admin → Shut down Pi, power off and on) |
 | A lane stays red | Is the camera switched on, with charged batteries and its antenna on? Switch it off and on and wait a minute. Look at **Admin** → **Signal** |
 | A lane is often red, or photos are slow | Weak signal: put the router higher or closer, with nothing between it and the cameras |
 | "Tap Set up card" | The card or the camera moved: **Set up card**, then **New card** |
