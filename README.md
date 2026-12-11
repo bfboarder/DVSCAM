@@ -154,7 +154,7 @@ in the Python files of `server/`.
 | `tests/` | Automatic tests (`python -m pytest`), with recorded results in `tests/snapshots/` |
 | `.github/` | Issue and pull request templates, and the tests that run on every push |
 | `windows/` | Installer for a Windows PC |
-| `docs/` | [Installation and admin guide](docs/guide.md), images |
+| `docs/` | [Installation and admin guide](docs/guide.md), [range guide and quick card](docs/kit/range_guide.md) for a club kit, images |
 | `docs/reports/` | White paper and roadmap (PDF + the Python scripts that make them) |
 | `hardware/lens_extender/` | 3D-printed lens extender for the M12 lens (OpenSCAD, STL, generator) |
 | `hardware/housing/` | 3D-printed camera and Pi housing (the STL files are in the [release](https://github.com/bfboarder/DVSCAM/releases/latest)) |

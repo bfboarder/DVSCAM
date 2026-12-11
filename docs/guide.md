@@ -257,8 +257,9 @@ Agree on the place with the range officer, and only go to the cards when the ran
 
 **Place it**
 
-- On the floor, about **2.5 m** in front of the card and about 50 cm to the side of the line of fire, aimed up at the
-  middle of the card. The distance matters: a lens that is sharp at 2.5 m is clearly less sharp at 3 m.
+- On the floor in front of the card, about 50 cm to the side of the line of fire, aimed up at the middle of the card,
+  with the **lens about 2.5 m from the middle of the card** (measured at an angle, for example with a laser distance
+  meter; along the floor that is about 2.1 m). The distance matters: a lens that is sharp at 2.5 m is clearly less sharp at 3 m.
 - Light on the card from the front, next to the camera. Avoid light from behind the card and moving shadows.
 - The camera must not move during a card. Mark its place on the floor.
 
@@ -290,6 +291,9 @@ shoot a series), and tap **Series done**.
 After moving the camera, do steps 3, 4 and 7 again. Changing *Turn the photos* clears the corners, so then do step 7 again.
 
 ## 6. On a shooting day
+
+For a club kit in a case there is a printable [range guide](kit/range_guide.md) and [quick card](kit/quick_card.md)
+(make the PDFs with `python docs/kit/make_pdf.py`).
 
 **Before**
 
