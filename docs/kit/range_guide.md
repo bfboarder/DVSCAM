@@ -16,6 +16,7 @@ range is safe, and never leave anything in the line of fire.
 | Battery holder for a camera, 4 × AA | 6 | Rechargeable NiMH only |
 | Base unit (Raspberry Pi) | 1 | With its power supply |
 | Travel router | 1 | With 2 antennas and its battery box (4 × AA NiMH) |
+| Laser distance meter | 1 | For placing the cameras at the right distance |
 | Poster with QR codes | 1 | To hang at the firing line |
 | This guide and the quick card | 1 each | |
 
@@ -63,7 +64,9 @@ Do this for every lane you use, when the range is safe.
 
 **Place it**
 
-- On the floor, about **2.5 m in front of the card**, about **50 cm to the left** of the middle of the lane.
+- On the floor in front of the card, about **50 cm to the left** of the middle of the lane, with the **lens 2.5 m from
+  the middle of the card**. Measure it with the **laser distance meter**: hold it against the front of the camera, next
+  to the lens, and aim at the middle of the card. Along the floor that is about 2.1 m, because the card hangs higher.
   The distance matters: at 3 m the photos are clearly less sharp.
 - Aim the lens at the **middle of the card**. Tighten the ring: the last ¾ turn clamps the ball.
 - Make sure it cannot be knocked over, and mark its place on the floor (tape) for next time.
@@ -81,7 +84,7 @@ Do this for every lane you use, when the range is safe.
 4. **Signal:** tap **Admin** at the bottom of the start page, enter the PIN, then **Signal**. Every camera shows its
    signal: *Good*, *Usable* or *Weak*. Weak? Move the router a little, or put it higher.
 5. **Distance and sharpness:** on the Admin page, choose **Focus** for a lane and tap **Start live view**. The camera
-   distance must be **green**; otherwise move the camera closer or further as it says. The lens itself is already
+   distance must be **green**; otherwise move the camera closer or further as it says, or measure again with the laser. The lens itself is already
    focused and fixed: do not turn it.
 6. **The card:** go to the lane (start page → the lane), check the card type under *Card* (leave it on *Recognise
    automatically*), and tap **Set up card**. Check that the orange frame is on the edges of the card and tap **Save**.

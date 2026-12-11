@@ -257,8 +257,9 @@ Agree on the place with the range officer, and only go to the cards when the ran
 
 **Place it**
 
-- On the floor, about **2.5 m** in front of the card and about 50 cm to the side of the line of fire, aimed up at the
-  middle of the card. The distance matters: a lens that is sharp at 2.5 m is clearly less sharp at 3 m.
+- On the floor in front of the card, about 50 cm to the side of the line of fire, aimed up at the middle of the card,
+  with the **lens about 2.5 m from the middle of the card** (measured at an angle, for example with a laser distance
+  meter; along the floor that is about 2.1 m). The distance matters: a lens that is sharp at 2.5 m is clearly less sharp at 3 m.
 - Light on the card from the front, next to the camera. Avoid light from behind the card and moving shadows.
 - The camera must not move during a card. Mark its place on the floor.
 
