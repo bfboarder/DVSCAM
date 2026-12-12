@@ -16,7 +16,11 @@
     Above &minus;67 dBm is good, down to &minus;80 dBm still works, below that photos get slow or fail.
     <em>Lowest</em> is the weakest value since you opened this page.</p>
   <div id="signal" class="signal-list" aria-live="polite"></div>
-  <p class="actions"><button id="btn-reset" type="button">Start over (forget the lowest values)</button></p>
+  <p class="actions"><button id="btn-reset" type="button">Start over (forget the lowest values)</button>
+    <button id="btn-restart-all" type="button">Restart all cameras</button></p>
+  <p class="muted small">Moved the router, or switched on a repeater? <em>Restart all cameras</em> makes every camera
+    join the strongest access point again (about 15 s).</p>
+  <p id="restart-msg" class="muted small" role="status"></p>
   <p id="msg" class="muted small" role="status"></p>
 </main>
 <script src="{{ asset('signal.js') }}"></script>

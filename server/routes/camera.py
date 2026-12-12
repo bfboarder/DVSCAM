@@ -258,6 +258,24 @@ def api_update_firmware(lane_id: int):
     return jsonify({**result, "version": info["version"]})
 
 
+@bp.post("/api/lanes/<int:lane_id>/restart")
+@admin_api
+def api_restart_camera(lane_id: int):
+    """Restart this lane's camera board, e.g. so it joins the strongest access point (the Pi or a repeater)."""
+    lane = get_lane(lane_id)
+    camera = lane.camera
+    if not hasattr(camera, "reboot"):
+        abort(400, "This lane has no real camera")
+    with lane.lock:                       # not in the middle of a photo
+        try:
+            camera.reboot()
+        except IOError as err:
+            abort(502, str(err))
+    lane.frame = None
+    log.info("Lane %s: camera restarted from the website", lane_id)
+    return jsonify({"ok": True})
+
+
 # ---- signal of every camera, for placing the cameras and the router (page /signal) ----------------
 @bp.get("/signal")
 @admin_page

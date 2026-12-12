@@ -117,3 +117,33 @@ def test_new_camera_windows(admin, app, windows):
     r = admin.post("/api/flash", json={"port": "COM7", "lane": 2, "ssid": "Other", "pc_password": True})
     assert r.status_code == 409
     assert admin.post("/api/flash", json={"port": "COM7", "lane": 1, "ssid": "Home"}).status_code == 400
+
+
+def test_restart_camera(anon, admin, monkeypatch):
+    import requests
+    assert anon.post("/api/lanes/2/restart").status_code == 401                 # behind the PIN
+    assert admin.post("/api/lanes/1/restart").status_code == 400                # lane 1 is a folder of photos
+
+    class Answer:
+        def __init__(self, code, data=None):
+            self.status_code, self.data = code, data or {}
+
+        def json(self):
+            return self.data
+
+    asked = []
+
+    def fake_get(url, params=None, timeout=None):
+        asked.append((url, params))
+        return answer
+    monkeypatch.setattr(requests, "get", fake_get)
+
+    answer = Answer(200, {"ok": True})
+    assert admin.post("/api/lanes/2/restart").status_code == 200
+    assert asked[-1][0].endswith("/restart")
+    answer = Answer(404, {"error": "use /status, /capture or /ota"})               # firmware 0.4.0
+    r = admin.post("/api/lanes/2/restart")
+    assert r.status_code == 502 and "0.5.0" in r.json["error"]
+    answer = Answer(403, {"error": "wrong token"})
+    r = admin.post("/api/lanes/2/restart")
+    assert r.status_code == 502 and "wrong token" in r.json["error"]

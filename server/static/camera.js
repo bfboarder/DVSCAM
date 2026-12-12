@@ -231,6 +231,28 @@
     await status();
   });
 
+  // ---- restart the camera board ----------------------------------------------------
+  $("btn-restart").addEventListener("click", async () => {
+    if (!confirm("Restart this camera?")) return;
+    const btn = $("btn-restart");
+    btn.disabled = true;
+    $("restart-msg").textContent = "Restarting…";
+    try {
+      await api("/restart", {});
+      let back = null;
+      for (let i = 0; i < 20 && !back; i++) {      // up to ~60 s
+        await sleep(3000);
+        const s = await api("/camera").catch(() => ({}));
+        if (s.online && s.uptime_s < 90) back = s;
+      }
+      $("restart-msg").textContent = back
+        ? `Back after the restart, signal ${rssiText(back.rssi)} dBm.`
+        : "The camera does not answer yet. Check it in a minute.";
+    } catch (e) { $("restart-msg").textContent = e.message; }
+    btn.disabled = false;
+    await status();
+  });
+
   loadFirmware();
   loadSettings().catch((e) => ($("save-msg").textContent = e.message));
   status();

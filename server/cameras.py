@@ -146,6 +146,22 @@ class HttpCamera:
             raise IOError(f"Camera: {data.get('error') or 'error ' + str(r.status_code)}")
         return data
 
+    def reboot(self) -> None:
+        """Restart the camera board (firmware 0.5.0 and later), e.g. to join the strongest access point again."""
+        params = {"token": self.ota_token} if self.ota_token else {}
+        try:
+            r = requests.get(f"{self.url}/restart", params=params, timeout=15)
+        except requests.RequestException:
+            raise IOError("Camera not reachable") from None
+        if r.status_code == 404:
+            raise IOError("This camera cannot restart over wifi yet: update its firmware to 0.5.0 or later")
+        if r.status_code != 200:
+            try:
+                error = r.json().get("error")
+            except ValueError:
+                error = None
+            raise IOError(f"Camera: {error or 'error ' + str(r.status_code)}")
+
 
 class FolderCamera:
     """Development stand-in: returns the images in a folder one by one (sorted by name).
