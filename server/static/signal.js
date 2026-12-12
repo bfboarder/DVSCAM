@@ -2,6 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let lowest = {};                       // lane id -> weakest rssi seen since the page was opened
+  let lanes = [];                        // the last answer of /api/signal
 
   const quality = (v) => v > -67 ? ["good", "Good"] : v > -80 ? ["usable", "Usable"] : ["weak", "Weak"];
   const bar = (v) => Math.max(4, Math.min(100, Math.round((v + 95) / 55 * 100)));     // -95 dBm = empty, -40 = full
@@ -44,6 +45,7 @@
       const r = await fetch("/api/signal", { cache: "no-store" });
       if (r.status === 401) { location.href = "/admin/login?next=/signal"; return; }
       const body = await r.json();
+      lanes = body.lanes;
       $("signal").replaceChildren(...body.lanes.map(row));
       if (!body.lanes.length) $("msg").textContent = "No lanes with a camera.";
       else $("msg").textContent = "";
@@ -53,5 +55,19 @@
     setTimeout(refresh, 2000);
   }
   $("btn-reset").addEventListener("click", () => { lowest = {}; });     // shown at the next refresh
+  $("btn-restart-all").addEventListener("click", async () => {
+    const online = lanes.filter((l) => l.online || l.busy);
+    if (!online.length) { $("restart-msg").textContent = "No camera is reachable."; return; }
+    if (!confirm(`Restart ${online.length} camera(s)?`)) return;
+    $("restart-msg").textContent = "Restarting…";
+    const results = await Promise.all(online.map(async (l) => {
+      const r = await fetch(`/api/lanes/${l.id}/restart`, { method: "POST" });
+      const data = await r.json().catch(() => ({}));
+      return r.ok ? null : `${l.name}: ${data.error || r.status}`;
+    }));
+    const failed = results.filter(Boolean);
+    $("restart-msg").textContent = failed.length ? failed.join(" · ")
+      : "Restarting. The cameras are back in about 15 s.";
+  });
   refresh();
 })();

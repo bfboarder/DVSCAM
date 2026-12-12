@@ -10,6 +10,8 @@
 //   GET /ota?url=http://host/firmware.bin[&token=...]
 //       Download new firmware from that URL, install it and restart. A new version that does
 //       not get on the wifi after the restart is rolled back automatically.
+//   GET /restart[?token=...]
+//       Restart the board (after answering), for example to join the strongest access point again.
 //
 // Lane number, wifi, host name and token live in the board's flash (NVS). The USB build
 // (env esp32s3cam) writes them there from config.h at every start; the update build (env ota)
@@ -28,7 +30,7 @@
 #include "esp_ota_ops.h"
 #include "config.h"
 
-#define FW_VERSION "0.4.0"   // raise for every release; shown in /status
+#define FW_VERSION "0.5.0"   // raise for every release; shown in /status
 #ifndef OTA_BUILD
 #define OTA_BUILD 0          // 1 = update file for all lanes (env ota in platformio.ini)
 #endif
@@ -465,18 +467,36 @@ void markFirmwareGood() {
   }
 }
 
+// /ota and /restart need the token from NVS, if one is set
+bool tokenOk(WiFiClient &client, const String &path) {
+  String token;
+  queryStr(path, "token", token);
+  if (cfg.token.length() > 0 && token != cfg.token) {
+    sendJson(client, "{\"error\":\"wrong token\"}", "403 Forbidden");
+    return false;
+  }
+  return true;
+}
+
+void handleRestart(WiFiClient &client, const String &path) {
+  if (!tokenOk(client, path)) return;
+  Serial.println("Restart asked over wifi");
+  sendJson(client, "{\"ok\":true,\"message\":\"restarting\"}");
+  client.flush();
+  client.stop();
+  cameraOff();
+  delay(500);
+  ESP.restart();
+}
+
 void handleOta(WiFiClient &client, const String &path) {
-  String url, token;
+  String url;
   if (!queryStr(path, "url", url) || url.length() == 0) {
     sendJson(client, "{\"error\":\"use /ota?url=http://host/firmware.bin\"}", "400 Bad Request");
     return;
   }
   url = urlDecode(url);
-  queryStr(path, "token", token);
-  if (cfg.token.length() > 0 && token != cfg.token) {
-    sendJson(client, "{\"error\":\"wrong token\"}", "403 Forbidden");
-    return;
-  }
+  if (!tokenOk(client, path)) return;
   cameraOff();                                       // its clock disturbs the wifi; frees PSRAM too
   Serial.printf("Firmware update from %s\n", url.c_str());
   WiFiClient download;
@@ -582,8 +602,10 @@ void loop() {
     sendJson(client, statusJson());
   } else if (path.startsWith("/ota")) {
     handleOta(client, path);
+  } else if (path.startsWith("/restart")) {
+    handleRestart(client, path);
   } else {
-    sendJson(client, "{\"error\":\"use /status, /capture or /ota\"}", "404 Not Found");
+    sendJson(client, "{\"error\":\"use /status, /capture, /ota or /restart\"}", "404 Not Found");
   }
   client.flush();
   client.stop();
