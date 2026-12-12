@@ -21,7 +21,7 @@ the site itself, under **How does it work?** (`/help`).
 | One camera per lane | ESP32-S3 N16R8 board with an OV5640 camera and a 12 mm M12 lens, in a [printed housing](../hardware/housing/README.md) |
 | Power per camera | USB, for example a power bank, or 4 × AA NiMH. See the warnings below |
 | One server | a Windows 10 or 11 laptop (64-bit), which most clubs already have; or a Raspberry Pi (3B+ or newer) |
-| A 2.4 GHz wifi network | a small [travel router](#the-travel-router) (tested: GL.iNet GL-AR300M) on 4 × AA NiMH; a Pi can also make its own with a USB wifi adapter |
+| A 2.4 GHz wifi network | a small [travel router](#the-travel-router) (tested: GL.iNet GL-AR300M) on 4 × AA NiMH; a Pi makes its own with a USB wifi adapter, with the travel router as a repeater on long ranges |
 | A Windows PC, once | the easiest way to put the firmware on the cameras, also when you use a Pi |
 | Phones, or a screen | any recent browser; nothing to install |
 
@@ -44,7 +44,7 @@ no commands, and everything is set up in the browser.
 | | Windows PC | Raspberry Pi |
 |---|---|---|
 | Installing | one Setup file | with commands, step by step |
-| Wifi for the cameras | a small travel router | a travel router, or its own network with a USB wifi adapter |
+| Wifi for the cameras | a small travel router | its own network with a USB wifi adapter, plus the travel router as a repeater on long ranges |
 | Best for | most clubs: a laptop you already have | a fixed place on the range, for someone who knows Linux |
 
 ### Windows PC
@@ -114,7 +114,8 @@ program in `~/dvscam` with settings for 6 lanes and a Demo lane, starts the serv
 Shut down Pi button, sets up New camera, and makes the wifi network on the adapter. At the end it shows the address.
 Then go on with [Settings](#3-settings). Running it again is safe: it keeps your settings, photos and wifi network.
 Without New camera or without the wifi network: add `-s -- --no-flasher` or `-s -- --no-ap` after `sh`.
-With a [travel router](#the-travel-router) on the range, use `--no-ap` and then see [A Pi on the travel router](#a-pi-on-the-travel-router).
+The Pi always makes the wifi network itself. On a long range, add the travel router as a repeater: see
+[The travel router as a repeater for a Pi](#the-travel-router-as-a-repeater-for-a-pi).
 
 **Or by hand**, step by step (this is what the script does):
 
@@ -147,8 +148,7 @@ sed "s/USER/$USER/g" deploy/dvscam-shutdown.sudoers | sudo tee /etc/sudoers.d/dv
 sudo chmod 440 /etc/sudoers.d/dvscam-shutdown
 ```
 
-**d. The wifi network.** With a [travel router](#the-travel-router) on the range, the Pi joins its network: see
-[A Pi on the travel router](#a-pi-on-the-travel-router). Without a router, the Pi makes the network itself. Put the USB wifi adapter (tested: BrosTrend AXE3000) in a **USB 2 port**: the black one, not the blue one. In a
+**d. The wifi network.** The Pi makes the network itself. Put the USB wifi adapter (tested: BrosTrend AXE3000) in a **USB 2 port**: the black one, not the blue one. In a
 USB 3 port the Pi 5 said the network was up, but nothing was sent. `nmcli device` shows the name of the adapter;
 below it is `wlan1`. Choose your own password:
 
@@ -222,25 +222,42 @@ because it does not ask the router for an address: that is fine.
 **On the range:** halfway, against the side wall, out of the line of fire, antennas up, as high as you can. The WAN port
 stays empty.
 
-### A Pi on the travel router
+This is the router as the network itself, for the Windows version. With a Pi, the Pi makes the network and the router is
+only a repeater on long ranges: see below.
 
-The Pi joins the router's wifi with its **USB wifi adapter**, on the fixed address **192.168.0.5**. Its built-in wifi stays
-for your home network (updates); on the range only the adapter is used. Leave the adapter in the Pi, in a USB 2 port.
+### The travel router as a repeater for a Pi
 
-```bash
-sudo nmcli con add type wifi ifname "*" con-name dvscam-router autoconnect yes ssid DVSCAM \
-  wifi.mac-address <MAC of the adapter> wifi.band bg wifi.powersave 2 \
-  wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp wifi-sec.psk "<wifi password>" \
-  ipv4.method manual ipv4.addresses 192.168.0.5/24 ipv4.never-default yes ipv4.ignore-auto-dns yes \
-  ipv6.method disabled connection.auth-retries 0
-sudo nmcli con modify dvscam-ap connection.autoconnect no     # only if the Pi had its own network (step d)
-```
+With a Pi, the Pi makes the wifi network `DVSCAM` and hands out the addresses. On a long range the travel router
+can pass it on as a **repeater**, closer to the cameras. On a short range (up to about 50 m) you do not need it.
 
-- `ip link` shows the MAC address of the adapter. Tying the profile to it means it works in any USB port.
-- `never-default` keeps the home network for the internet; `auth-retries 0` keeps trying until the router is on.
-- In `config.yaml`, under `wifi:`, set `site: http://192.168.0.5`, so the poster and the QR code
-  on the start page show this address. Then `sudo systemctl restart dvscam`.
-- Phones open `http://192.168.0.5`.
+Tested at home (not yet on a range): the camera got about 20 dB more signal through the repeater, and a photo took about
+0.1 s longer (small photos; to be measured with full-size ones).
+
+**Set it up** once, at home, with the Pi switched on nearby:
+
+1. **First login:** as in step 1 above (`http://192.168.8.1`, admin password).
+2. **Its own wifi** (*Wireless*): the **same** name `DVSCAM` and password as the Pi, **WPA2-PSK**, guest network off.
+3. **Network mode** (*More Settings* → *Network Mode*): choose **Extender**, pick the network `DVSCAM` of the Pi and
+   enter its password. The router restarts and then passes everything on: no addresses of its own, no NAT, the cameras
+   keep their addresses 192.168.0.10N.
+4. **Check:** switch on a camera near the router and far from the Pi, and open `http://192.168.0.10N/status` from a phone
+   on `DVSCAM`.
+
+- Do **not** use the router's *Repeater* page in its normal (NAT) mode: then the router makes a network of its own and the
+  Pi cannot reach the cameras behind it.
+- After this the router's own pages are only reachable with a network cable in its LAN port, at `http://192.168.8.1`;
+  from `DVSCAM` it does not answer. That is fine.
+- A camera joins the strongest of the two. If the router goes off, the camera moves to the Pi by itself (if it can hear
+  it). It does not move back by itself: switch the camera off and on. So switch on the Pi and the router **before** the cameras.
+
+**On a 100 m range:** the Pi about a third down the range (33 m), the router at about two thirds (66 m), both against the
+side wall, out of the line of fire, as high as you can. Phones at the firing line join whichever is closest. The Pi then
+runs on a power bank: keep it in a closed box, and agree it with the range officer.
+
+**Older setups** had the Pi join the router at 192.168.0.5 (profile `dvscam-router`). To go back to the Pi's own network:
+`sudo nmcli con modify dvscam-router connection.autoconnect no`, `sudo nmcli con down dvscam-router`,
+`sudo nmcli con modify dvscam-ap connection.autoconnect yes`, `sudo nmcli con up dvscam-ap`, and in `config.yaml`
+`site: http://192.168.0.1`; then `sudo systemctl restart dvscam`.
 
 ## 3. Settings
 
@@ -409,7 +426,7 @@ Flash the new board with the **same lane number** and switch the old one off. Th
 ### Change the wifi name or password
 
 The cameras do not follow by themselves: flash every camera again over USB with the new name and password. Change `wifi:` in `config.yaml` too, and print a new
-poster. With a travel router: change it in the router and in the Pi's profile `dvscam-router` too.
+poster. With a travel router: change it in the router too (its own wifi and, with a Pi, the network it repeats).
 
 ### Backup
 
@@ -445,8 +462,8 @@ yourself if you do not need them.
 | The site does not open on a phone | Is the phone on the right wifi? "No internet" is normal there: stay connected, and switch off mobile data if needed. Type `http://` in front of the address |
 | Nobody can open the site (Pi) | `systemctl status dvscam`. After a change in `config.yaml` it is often a typing mistake; the log says where: `journalctl -u dvscam -n 50` |
 | Nobody can open the site (Windows) | Is the icon next to the clock there? Look in `dvscam.log` in `C:\ProgramData\DVSCAM` |
-| The wifi network DVSCAM is not there | With a travel router: is it on, with charged batteries? Pi without a router: is the adapter in a USB 2 port? `nmcli device` should show `dvscam-ap`; start it with `sudo nmcli con up dvscam-ap` |
-| The site opens, but every lane is red (Pi on a travel router) | Is the adapter in the Pi? `nmcli con show --active` should show `dvscam-router` |
+| The wifi network DVSCAM is not there | Windows with a travel router: is it on, with charged batteries? Pi: is the adapter in a USB 2 port? `nmcli device` should show `dvscam-ap`; start it with `sudo nmcli con up dvscam-ap` |
+| Only the lanes far away are red (Pi with a repeater) | Is the router on, with charged batteries? Switch those cameras off and on, so they join the router |
 | PIN forgotten | Look at `admin_pin` in `config.yaml` |
 
 ### A camera
