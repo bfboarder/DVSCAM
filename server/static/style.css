@@ -366,7 +366,8 @@ details.calibrate summary { cursor: pointer; min-height: 40px; display: flex; al
 .results-wrap { overflow-x: auto; }
 .results-page.big-screen .results { font-size: 1.6rem; }
 .results td.flagged { color: #c2611c; font-weight: 700; }
-.review-row { margin: 6px 0; }
+.review-row { margin: 6px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.review-row .review-msg { flex: 1 1 200px; }
 .review-msg { margin: 6px 0; font-weight: 600; }
 .review-msg.open { color: #c2611c; }
 .review-msg.accepted { color: #2f8c4a; }

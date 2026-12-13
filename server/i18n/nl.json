@@ -421,5 +421,6 @@
   "Number of series and shots: whole numbers": "Aantal series en schoten: hele getallen",
   "⚑ the shooter asked for a review": "⚑ de schutter vraagt een herbeoordeling",
   "⚠ more or fewer holes than the {n} shots": "⚠ meer of minder gaten dan de {n} schoten",
-  "– no photo (camera not reachable)": "– geen foto (camera niet bereikbaar)"
+  "– no photo (camera not reachable)": "– geen foto (camera niet bereikbaar)",
+  "A match needs a PIN, or every shooter can edit their own holes: set one first (Admin → Settings)": "Een wedstrijd heeft een pincode nodig, anders kan elke schutter de eigen gaten aanpassen: stel er eerst een in (Admin → Settings)"
 }

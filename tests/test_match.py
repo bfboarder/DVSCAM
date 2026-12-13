@@ -171,3 +171,23 @@ def test_review_with_marks(admin, anon):
     assert r.status_code == 200, r.text
     assert r.json["meta"]["review"]["marks"] == [{"x_mm": 10.0, "y_mm": -3.0}, {"x_mm": 0.0, "y_mm": 0.0}]
     assert anon.get("/api/match").json["reviews"][0]["marks"]
+
+
+def test_no_position_in_a_match(admin, anon):
+    """The position is agreed before a match: a match series does not take the lane's position."""
+    set_up_lane_1(admin)
+    assert anon.post("/api/lanes/1/position", json={"position": "prone", "supported": True}).status_code == 200
+    admin.post("/api/match", json={"lanes": [1]})
+    admin.post("/api/match/series/start")
+    admin.post("/api/match/series/stop")
+    meta = anon.get("/api/lanes/1").json["series"][-1]["meta"]
+    assert meta["match"]["series"] == 1 and "position" not in meta and "supported" not in meta
+
+
+def test_match_needs_a_pin_set(app, admin):
+    """Without a PIN everybody counts as the range officer and could edit their own holes: no match then."""
+    set_up_lane_1(admin)
+    app.extensions["dvscam"].range.admin_pin = ""
+    r = admin.post("/api/match", json={"lanes": [1]})
+    assert r.status_code == 409 and "PIN" in r.json["error"]
+    assert "disabled" in admin.get("/match").get_data(as_text=True).split('id="btn-start"')[1].split(">")[0]

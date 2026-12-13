@@ -238,10 +238,11 @@ class Recorder:
         target = rng.lane_target(info)
         if target:
             meta["target"] = target.id
-        if info.get("position"):
-            meta["position"] = info["position"]
-        if info.get("supported"):
-            meta["supported"] = True
+        if not (extra or {}).get("match"):       # in a match the position is agreed beforehand, not chosen per lane
+            if info.get("position"):
+                meta["position"] = info["position"]
+            if info.get("supported"):
+                meta["supported"] = True
         shooter = rng.lane_shooter(info)
         if shooter:
             meta["shooter"] = shooter       # who shot this series, also when the shooter changes on a card

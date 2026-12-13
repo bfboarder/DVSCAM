@@ -31,6 +31,11 @@
     </fieldset>
     <p id="position-msg" class="muted small" aria-live="polite"></p>
     <p id="result" class="result" aria-live="polite"></p>
+    {# match: right under the score of the series, the shooter can dispute it #}
+    <div id="review-row" class="review-row" hidden>
+      <button id="btn-review" type="button">{{ _("Ask for a review") }}</button>
+      <p id="review-msg" class="review-msg" aria-live="polite"></p>
+    </div>
     <div id="wrong-card" class="warning" role="status" hidden>
       <p id="wrong-card-text"></p>
       <div id="wrong-card-buttons"></div>
@@ -45,10 +50,6 @@
       <button id="btn-remark" type="button">{{ _("Save") }}</button>
     </div>
     <p id="remark-msg" class="muted small" aria-live="polite" hidden></p>
-    <div id="review-row" class="review-row" hidden>
-      <button id="btn-review" type="button">{{ _("Ask for a review") }}</button>
-      <p id="review-msg" class="review-msg" aria-live="polite"></p>
-    </div>
     <details id="shooter-box" class="shooter-box">
       <summary id="shooter-summary">{{ _("Shooter: who is shooting?") }}</summary>
       <div class="shooter-fields">

@@ -61,6 +61,8 @@ class Matches:
         with self._lock:
             if self.current():
                 abort(409, "A match is running already: end it first")
+            if not self.rng.admin_pin:      # without a PIN everybody may edit holes, also their own score
+                abort(409, "A match needs a PIN, or every shooter can edit their own holes: set one first (Admin → Settings)")
             lanes = sorted({int(x) for x in lanes if int(x) in self.rng.lanes})
             if not lanes:
                 abort(409, "Choose at least one lane")

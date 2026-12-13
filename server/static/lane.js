@@ -19,6 +19,9 @@
     $("match-banner").textContent = DVS.matchText(match) + (match ? "\n" + T("The range officer takes the photos.") : "");
     $("match-banner").classList.toggle("shooting", !!match && match.state === "shooting");
     for (const id of ["btn-series", "btn-card", "btn-setup"]) $(id).disabled = !!match;
+    // the position is agreed before a match: no buttons for it on a match lane
+    document.querySelector("fieldset.positions").hidden = !!match;
+    $("position-msg").hidden = !!match;
   }
   const busy = (on, text) => {
     document.querySelectorAll("#view button").forEach((b) => (b.disabled = on));

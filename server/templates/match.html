@@ -36,7 +36,10 @@
       </label>
       {% endfor %}
     </div>
-    <button id="btn-start" class="primary" type="button">{{ _("Start match") }}</button>
+    {% if not has_pin %}
+    <p class="warning">{{ _("A match needs a PIN, or every shooter can edit their own holes: set one first (Admin → Settings)") }}</p>
+    {% endif %}
+    <button id="btn-start" class="primary" type="button" {{ '' if has_pin else 'disabled' }}>{{ _("Start match") }}</button>
     <p class="muted small">{{ _("Start match takes a photo of a clean card on every match lane: hang clean cards first.") }}</p>
   </section>
 
@@ -157,7 +160,8 @@
       $("msg").textContent = e.message;
     } finally {
       acting = false;
-      $("btn-start").disabled = $("btn-counts").disabled = false;
+      $("btn-start").disabled = !{{ 'true' if has_pin else 'false' }};
+      $("btn-counts").disabled = false;
       load();
     }
   }

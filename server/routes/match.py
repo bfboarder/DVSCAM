@@ -28,7 +28,7 @@ def match_page():
     lanes = [{"id": lane.id, "name": lane_name(lane),
               "shooter": (rng().lane_shooter(rng().storage.lane(lane.id)) or {}).get("name"),
               "ready": bool(rng().storage.get_corners(lane.id))} for lane in rng().lanes.values()]
-    return render_template("match.html", lanes=lanes)
+    return render_template("match.html", lanes=lanes, has_pin=bool(rng().admin_pin))
 
 
 @bp.get("/match/results")
