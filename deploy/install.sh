@@ -48,7 +48,7 @@ sudo -v
 say "1. Packages"
 sudo apt-get update -q
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
-    git curl python3-flask python3-opencv python3-numpy python3-yaml python3-requests python3-venv
+    git curl python3-flask python3-opencv python3-numpy python3-yaml python3-requests python3-reportlab python3-venv
 
 say "2. Program in $DIR"
 if [ -d "$DIR/.git" ]; then

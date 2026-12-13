@@ -142,7 +142,8 @@
     <p class="watch-share small">{{ _("Others can follow this lane (read only) on") }}
       <a href="{{ url_for('pages.watch_page', lane_id=lane.id) }}">{{ request.host }}{{ url_for('pages.watch_page', lane_id=lane.id) }}</a></p>
     {% include "_qr.html" %}
-    <p class="admin-link"><a href="{{ url_for('pages.help_page') }}">{{ _("Help") }}</a> ·
+    <p class="admin-link"><a href="{{ url_for('pages.report_page', lane=lane.id) }}">{{ _("Day report") }}</a> ·
+      <a href="{{ url_for('pages.help_page') }}">{{ _("Help") }}</a> ·
       <a href="{{ url_for('pages.camera_page', lane_id=lane.id) }}">{{ _("Camera test (admin)") }}</a></p>
   </section>
 

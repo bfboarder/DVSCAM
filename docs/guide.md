@@ -123,7 +123,7 @@ The Pi always makes the wifi network itself. On a long range, add the travel rou
 
 ```bash
 sudo apt update
-sudo apt install -y git python3-flask python3-opencv python3-numpy python3-yaml python3-requests
+sudo apt install -y git python3-flask python3-opencv python3-numpy python3-yaml python3-requests python3-reportlab
 git clone https://github.com/bfboarder/DVSCAM.git ~/dvscam
 cd ~/dvscam
 cp deploy/config.pi.yaml config.yaml          # 6 lanes and a Demo lane
@@ -406,6 +406,8 @@ Make a backup first (below).
 
 - **Pi:** connect it to the internet, then `cd ~/dvscam && git pull && sudo systemctl restart dvscam`.
   For the newest camera firmware on **New camera**, also run `sh deploy/install_flasher.sh` again before the restart.
+  From v0.7.0 the day report is also a PDF: once, `sudo apt install -y python3-reportlab` (without it the report
+  page prints from the browser instead).
 - **Windows:** run the new Setup. Settings, photos and cards stay.
 
 ### Update the cameras over wifi

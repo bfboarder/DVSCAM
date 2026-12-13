@@ -237,6 +237,21 @@ class Storage:
             self._db.execute("UPDATE series SET meta = ? WHERE id = ?", (json.dumps(meta), series_id))
             self._db.commit()
 
+    # ---- day report -------------------------------------------------------------------------------
+    def report_days(self) -> list[str]:
+        """The days (YYYY-MM-DD) with at least one series, newest first."""
+        rows = self._all("SELECT DISTINCT substr(created, 1, 10) AS day FROM series WHERE number > 0 ORDER BY day DESC")
+        return [r["day"] for r in rows]
+
+    def series_on(self, day: str) -> list[dict]:
+        """All series (not the clean cards) shot on this day, per lane, card and number; with the lane and
+        the name stored with the card."""
+        rows = self._all(
+            "SELECT s.*, c.lane_id, c.started AS card_started, c.shooter AS card_shooter "
+            "FROM series s JOIN cards c ON c.id = s.card_id "
+            "WHERE s.number > 0 AND substr(s.created, 1, 10) = ? ORDER BY c.lane_id, c.id, s.number", (day,))
+        return [_series_dict(r) for r in rows]
+
     def update_series_holes(self, series_id: int, holes: list[dict], meta: dict) -> None:
         with self._lock:
             self._db.execute("UPDATE series SET holes = ?, meta = ? WHERE id = ?",

@@ -4,3 +4,4 @@ requests>=2.31
 pyyaml>=6.0
 numpy>=1.26
 opencv-python-headless>=4.9
+reportlab>=4.0             # the day report as a PDF

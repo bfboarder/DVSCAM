@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ _("Day report") }} {{ r.day }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body class="report-page">
+{% include "_brand.html" %}
+<main class="wrap report">
+  <header class="top">
+    <a href="{{ url_for('pages.lane_page', lane_id=lane) if lane else url_for('pages.index') }}" class="back no-print"
+       aria-label="{{ _("Back") }}">&larr;</a>
+    <h1>{{ _("Day report") }} · {{ r.day }}</h1>
+  </header>
+
+  <form class="report-filter no-print" method="get">
+    <select name="day" aria-label="{{ _("Day") }}" onchange="this.form.submit()">
+      {% for d in r.days %}<option value="{{ d }}" {{ "selected" if d == r.day }}>{{ d }}</option>{% endfor %}
+      {% if not r.days %}<option>{{ r.day }}</option>{% endif %}
+    </select>
+    <select name="lane" aria-label="{{ _("Lane") }}" onchange="this.form.submit()">
+      <option value="">{{ _("All lanes") }}</option>
+      {% for i, name in lane_names.items() %}<option value="{{ i }}" {{ "selected" if i == lane }}>{{ name }}</option>{% endfor %}
+    </select>
+    <select name="shooter" aria-label="{{ _("Shooter") }}" onchange="this.form.submit()">
+      <option value="">{{ _("All shooters") }}</option>
+      {% for n in r.shooters %}<option {{ "selected" if n == shooter }}>{{ n }}</option>{% endfor %}
+    </select>
+    {% if pdf %}
+    <a class="button primary" href="{{ url_for('pages.report_pdf_file', **request.args) }}" target="_blank">{{ _("PDF") }}</a>
+    {% else %}
+    <button type="button" class="primary" onclick="window.print()">{{ _("Print") }}</button>
+    {% endif %}
+  </form>
+  <p class="muted small no-print">{{ _("The PDF can be saved, shared or printed.") if pdf else _("To save it as a PDF: tap Print and choose Save as PDF.") }}</p>
+
+  {% if shooter %}<p class="report-for">{{ shooter }}</p>{% endif %}
+
+  {% if not r.cards %}
+  <p>{{ _("No series on this day.") }}</p>
+  {% endif %}
+
+  {% for card in r.cards %}
+  <section class="report-card">
+    <h2>{{ lane_names.get(card.lane_id, _("Lane {n}", n=card.lane_id)) }} · {{ _("card of {time}", time=card.started[11:16]) }}{% if card.target %} · {{ _(card.target) }}{% endif %}</h2>
+    {% set summary, one_shooter = card_lines(card) %}
+    {% if one_shooter %}<p class="report-shooter">{{ one_shooter }}</p>{% endif %}
+    <p class="report-sum">{{ summary }}</p>
+    <div class="report-series">
+      {% for s in card.series %}
+      <figure>
+        <img src="{{ url_for('pages.files', filename=s.annotated_path or s.raw_path) }}" alt="{{ _("Series {n}", n=s.number) }}">
+        <figcaption>
+          {% for kind, text in series_lines(s, card.shooters | length > 1) %}
+          {% if kind == "head" %}<strong>{{ text }}</strong>{% elif kind == "note" %}<br><em>{{ text }}</em>{% else %}<br>{{ text }}{% endif %}
+          {% endfor %}
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  <p class="muted small report-foot">{{ title }} · {{ r.day }}</p>
+</main>
+</body>
+</html>

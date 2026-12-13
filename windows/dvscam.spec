@@ -17,7 +17,8 @@ a = Analysis(
         (str(build / "firmware"), "firmware"),
     ] + collect_data_files("esptool") + [(str(p), "examples") for p in (root / "examples").glob("*.jpg")],
     hiddenimports=["server.app", "pystray._win32", "pc_wifi", "pc_power", "serial.tools.list_ports_windows",
-                   *collect_submodules("esptool"), *collect_submodules("esp_idf_nvs_partition_gen")],
+                   *collect_submodules("esptool"), *collect_submodules("esp_idf_nvs_partition_gen"),
+                   *collect_submodules("reportlab")],      # the day report PDF; fonts are loaded by name
     excludes=["tkinter", "unittest", "pydoc"],
 )
 # video files are not used: leave out FFmpeg (28 MB)

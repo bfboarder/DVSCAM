@@ -36,7 +36,7 @@
     $("caption").textContent = s.number === 0 ? T("Clean card (no shots yet)") : DVS.captionText(s, series);
     $("result").textContent = s.number === 0 ? "" : DVS.seriesText(s, series);
     $("offset").textContent = offsetText(s);
-    $("remark").textContent = s.number > 0 && s.meta && s.meta.remark ? T("Note: {text}", { text: s.meta.remark }) : "";
+    $("remark").textContent = s.number > 0 && s.meta && s.meta.remark ? T("Note: {note}", { note: s.meta.remark }) : "";
     updateLeafing();
   }
 

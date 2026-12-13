@@ -232,6 +232,13 @@ def selftest() -> None:
     assert len(settings_image(1, "test", "password", "", False)) > 0
     assert StubFlasher(ESP32S3ROM).text, "esptool's flasher is missing"
     flasher.ports(), pc_wifi.current(), esptool.cmds.write_flash
+    # the day report as a PDF: reportlab with its fonts
+    from reportlab.pdfgen.canvas import Canvas
+    pdf = Canvas(io.BytesIO())
+    for font in ("Helvetica", "Helvetica-Bold", "Helvetica-Oblique"):
+        pdf.setFont(font, 10)
+        pdf.drawString(10, 10, "Dagverslag é ë")
+    pdf.save()
 
 
 def firmware_dir() -> Path:

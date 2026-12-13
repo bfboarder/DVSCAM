@@ -10,9 +10,9 @@ from pathlib import Path
 from flask import (Blueprint, Response, abort, current_app, redirect, render_template, request, send_file,
                    send_from_directory, session, url_for)
 
-from .. import qr
+from .. import qr, report, report_pdf
 from ..icon import make_icon
-from ..web import admin_page, get_lane, lang, rng, site
+from ..web import admin_page, get_lane, lane_name, lang, rng, site, tr
 
 bp = Blueprint("pages", __name__)
 _icons: dict[tuple[str, int], bytes] = {}
@@ -68,6 +68,40 @@ def lane_page(lane_id: int):
 def watch_page(lane_id: int):
     """Read only: for others who want to follow a lane on their own phone or a screen."""
     return render_template("watch.html", lane=get_lane(lane_id))
+
+
+def _report() -> tuple[dict, int | None, dict]:
+    """The day report asked for (?day=&lane=&shooter=) and the names of its lanes."""
+    lane = request.args.get("lane", type=int)
+    data = report.build(rng(), request.args.get("day"), lane, request.args.get("shooter") or None)
+    lanes = rng().lanes
+    names = {i: lane_name(lanes[i]) if i in lanes else tr("Lane {n}", n=i) for i in sorted(set(data["lanes"]) | ({lane} if lane else set()))}
+    return data, lane, names
+
+
+@bp.get("/report")
+def report_page():
+    """Day report: the series of one day with their photos, for one lane or one shooter. Open, like the
+    lane and watch pages: a shooter fetches his own report on his phone."""
+    data, lane, names = _report()
+    return render_template("report.html", r=data, lane=lane, shooter=request.args.get("shooter") or "",
+                           lane_names=names, pdf=report_pdf.available(),
+                           card_lines=lambda card: report.card_lines(card, tr),
+                           series_lines=lambda s, several: report.series_lines(s, tr, several))
+
+
+@bp.get("/report.pdf")
+def report_pdf_file():
+    """The same report as a PDF, to save, share or print."""
+    if not report_pdf.available():
+        return redirect(url_for("pages.report_page", **request.args))
+    data, lane, names = _report()
+    shooter = request.args.get("shooter") or ""
+    pdf = report_pdf.make(rng(), data, tr, names, " · ".join(p for p in (names.get(lane) if lane else None, shooter) if p))
+    name = "-".join(p for p in ("dvscam", data["day"], f"lane{lane}" if lane else None,
+                                re.sub(r"[^A-Za-z0-9]+", "_", shooter).strip("_") or None) if p)
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{name}.pdf"', "Cache-Control": "no-store"})
 
 
 @bp.get("/lane/<int:lane_id>/watch/qr.svg")
