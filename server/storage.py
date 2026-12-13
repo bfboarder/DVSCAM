@@ -48,7 +48,9 @@ CREATE TABLE IF NOT EXISTS matches (
     lanes TEXT NOT NULL,      -- JSON: the lane ids that take part
     series INTEGER NOT NULL DEFAULT 0,   -- number of the last series that was started
     state TEXT NOT NULL,      -- 'between' (waiting for the next series), 'shooting', 'ended'
-    missed TEXT               -- JSON: {"lane": [series numbers without a photo]}
+    missed TEXT,              -- JSON: {"lane": [series numbers without a photo]}
+    planned_series INTEGER,   -- optional: how many series the match has
+    shots INTEGER             -- optional: shots per series (a series with another number of holes gets a mark)
 );
 """
 
@@ -70,6 +72,8 @@ MIGRATIONS = [
     ("lanes", "shooter", "TEXT"),
     ("lanes", "position", "TEXT"),
     ("lanes", "supported", "INTEGER"),
+    ("matches", "planned_series", "INTEGER"),
+    ("matches", "shots", "INTEGER"),
     ("series", "dark_path", "TEXT"),
     ("series", "meta", "TEXT"),
 ]
@@ -248,10 +252,12 @@ class Storage:
             self._db.commit()
 
     # ---- matches (#52) --------------------------------------------------------------------------------
-    def new_match(self, name: str | None, lanes: list[int]) -> int:
+    def new_match(self, name: str | None, lanes: list[int], planned_series: int | None = None,
+                  shots: int | None = None) -> int:
         with self._lock:
-            cur = self._db.execute("INSERT INTO matches (name, started, lanes, series, state, missed) "
-                                   "VALUES (?, ?, ?, 0, 'between', '{}')", (name, _now(), json.dumps(lanes)))
+            cur = self._db.execute("INSERT INTO matches (name, started, lanes, series, state, missed, planned_series, "
+                                   "shots) VALUES (?, ?, ?, 0, 'between', '{}', ?, ?)",
+                                   (name, _now(), json.dumps(lanes), planned_series, shots))
             self._db.commit()
             return cur.lastrowid
 

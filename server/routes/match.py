@@ -2,7 +2,9 @@
 (/match/results, live, and as a PDF) and their API."""
 from __future__ import annotations
 
-from flask import Blueprint, Response, abort, jsonify, render_template, request
+from pathlib import Path
+
+from flask import Blueprint, Response, abort, current_app, jsonify, render_template, request
 
 from .. import report_pdf
 from ..web import admin_api, admin_page, body, lane_name, lang, rng, site, tr
@@ -36,6 +38,19 @@ def results_page():
                            pdf=report_pdf.available(), matches=rng().storage.matches())
 
 
+@bp.get("/match/help")
+def help_page():
+    """Guide for the range officer who runs a match, in English and Dutch (printable)."""
+    own = Path(current_app.root_path) / current_app.template_folder / "match_help" / f"{lang()}.html"
+    return render_template("match_help.html", page=f"match_help/{lang()}.html" if own.is_file() else "match_help/en.html")
+
+
+@bp.get("/match/watch")
+def watch_page():
+    """Watch the match: every match lane with its newest photo, its shooter and its score (no PIN)."""
+    return render_template("match_watch.html")
+
+
 @bp.get("/match/results.pdf")
 def results_pdf():
     if not report_pdf.available():
@@ -49,10 +64,10 @@ def results_pdf():
 
 
 def named(status: dict | None):
-    """The answer for the pages: every result row with the name of its lane."""
+    """The answer for the pages: every result row and review with the name of its lane."""
     if status:
         names = lane_names()
-        for row in status["results"]:
+        for row in status["results"] + status["reviews"]:
             row["lane"] = names.get(row["lane_id"]) or tr("Lane {n}", n=row["lane_id"])
     return jsonify(status)
 
@@ -72,7 +87,28 @@ def api_match_start():
     except (TypeError, ValueError):
         abort(400, "Choose at least one lane")
     name = str(data.get("name") or "").strip()[:60] or None
-    return named(site().matches.start(name, lanes, translator()))
+    return named(site().matches.start(name, lanes, translator(), *counts(data)))
+
+
+def counts(data: dict) -> tuple[int | None, int | None]:
+    """The optional number of series and of shots per series; empty or 0 = not set."""
+    out = []
+    for key in ("planned_series", "shots"):
+        value = data.get(key)
+        try:
+            value = int(value) if value not in (None, "") else None
+        except (TypeError, ValueError):
+            abort(400, "Number of series and shots: whole numbers")
+        if value is not None and not 0 <= value <= 100:
+            abort(400, "Number of series and shots: whole numbers")
+        out.append(value or None)
+    return out[0], out[1]
+
+
+@bp.post("/api/match/settings")
+@admin_api
+def api_match_settings():
+    return named(site().matches.settings(*counts(body())))
 
 
 @bp.post("/api/match/series/start")
@@ -91,6 +127,21 @@ def api_series_stop():
 @admin_api
 def api_new_cards():
     return named(site().matches.new_cards(translator()))
+
+
+@bp.post("/api/lanes/<int:lane_id>/series/<int:series_id>/review")
+def api_ask_review(lane_id: int, series_id: int):
+    """The shooter asks the range officer to look at a series of the match again (no PIN: it is his lane)."""
+    data = body()
+    marks = data.get("marks")
+    return jsonify(site().matches.ask_review(lane_id, series_id, str(data.get("reason") or ""),
+                                             marks if isinstance(marks, list) else None))
+
+
+@bp.post("/api/match/review/<int:series_id>")
+@admin_api
+def api_decide_review(series_id: int):
+    return named(site().matches.decide_review(series_id, str(body().get("decision") or "")))
 
 
 @bp.post("/api/match/end")

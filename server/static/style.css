@@ -365,3 +365,38 @@ details.calibrate summary { cursor: pointer; min-height: 40px; display: flex; al
 .results .missed { color: #9aa1ab; }
 .results-wrap { overflow-x: auto; }
 .results-page.big-screen .results { font-size: 1.6rem; }
+.results td.flagged { color: #c2611c; font-weight: 700; }
+.review-row { margin: 6px 0; }
+.review-msg { margin: 6px 0; font-weight: 600; }
+.review-msg.open { color: #c2611c; }
+.review-msg.accepted { color: #2f8c4a; }
+.review-msg.rejected { color: #8a3b3b; }
+.reviews { display: grid; gap: 10px; }
+.review { border: 1px solid #e4e0d6; border-left: 5px solid #f08a3c; border-radius: 10px; padding: 8px 12px; background: #fff; }
+.review.accepted { border-left-color: #2f8c4a; opacity: .75; }
+.review.rejected { border-left-color: #9aa1ab; opacity: .75; }
+.review p { margin: 4px 0; }
+.review .review-head { font-weight: 700; }
+.review .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.wrap.wide { max-width: 1400px; }
+.match-tiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin: 10px 0; }
+.match-tile { display: block; background: #fff; border: 1px solid #e4e0d6; border-radius: 12px; overflow: hidden;
+  color: inherit; text-decoration: none; }
+.match-tile img { display: block; width: 100%; aspect-ratio: 45 / 42; object-fit: contain; background: #f6f4ef; }
+.match-tile .tile-head, .match-tile .tile-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.match-tile .tile-head { background: #18232e; color: #fff; border-bottom: 3px solid #f08a3c; }
+.match-tile .tile-foot strong { font-size: 1.3rem; }
+#review-reason { width: 100%; margin: 6px 0 10px; }
+
+/* match: the optional number of series and shots */
+.match-counts { display: flex; gap: 12px; flex-wrap: wrap; }
+.match-counts .field { flex: 1 1 140px; }
+.match-settings { margin-top: 12px; }
+.match-settings summary { cursor: pointer; padding: 6px 0; }
+
+/* start page: the lanes of a running match */
+.lane-btn { position: relative; }
+.lane-btn .lane-match { position: absolute; top: 4px; right: 6px; font-size: 12px; font-weight: 600;
+  padding: 1px 6px; border-radius: 10px; background: #263238; color: #fff; }
+.lane-btn .lane-match.shooting { background: var(--accent); color: var(--accent-ink); }
+.lane-btn.in-match { outline: 2px dashed #263238; outline-offset: 2px; }

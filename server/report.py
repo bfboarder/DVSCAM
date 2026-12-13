@@ -96,6 +96,11 @@ def series_lines(s: dict, tr, common: dict) -> list[tuple[str, str]]:
         lines.append(("shooter", who(own, tr)))
     if m.get("remark"):
         lines.append(("note", tr("Note: {note}", note=m["remark"])))
+    review = m.get("review")
+    if review:                 # match: the shooter asked the range officer to look at this series again
+        state = {"open": tr("Review asked"), "accepted": tr("Review accepted"), "rejected": tr("Review rejected")}
+        lines.append(("note", state.get(review.get("state"), tr("Review asked")) +
+                      (": " + review["reason"] if review.get("reason") else "")))
     return lines
 
 

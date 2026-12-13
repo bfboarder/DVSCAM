@@ -13,6 +13,7 @@
     });
 
   let match = null;           // this lane is in a running match: the range officer takes the photos
+  let admin = false;          // logged in with the PIN (the range officer)
   function showMatch() {
     $("match-banner").hidden = !match;
     $("match-banner").textContent = DVS.matchText(match) + (match ? "\n" + T("The range officer takes the photos.") : "");
@@ -46,8 +47,10 @@
     shown = s;
     showCorrection();
     updateLeafing();
-    $("btn-edit").hidden = !(s.number > 0 && s.id && s.rect_path);
+    // during a match only the range officer edits the holes
+    $("btn-edit").hidden = !(s.number > 0 && s.id && s.rect_path) || (!!match && !admin);
     showRemark(s);
+    showReview(s);
   }
 
   $("btn-marks").addEventListener("click", () => {
@@ -126,8 +129,9 @@
   let laneCard = null, lastSeen = "";
   async function refresh() {
     const lane = await api("");
-    lastSeen = JSON.stringify([lane.match, lane.series.map((s) => [s.id, s.annotated_path])]);
+    lastSeen = JSON.stringify([lane.match, lane.series.map((s) => [s.id, s.annotated_path, s.meta.review && s.meta.review.state])]);
     match = lane.match;
+    admin = lane.admin;
     showMatch();
     laneCard = lane.card;
     seriesList = lane.series;
@@ -205,28 +209,61 @@
       return `<circle cx="${p.x_mm}" cy="${p.y_mm}" r="${r}" fill="none" stroke="#1f2937" stroke-width="${line * 2.2}"/>` +
              `<circle cx="${p.x_mm}" cy="${p.y_mm}" r="${r}" fill="${p.manual ? "rgba(240,138,60,0.25)" : "none"}" ` +
              `stroke="#f08a3c" stroke-width="${line}"/>`;
+    }).join("") + editing.marks.map((p) => {          // where the shooter says it is wrong (review)
+      const r = Math.max(w / 45, 6);
+      return `<circle cx="${p.x_mm}" cy="${p.y_mm}" r="${r}" fill="rgba(220,38,38,0.15)" stroke="#dc2626" ` +
+             `stroke-width="${line * 1.6}" stroke-dasharray="${line * 3} ${line * 2}"/>` +
+             `<text x="${p.x_mm}" y="${p.y_mm - r - line * 2}" font-size="${r * 1.2}" fill="#dc2626" ` +
+             `text-anchor="middle" font-weight="700">?</text>`;
     }).join("");
+    if (editing.review) {
+      const n = editing.marks.length;
+      $("edit-msg").textContent = n === 1 ? T("1 mark.") : T("{n} marks.", { n });
+      $("btn-edit-undo").disabled = editing.undo.length === 0;
+      return;
+    }
     const before = editing.series.holes.length, now = editing.holes.length;
     $("edit-msg").textContent = (now === 1 ? T("1 hole in this series") : T("{n} holes in this series", { n: now })) +
       (now !== before || editing.undo.length ? " " + T("(was {n})", { n: before }) : "") + ".";
     $("btn-edit-undo").disabled = editing.undo.length === 0;
   }
-  $("btn-edit").addEventListener("click", () => {
+  // review: the same screen, but the taps place red marks for the range officer instead of holes
+  function openEdit(review) {
     if (!shown || !shown.id || !laneCard) return;
-    editing = { series: shown, holes: shown.holes.map((h) => ({ ...h })), undo: [] };
-    $("edit-title").textContent = T("Edit holes") + " · " + T("Series {n}", { n: shown.number });
+    const asked = shown.meta && shown.meta.review;
+    editing = { series: shown, holes: shown.holes.map((h) => ({ ...h })), undo: [], review,
+                marks: (asked && asked.marks || []).map((p) => ({ ...p })) };
+    $("edit-title").textContent = (review ? T("Ask for a review") : T("Edit holes")) + " · " + T("Series {n}", { n: shown.number });
+    $("edit-intro").hidden = review;
+    $("review-intro").hidden = !review;
+    $("review-reason").hidden = !review;
+    $("review-reason").value = review && asked ? asked.reason || "" : "";
+    $("btn-edit-save").textContent = review ? T("Send to the range officer") : T("Save");
+    // the range officer sees what the shooter asked
+    $("review-asked").hidden = review || !asked;
+    $("review-asked").textContent = asked ? T("Review asked: {reason}", { reason: asked.reason || "–" }) : "";
     $("edit-img").src = `/api/lanes/${laneId}/series/${shown.id}/clean.jpg?t=${Date.now()}`;
     $("edit-box").classList.remove("in");
     drawHoles();
     $("view").hidden = true;
     $("edit").hidden = false;
     window.scrollTo(0, 0);
-  });
+  }
+  $("btn-edit").addEventListener("click", () => openEdit(false));
   $("edit-img").addEventListener("click", (ev) => {
     const rect = ev.target.getBoundingClientRect();
     const mmPerPx = laneCard.width_mm / rect.width;
     const x = (ev.clientX - rect.left) * mmPerPx;
     const y = (ev.clientY - rect.top) * mmPerPx;
+    if (editing.review) {                // a mark: tap it again to remove it
+      editing.undo.push(editing.marks.map((p) => ({ ...p })));
+      const reach = Math.max(22 * mmPerPx, laneCard.width_mm / 45);
+      const near = editing.marks.findIndex((p) => Math.hypot(p.x_mm - x, p.y_mm - y) <= reach);
+      if (near >= 0) editing.marks.splice(near, 1);
+      else if (editing.marks.length < 20) editing.marks.push({ x_mm: Math.round(x * 10) / 10, y_mm: Math.round(y * 10) / 10 });
+      drawHoles();
+      return;
+    }
     editing.undo.push(editing.holes.map((h) => ({ ...h })));
     // a tap on (or close to) a ring removes it; anywhere else adds a hole
     const reach = Math.max(22 * mmPerPx, 4);
@@ -241,7 +278,10 @@
     drawHoles();
   });
   $("btn-edit-undo").addEventListener("click", () => {
-    if (editing.undo.length) editing.holes = editing.undo.pop();
+    if (editing.undo.length) {
+      if (editing.review) editing.marks = editing.undo.pop();
+      else editing.holes = editing.undo.pop();
+    }
     drawHoles();
   });
   $("btn-edit-zoom").addEventListener("click", () => {
@@ -259,6 +299,15 @@
     $("btn-edit-save").disabled = true;
     try {
       const id = editing.series.id;
+      if (editing.review) {
+        const r = await api(`/series/${id}/review`, { method: "POST",
+          body: JSON.stringify({ reason: $("review-reason").value, marks: editing.marks }) });
+        closeEdit();
+        const s = seriesList.find((x) => x.id === id);
+        if (s) s.meta = r.meta;
+        if (shown && shown.id === id) { shown.meta = r.meta; showReview(shown); }
+        return;
+      }
       await api(`/series/${id}/holes`, { method: "POST", body: JSON.stringify({ holes: editing.holes }) });
       closeEdit();
       await refresh();
@@ -471,6 +520,23 @@
     $("remark").blur();
   }
   $("btn-remark").addEventListener("click", saveRemark);
+
+  // ---- match: the shooter thinks a series is not right, the range officer looks at it again ----
+  function showReview(s) {
+    const m = s.meta && s.meta.match;
+    const can = !!match && !!m && m.id === match.id && m.series > 0;
+    $("review-row").hidden = !can;
+    if (!can) return;
+    const r = s.meta.review;
+    $("btn-review").hidden = !!r && r.state === "open";
+    $("btn-review").textContent = r ? T("Ask for a review again") : T("Ask for a review");
+    $("review-msg").className = "review-msg " + (r ? r.state : "");
+    $("review-msg").textContent = !r ? "" : r.state === "open"
+      ? T("Review asked: {reason}. The range officer will look at it.", { reason: r.reason || "–" }) +
+        (r.marks && r.marks.length ? " " + (r.marks.length === 1 ? T("1 mark.") : T("{n} marks.", { n: r.marks.length })) : "")
+      : r.state === "accepted" ? T("Review: accepted by the range officer.") : T("Review: rejected by the range officer.");
+  }
+  $("btn-review").addEventListener("click", () => openEdit(true));
   $("remark").addEventListener("keydown", (ev) => { if (ev.key === "Enter") saveRemark(); });
 
   // ---- who is shooting: kept on the lane for today, stored with every series ----------------
@@ -519,7 +585,11 @@
     } catch (e) { $("shooter-msg").textContent = e.message; }
   });
 
-  refresh().catch((e) => ($("result").textContent = e.message));
+  refresh().then(() => {
+    // from the range officer's page (a review): /lane/N?series=<id> opens that series
+    const wanted = seriesList.find((x) => x.id === Number(new URLSearchParams(location.search).get("series")));
+    if (wanted) showSeries({ ...wanted, annotated: wanted.annotated_path, raw: wanted.raw_path });
+  }).catch((e) => ($("result").textContent = e.message));
   cameraStatus();
   setInterval(cameraStatus, 15000);
   // during a match the photos come from the range officer's page: follow them (and the end of the match)
@@ -527,7 +597,7 @@
     if (!match || document.visibilityState !== "visible" || !$("edit").hidden || !$("setup").hidden) return;
     try {
       const lane = await api("");
-      if (JSON.stringify([lane.match, lane.series.map((s) => [s.id, s.annotated_path])]) !== lastSeen) await refresh();
+      if (JSON.stringify([lane.match, lane.series.map((s) => [s.id, s.annotated_path, s.meta.review && s.meta.review.state])]) !== lastSeen) await refresh();
     } catch { /* next time */ }
   }, 4000);
 })();

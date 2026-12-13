@@ -45,6 +45,10 @@
       <button id="btn-remark" type="button">{{ _("Save") }}</button>
     </div>
     <p id="remark-msg" class="muted small" aria-live="polite" hidden></p>
+    <div id="review-row" class="review-row" hidden>
+      <button id="btn-review" type="button">{{ _("Ask for a review") }}</button>
+      <p id="review-msg" class="review-msg" aria-live="polite"></p>
+    </div>
     <details id="shooter-box" class="shooter-box">
       <summary id="shooter-summary">{{ _("Shooter: who is shooting?") }}</summary>
       <div class="shooter-fields">
@@ -150,7 +154,9 @@
 
   <section id="edit" hidden>
     <h2 id="edit-title">{{ _("Edit holes") }}</h2>
-    <p class="muted">{{ _("Tap an orange ring to remove a false hole. Tap a missed hole to add it. Zoom helps to tap precisely. Blue dots are holes of earlier series.") }}</p>
+    <p class="muted" id="edit-intro">{{ _("Tap an orange ring to remove a false hole. Tap a missed hole to add it. Zoom helps to tap precisely. Blue dots are holes of earlier series.") }}</p>
+    <p class="muted" id="review-intro" hidden>{{ _("Tap the photo where it is wrong: a missed hole, two holes counted as one, a hole that is not there. Tap a red mark again to remove it.") }}</p>
+    <p class="review-msg open" id="review-asked" hidden></p>
     <div id="edit-box" class="edit-box">
       <div class="pick" id="edit-pick">
         <img id="edit-img" alt="{{ _("This series, to tap the holes on") }}">
@@ -158,6 +164,8 @@
       </div>
     </div>
     <p id="edit-msg" class="muted" aria-live="polite"></p>
+    <input id="review-reason" maxlength="200" hidden aria-label="{{ _("What is wrong?") }}"
+           placeholder="{{ _("What is wrong? For example: hole 3 is two holes") }}">
     <div class="actions">
       <button id="btn-edit-save" class="primary" type="button">{{ _("Save") }}</button>
       <button id="btn-edit-zoom" type="button">{{ _("Zoom") }}</button>

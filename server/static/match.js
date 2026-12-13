@@ -8,8 +8,12 @@ window.MATCH = (() => {
   function cell(s, scored) {
     if (!s) return ["", ""];
     if (s.missed) return ["–", "missed"];
-    if (scored) return [s.score === null ? "" : String(s.score) + (s.x_count ? ` (${s.x_count}x)` : ""), ""];
-    return [String(s.holes), ""];
+    const flag = (s.review === "open" ? " ⚑" : "") + (s.count_off ? " ⚠" : "");  // review asked; holes ≠ shots
+    if (scored) {
+      const score = s.score === null ? (s.holes === 0 ? "0" : "") : String(s.score) + (s.x_count ? ` (${s.x_count}x)` : "");
+      return [score + flag, flag ? "flagged" : ""];
+    }
+    return [String(s.holes) + flag, flag ? "flagged" : ""];
   }
 
   // the table: rank, lane, shooter, a column per series, the total and the Xs
@@ -36,7 +40,16 @@ window.MATCH = (() => {
       row.appendChild(el("td", "num total", scored ? (r.score === null ? "" : String(r.score)) : String(r.holes)));
       if (scored) row.appendChild(el("td", "num", r.x_count ? String(r.x_count) : ""));
     }
-    return t;
+    // what the signs in the cells mean, only when one of them is in the table
+    const cells = status.results.flatMap((r) => Object.values(r.series));
+    const notes = [];
+    if (cells.some((s) => s.review === "open")) notes.push(T("⚑ the shooter asked for a review"));
+    if (cells.some((s) => s.count_off)) notes.push(T("⚠ more or fewer holes than the {n} shots", { n: status.shots }));
+    if (cells.some((s) => s.missed)) notes.push(T("– no photo (camera not reachable)"));
+    if (!notes.length) return t;
+    const box = el("div");
+    box.append(t, el("p", "muted small legend", notes.join(" · ")));
+    return box;
   }
 
   // one line about where the match is
@@ -44,10 +57,39 @@ window.MATCH = (() => {
     if (status.state === "ended") return T("Ended at {time}", { time: status.ended.slice(11, 16) });
     if (status.working === "photos") return T("Taking the photos…");
     if (status.working === "cards") return T("Taking the clean cards…");
-    if (status.state === "shooting") return T("Series {n}: shooting", { n: status.series });
-    if (!status.series) return T("Ready for the first series");
-    return T("Series {n} done", { n: status.series });
+    const of = status.planned_series ? " " + T("of {total}", { total: status.planned_series }) : "";
+    const shots = status.shots ? " · " + T("{n} shots", { n: status.shots }) : "";
+    if (status.state === "shooting") return T("Series {n}: shooting", { n: status.series + of }) + shots;
+    if (!status.series) return T("Ready for the first series") + shots;
+    return T("Series {n} done", { n: status.series + of }) + shots;
   }
 
-  return { table, state };
+  // the reviews the shooters asked for, for the range officer: open ones with their buttons
+  function reviews(status, decide) {
+    const list = el("div", "reviews");
+    for (const r of status.reviews) {
+      const item = el("div", "review " + r.state);
+      item.appendChild(el("p", "review-head", [r.lane, T("Series {n}", { n: r.series }), r.shooter].filter(Boolean).join(" · ")));
+      item.appendChild(el("p", "", r.reason || "–"));
+      if (r.state === "open") {
+        const row = el("div", "row");
+        const look = el("a", "button", T("Look / edit holes"));
+        look.href = `/lane/${r.lane_id}?series=${r.series_id}`;
+        look.target = "_blank";
+        const yes = el("button", "primary", T("Accept"));
+        const no = el("button", "", T("Reject"));
+        yes.type = no.type = "button";
+        yes.addEventListener("click", () => decide(r.series_id, "accepted"));
+        no.addEventListener("click", () => decide(r.series_id, "rejected"));
+        row.append(look, yes, no);
+        item.appendChild(row);
+      } else {
+        item.appendChild(el("p", "muted small", r.state === "accepted" ? T("Accepted") : T("Rejected")));
+      }
+      list.appendChild(item);
+    }
+    return list;
+  }
+
+  return { table, state, reviews };
 })();

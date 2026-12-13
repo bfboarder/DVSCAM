@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ _("Watch the match") }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body class="match-watch-page">
+{% include "_brand.html" %}
+<main class="wrap wide">
+  <header class="top">
+    <a href="{{ url_for('match.results_page') }}" class="back" aria-label="{{ _("Back") }}">&larr;</a>
+    <h1 id="title">{{ _("Watch the match") }}</h1>
+  </header>
+  <p id="state" class="match-state"></p>
+  <p id="none" class="muted" hidden>{{ _("No match yet.") }}</p>
+  <div id="tiles" class="match-tiles"></div>
+  <p class="muted small">{{ _("Tap a lane to see all its series.") }}
+    <a href="{{ url_for('match.results_page') }}">{{ _("Results") }}</a></p>
+</main>
+<script src="{{ asset('match.js') }}"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {},
+                                               text !== undefined ? { textContent: text } : {});
+  const photos = {};          // lane -> photo shown: only reload an image when it changed
+
+  async function load() {
+    let s;
+    try { s = await (await fetch("/api/match", { cache: "no-store" })).json(); } catch { return; }
+    $("none").hidden = !!s;
+    if (!s) return;
+    $("title").textContent = s.name || T("Watch the match");
+    $("state").textContent = MATCH.state(s);
+    $("state").classList.toggle("shooting", s.state === "shooting");
+    const scored = s.results.some((r) => r.score !== null);
+    const order = [...s.results].sort((a, b) => a.lane_id - b.lane_id);   // tiles in lane order, like the range
+    for (const r of order) {
+      let tile = document.querySelector(`.match-tile[data-lane="${r.lane_id}"]`);
+      if (!tile) {
+        tile = el("a", "match-tile");
+        tile.dataset.lane = r.lane_id;
+        tile.href = `/lane/${r.lane_id}/watch`;
+        tile.append(el("div", "tile-head"), el("img"), el("div", "tile-foot"));
+        tile.querySelector("img").alt = r.lane;
+        $("tiles").appendChild(tile);
+      }
+      const head = tile.querySelector(".tile-head");
+      head.replaceChildren(el("strong", "", r.lane), el("span", "", r.shooter || "–"));
+      const img = tile.querySelector("img");
+      if (r.photo && photos[r.lane_id] !== r.photo + JSON.stringify(r.series)) {
+        photos[r.lane_id] = r.photo + JSON.stringify(r.series);
+        img.src = `/files/${r.photo}?t=${Date.now()}`;
+      }
+      img.hidden = !r.photo;
+      const total = scored ? (r.score === null ? "–" : String(r.score) + (r.x_count ? ` (${r.x_count}x)` : ""))
+                           : (r.holes === 1 ? T("1 hole") : T("{n} holes", { n: r.holes }));
+      const flags = Object.values(r.series).some((x) => x.review === "open") ? " ⚑" : "";
+      tile.querySelector(".tile-foot").replaceChildren(
+        el("span", "", r.rank ? T("Place {n}", { n: r.rank }) : ""), el("strong", "", total + flags));
+    }
+  }
+  load();
+  setInterval(() => { if (document.visibilityState === "visible") load(); }, 4000);
+})();
+</script>
+</body>
+</html>

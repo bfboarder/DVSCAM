@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ _("Guide for the range officer") }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% include "_brand.html" %}
+<main class="wrap help">
+  <header class="top">
+    <a href="{{ url_for('match.match_page') }}" class="back no-print" aria-label="{{ _("Back") }}">&larr;</a>
+    <h1>{{ _("Guide for the range officer") }}</h1>
+  </header>
+
+  <article>
+{% include page %}
+  </article>
+
+  <p class="admin-link no-print"><a href="#" onclick="window.print(); return false;">{{ _("Print this guide") }}</a></p>
+</main>
+</body>
+</html>

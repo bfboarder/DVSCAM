@@ -181,7 +181,7 @@ def make_match(rng, status: dict, tr, lane_names: dict, footer: str) -> bytes:
         for n in numbers:
             s = r["series"].get(str(n))
             per.append("" if not s else "–" if s.get("missed") else str(s["holes"]) if not scored
-                       else "" if s.get("score") is None else str(s["score"]))
+                       else ("0" if not s.get("holes") else "") if s.get("score") is None else str(s["score"]))
         total = (str(r["score"]) if r["score"] is not None else "") if scored else str(r["holes"])
         rows.append([Paragraph(str(r["rank"] or ""), bold), Paragraph(_esc(lane_names.get(r["lane_id"]) or str(r["lane_id"])), cell),
                      Paragraph(_esc(r["shooter"] or "–"), bold)] + [Paragraph(p, cell) for p in per]

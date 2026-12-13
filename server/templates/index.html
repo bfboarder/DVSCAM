@@ -13,6 +13,7 @@
   <nav class="lanes">
     {% for lane in lanes %}
     <a class="lane-btn" data-lane="{{ lane.id }}" href="{{ url_for('pages.lane_page', lane_id=lane.id) }}">
+      <span class="lane-match" hidden></span>
       {{ lane_name(lane) }}<span class="lane-shooter"></span><span class="lane-state">{{ _("checking…") }}</span></a>
     {% endfor %}
   </nav>
@@ -75,8 +76,15 @@ async function refresh() {
     // who shoots on each lane today (filled in on the lane page)
     const lanes = await fetch("/api/lanes", { cache: "no-store" }).then((r) => r.json());
     for (const lane of lanes) {
-      const el = document.querySelector(`.lane-btn[data-lane="${lane.id}"] .lane-shooter`);
-      if (el) el.textContent = lane.shooter || "";
+      const btn = document.querySelector(`.lane-btn[data-lane="${lane.id}"]`);
+      if (!btn) continue;
+      btn.querySelector(".lane-shooter").textContent = lane.shooter || "";
+      // a lane in the match: a badge, orange while a series is being shot; the others shoot on their own
+      const badge = btn.querySelector(".lane-match");
+      badge.hidden = !lane.match;
+      badge.textContent = lane.match ? "🏆 " + T("Match") : "";
+      badge.classList.toggle("shooting", lane.match === "shooting");
+      btn.classList.toggle("in-match", !!lane.match);
     }
   } catch (e) { /* try again next time */ }
 }

@@ -17,11 +17,14 @@ bp = Blueprint("lanes", __name__)
 @bp.get("/api/lanes")
 def api_lanes():
     storage = rng().storage
+    running = site().matches.current()            # match lanes get a badge on the start page
     lanes = []
     for lane in rng().lanes.values():
         info = storage.lane(lane.id)
+        in_match = bool(running) and lane.id in running["lanes"]
         lanes.append({"id": lane.id, "name": lane_name(lane), "calibrated": info["corners"] is not None,
-                      "shooter": (rng().lane_shooter(info) or {}).get("name")})
+                      "shooter": (rng().lane_shooter(info) or {}).get("name"),
+                      "match": running["state"] if in_match else None})
     return jsonify(lanes)
 
 
@@ -55,7 +58,8 @@ def match_lock(lane_id: int, admin_may: bool = False) -> None:
 
 def lane_match(lane_id: int) -> dict | None:
     m = site().matches.lane_match(lane_id)
-    return {"id": m["id"], "name": m["name"], "state": m["state"], "series": m["series"]} if m else None
+    return ({"id": m["id"], "name": m["name"], "state": m["state"], "series": m["series"],
+             "planned_series": m.get("planned_series"), "shots": m.get("shots")} if m else None)
 
 
 @bp.get("/api/lanes/<int:lane_id>")
@@ -87,6 +91,7 @@ def api_lane(lane_id: int):
         "card_id": card_id,
         "busy": lane.busy,      # a photo is being taken (shown on the watch page)
         "match": lane_match(lane_id),   # this lane is in a running match: no Series done / New card
+        "admin": is_admin(),            # logged in with the PIN: may edit the holes during a match
         "series": r.storage.series_for_card(card_id) if card_id else [],
     })
 

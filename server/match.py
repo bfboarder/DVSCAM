@@ -49,12 +49,15 @@ class Matches:
             return None
         return {"id": m["id"], "name": m["name"], "started": m["started"], "ended": m["ended"],
                 "state": m["state"], "series": m["series"], "lanes": m["lanes"],
+                "planned_series": m.get("planned_series"), "shots": m.get("shots"),
                 "working": self.working if m["state"] != "ended" else None,
-                "results": self.results(m)}
+                "results": self.results(m), "reviews": self.reviews(m)}
 
     # ---- the range officer's buttons ----------------------------------------------------------------
-    def start(self, name: str | None, lanes: list[int], tr: Translate) -> dict:
-        """A new match on these lanes: a clean card (reference photo) on every one of them."""
+    def start(self, name: str | None, lanes: list[int], tr: Translate, planned_series: int | None = None,
+              shots: int | None = None) -> dict:
+        """A new match on these lanes: a clean card (reference photo) on every one of them.
+        planned_series, shots: optional, only shown (the range officer decides when the match ends)."""
         with self._lock:
             if self.current():
                 abort(409, "A match is running already: end it first")
@@ -63,7 +66,7 @@ class Matches:
                 abort(409, "Choose at least one lane")
             if any(not self.storage.get_corners(x) for x in lanes):
                 abort(409, "Set up the card first on every match lane")
-            match_id = self.storage.new_match(name, lanes)
+            match_id = self.storage.new_match(name, lanes, planned_series, shots)
             log.info("Match %s started on lanes %s", match_id, lanes)
             self._new_cards(self.storage.match(match_id), tr)
             return self.status(match_id)
@@ -106,32 +109,104 @@ class Matches:
             failed = self._new_cards(m, tr)
             return {**self.status(m["id"]), "failed": failed}
 
-    def end(self) -> dict:
+    def settings(self, planned_series: int | None, shots: int | None) -> dict:
+        """Change the number of series or of shots per series while the match runs."""
         with self._lock:
             m = self._running()
-            if m["state"] == "shooting":
-                abort(409, "Stop the series first")
-            self.storage.update_match(m["id"], state="ended", ended=datetime.now().isoformat(timespec="seconds"))
+            self.storage.update_match(m["id"], planned_series=planned_series, shots=shots)
+            return self.status(m["id"])
+
+    def end(self) -> dict:
+        """End the match. During a series: that series is dropped (no photos were taken for it)."""
+        with self._lock:
+            m = self._running()
+            series = m["series"] - 1 if m["state"] == "shooting" else m["series"]
+            self.storage.update_match(m["id"], state="ended", series=series,
+                                      ended=datetime.now().isoformat(timespec="seconds"))
             log.info("Match %s ended", m["id"])
             return self.status(m["id"])
+
+    # ---- review: a shooter disputes a series of the match, the range officer decides ------------------
+    REVIEW = ("open", "accepted", "rejected")
+
+    def ask_review(self, lane_id: int, series_id: int, reason: str, marks: list | None = None) -> dict:
+        """The shooter thinks this series is not right (a hole missed, one too many, a higher score).
+        marks: where on the card, [{x_mm, y_mm}] (tapped on the photo)."""
+        m = self.lane_match(lane_id)
+        series = self._match_series(lane_id, series_id, m)
+        points = []
+        try:
+            for p in (marks or [])[:20]:
+                points.append({"x_mm": round(float(p["x_mm"]), 1), "y_mm": round(float(p["y_mm"]), 1)})
+        except (KeyError, TypeError, ValueError):
+            abort(400, "Send the marks as a list of {x_mm, y_mm}")
+        reason = " ".join(reason.split())[:200]
+        if not reason and not points:
+            abort(400, "Tap on the photo where it is wrong, or write what is wrong")
+        meta = dict(series["meta"])
+        meta["review"] = {"reason": reason, "marks": points, "state": "open",
+                          "asked": datetime.now().isoformat(timespec="seconds")}
+        self.storage.set_series_meta(series_id, meta)
+        log.info("Match %s, lane %s: review asked for series %s", m["id"], lane_id, meta["match"]["series"])
+        return {**series, "meta": meta}
+
+    def decide_review(self, series_id: int, decision: str) -> dict:
+        """The range officer: 'accepted' (after editing the holes if needed) or 'rejected'."""
+        if decision not in ("accepted", "rejected"):
+            abort(400, "Unknown decision")
+        m = self._running()
+        series = next((s for s in self.storage.match_series(m["id"]) if s["id"] == series_id), None)
+        if not series or not series["meta"].get("review"):
+            abort(404, "No review asked for this series")
+        meta = dict(series["meta"])
+        meta["review"] = {**meta["review"], "state": decision, "decided": datetime.now().isoformat(timespec="seconds")}
+        self.storage.set_series_meta(series_id, meta)
+        log.info("Match %s, lane %s: review of series %s %s", m["id"], series["lane_id"],
+                 meta["match"]["series"], decision)
+        return self.status(m["id"])
+
+    def _match_series(self, lane_id: int, series_id: int, m: dict | None) -> dict:
+        if not m:
+            abort(409, "This lane is not in a running match")
+        series = next((s for s in self.storage.match_series(m["id"])
+                       if s["id"] == series_id and s["lane_id"] == lane_id), None)
+        if not series or not series["meta"]["match"].get("series"):
+            abort(404, "This series is not part of the match")
+        return series
+
+    def reviews(self, m: dict) -> list[dict]:
+        """Every review asked in this match: open ones first, then by time."""
+        out = []
+        for s in self.storage.match_series(m["id"]):
+            r = s["meta"].get("review")
+            if r:
+                out.append({"series_id": s["id"], "lane_id": s["lane_id"], "series": s["meta"]["match"]["series"],
+                            "shooter": report.shooter_of(s).get("name"), **r})
+        return sorted(out, key=lambda r: (r["state"] != "open", r["asked"]))
 
     # ---- results ----------------------------------------------------------------------------------
     def results(self, m: dict) -> list[dict]:
         """Per match lane: the shooter, per series the score (or the holes, on a card without a score) and the
         total; ranked on the total score, then the number of Xs. Lanes without a score come last, unranked."""
         rows = {lane_id: {"lane_id": lane_id, "shooter": None, "series": {}, "score": None, "x_count": 0,
-                          "holes": 0} for lane_id in m["lanes"]}
+                          "holes": 0, "photo": None} for lane_id in m["lanes"]}
         for s in self.storage.match_series(m["id"]):
             number = (s["meta"].get("match") or {}).get("series")
             row = rows.get(s["lane_id"])
-            if not number or row is None:
+            if row is None:
+                continue
+            row["photo"] = s["annotated_path"] or s["raw_path"]     # the newest photo of this lane (watch page)
+            if not number:
                 continue                                  # the clean cards
             name = report.shooter_of(s).get("name")
             if name:
                 row["shooter"] = name
             score = s["meta"].get("score")
             x_count = s["meta"].get("x_count") or 0
-            row["series"][number] = {"id": s["id"], "score": score, "x_count": x_count, "holes": len(s["holes"])}
+            row["series"][number] = {"id": s["id"], "score": score, "x_count": x_count, "holes": len(s["holes"]),
+                                     "review": (s["meta"].get("review") or {}).get("state"),
+                                     # another number of holes than the shots agreed: worth a look
+                                     "count_off": bool(m.get("shots")) and len(s["holes"]) != m["shots"]}
             if score is not None:
                 row["score"] = (row["score"] or 0) + score
             row["x_count"] += x_count

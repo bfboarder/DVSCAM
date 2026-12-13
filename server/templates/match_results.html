@@ -25,6 +25,7 @@
     </select>
     {% endif %}
     {% if pdf %}<a id="pdf" class="button primary" href="{{ url_for('match.results_pdf', id=match_id) }}" target="_blank" hidden>{{ _("PDF") }}</a>{% endif %}
+    <a class="button" href="{{ url_for('match.watch_page') }}">{{ _("Watch all lanes") }}</a>
     <button id="btn-big" type="button">{{ _("Large text") }}</button>
   </p>
 </main>

@@ -174,9 +174,11 @@ window.DVS = (() => {
   function matchText(m) {
     if (!m) return "";
     const name = m.name ? `${m.name} · ` : "";
-    if (m.state === "shooting") return name + T("Match: series {n}, shoot now", { n: m.series });
-    if (!m.series) return name + T("Match: wait for the first series");
-    return name + T("Match: series {n} done, wait for the next one", { n: m.series });
+    const of = m.planned_series ? " " + T("of {total}", { total: m.planned_series }) : "";
+    const shots = m.shots ? " · " + T("{n} shots", { n: m.shots }) : "";
+    if (m.state === "shooting") return name + T("Match: series {n}, shoot now", { n: m.series + of }) + shots;
+    if (!m.series) return name + T("Match: wait for the first series") + shots;
+    return name + T("Match: series {n} done, wait for the next one", { n: m.series + of }) + shots;
   }
 
   return { setupQr, positionText, matchText, scoreText, cardTotalText, groupText, seriesText, captionText, setupLeafing, setupZoom, keepScreenOn };

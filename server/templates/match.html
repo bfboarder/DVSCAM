@@ -13,13 +13,21 @@
     <a href="{{ url_for('pages.admin_home') }}" class="back" aria-label="{{ _("Back") }}">&larr;</a>
     <h1>{{ _("Match") }}</h1>
   </header>
+  <p class="help-link"><a href="{{ url_for('match.help_page') }}">{{ _("Guide for the range officer") }}</a></p>
 
   {# no match running: choose the lanes #}
   <section id="setup" class="panel" hidden>
     <h2>{{ _("New match") }}</h2>
+    <p id="again" class="muted small" hidden>{{ _("Filled in from the last match: same lanes, name and numbers. Hang clean cards, then Start match.") }}</p>
     <p class="muted small">{{ _("Choose the lanes that take part. The other lanes keep working as usual. Sighting shots: before the start, as usual.") }}</p>
     <label class="field">{{ _("Name (optional)") }}
       <input id="match-name" type="text" maxlength="60" placeholder="{{ _("Club evening") }}"></label>
+    <div class="match-counts">
+      <label class="field">{{ _("Series (optional)") }}
+        <input id="match-planned" type="number" min="0" max="100" inputmode="numeric" placeholder="–"></label>
+      <label class="field">{{ _("Shots per series (optional)") }}
+        <input id="match-shots" type="number" min="0" max="100" inputmode="numeric" placeholder="–"></label>
+    </div>
     <div class="match-lanes">
       {% for lane in lanes %}
       <label class="{{ '' if lane.ready else 'off' }}">
@@ -36,6 +44,7 @@
   <section id="running" class="panel" hidden>
     <h2 id="match-title"></h2>
     <p id="match-state" class="match-state"></p>
+    <p id="last-hint" class="result" hidden></p>
     <div class="match-controls">
       <button id="btn-series" class="primary big" type="button"></button>
       <div class="row">
@@ -43,14 +52,31 @@
         <button id="btn-end" type="button">{{ _("End match") }}</button>
       </div>
     </div>
+    <details id="counts-box" class="match-settings">
+      <summary>{{ _("Series and shots") }}</summary>
+      <div class="match-counts">
+        <label class="field">{{ _("Series (optional)") }}
+          <input id="set-planned" type="number" min="0" max="100" inputmode="numeric" placeholder="–"></label>
+        <label class="field">{{ _("Shots per series (optional)") }}
+          <input id="set-shots" type="number" min="0" max="100" inputmode="numeric" placeholder="–"></label>
+      </div>
+      <button id="btn-counts" type="button">{{ _("Save") }}</button>
+    </details>
   </section>
 
   <p id="msg" class="result" aria-live="polite"></p>
+
+  <section id="reviews-box" class="panel" hidden>
+    <h2>{{ _("Reviews") }}</h2>
+    <p class="muted small">{{ _("A shooter thinks a series is not right. Look at it, edit the holes if needed, then Accept or Reject.") }}</p>
+    <div id="reviews"></div>
+  </section>
 
   <section id="results-box" class="panel" hidden>
     <h2>{{ _("Results") }}</h2>
     <div id="results" class="results-wrap"></div>
     <p><a href="{{ url_for('match.results_page') }}" target="_blank">{{ _("Results for a screen or a phone") }}</a>
+      · <a href="{{ url_for('match.watch_page') }}" target="_blank">{{ _("Watch all lanes") }}</a>
       · <a id="pdf" href="{{ url_for('match.results_pdf') }}" target="_blank">{{ _("PDF") }}</a></p>
   </section>
 </main>
@@ -58,7 +84,8 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  let status = null, acting = false;
+  let status = null, acting = false, filled = null;
+  const num = (id) => { const v = $(id).value.trim(); return v === "" ? null : Number(v); };
 
   async function call(path, body) {
     const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -76,8 +103,23 @@
     $("running").hidden = !running;
     $("results-box").hidden = !s;
     if (!s) return;
+    // after a match: the next one on the same lanes, with the same name and numbers (once)
+    if (!running && filled !== s.id) {
+      filled = s.id;
+      $("match-name").value = s.name || "";
+      $("match-planned").value = s.planned_series || "";
+      $("match-shots").value = s.shots || "";
+      for (const box of document.querySelectorAll(".match-lanes input")) box.checked = !box.disabled && s.lanes.includes(Number(box.value));
+      $("again").hidden = false;
+    }
+    if (running && document.activeElement !== $("set-planned") && document.activeElement !== $("set-shots")) {
+      $("set-planned").value = s.planned_series || "";
+      $("set-shots").value = s.shots || "";
+    }
     $("results").replaceChildren(MATCH.table(s));
     $("pdf").href = `/match/results.pdf?id=${s.id}`;
+    $("reviews-box").hidden = !running || !s.reviews.length;
+    $("reviews").replaceChildren(MATCH.reviews(s, (id, decision) => act(`/api/match/review/${id}`, { decision })));
     if (!running) return;
     $("match-title").textContent = s.name || T("Match");
     $("match-state").textContent = MATCH.state(s);
@@ -85,10 +127,14 @@
     const shooting = s.state === "shooting";
     $("btn-series").textContent = shooting ? T("Stop series {n}: take the photos", { n: s.series })
                                            : T("Start series {n}", { n: s.series + 1 });
-    $("btn-series").classList.toggle("primary", true);
     for (const id of ["btn-series", "btn-cards", "btn-end"]) $(id).disabled = acting || !!s.working;
     $("btn-cards").disabled ||= shooting;
-    $("btn-end").disabled ||= shooting;
+    // all planned series shot: ending is the next step
+    const last = !shooting && !!s.planned_series && s.series >= s.planned_series;
+    $("btn-end").classList.toggle("primary", last);
+    $("btn-series").classList.toggle("primary", !last);
+    $("last-hint").hidden = !last;
+    $("last-hint").textContent = last ? T("All {n} series are shot: tap End match.", { n: s.planned_series }) : "";
   }
 
   async function load() {
@@ -99,7 +145,7 @@
   async function act(path, body, wait) {
     acting = true;
     $("msg").textContent = wait || "";
-    for (const id of ["btn-start", "btn-series", "btn-cards", "btn-end"]) $(id).disabled = true;
+    for (const id of ["btn-start", "btn-series", "btn-cards", "btn-end", "btn-counts"]) $(id).disabled = true;
     try {
       const s = await call(path, body);
       if (!s) return;
@@ -111,7 +157,7 @@
       $("msg").textContent = e.message;
     } finally {
       acting = false;
-      $("btn-start").disabled = false;
+      $("btn-start").disabled = $("btn-counts").disabled = false;
       load();
     }
   }
@@ -119,7 +165,8 @@
   $("btn-start").addEventListener("click", () => {
     const lanes = [...document.querySelectorAll(".match-lanes input:checked")].map((i) => Number(i.value));
     if (!lanes.length) { $("msg").textContent = T("Choose at least one lane"); return; }
-    act("/api/match", { name: $("match-name").value, lanes }, T("Taking the clean cards…"));
+    act("/api/match", { name: $("match-name").value, lanes, planned_series: num("match-planned"), shots: num("match-shots") },
+        T("Taking the clean cards…"));
   });
   $("btn-series").addEventListener("click", () => {
     if (status && status.state === "shooting") act("/api/match/series/stop", null, T("Taking the photos…"));
@@ -129,7 +176,13 @@
     if (confirm(T("New cards on all match lanes? Hang the clean cards first."))) act("/api/match/cards", null, T("Taking the clean cards…"));
   });
   $("btn-end").addEventListener("click", () => {
-    if (confirm(T("End the match? The lanes work as usual again; the results stay."))) act("/api/match/end");
+    const question = status && status.state === "shooting"
+      ? T("End the match now? Series {n} is still being shot and is not counted.", { n: status.series })
+      : T("End the match? The lanes work as usual again; the results stay.");
+    if (confirm(question)) act("/api/match/end");
+  });
+  $("btn-counts").addEventListener("click", () => {
+    act("/api/match/settings", { planned_series: num("set-planned"), shots: num("set-shots") });
   });
 
   load();
