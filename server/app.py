@@ -22,6 +22,7 @@ from .finder import CameraFinder
 from .host import Host
 from .icon import make_icon  # noqa: F401  (windows/launcher.py uses it from here)
 from .lanes import CameraOffline
+from .match import Matches
 from .range import Range
 from .recorder import Recorder
 from .routes import BLUEPRINTS
@@ -35,8 +36,9 @@ def create_app(config_path: str | None = None) -> Flask:
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024   # firmware uploads (~1 MB)
     host = Host(app, rng_.wifi)
-    app.extensions["dvscam"] = Site(range=rng_, recorder=Recorder(rng_), host=host,
-                                    finder=CameraFinder(rng_, host), languages=i18n.Languages())
+    recorder = Recorder(rng_)
+    app.extensions["dvscam"] = Site(range=rng_, recorder=recorder, host=host, finder=CameraFinder(rng_, host),
+                                    languages=i18n.Languages(), matches=Matches(rng_, recorder))
 
     key_file = Path(rng_.data_dir) / "secret.key"       # signs the login cookie; kept, so a restart keeps you logged in
     if not key_file.exists():

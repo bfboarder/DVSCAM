@@ -11,6 +11,7 @@
 <main class="wrap" data-lane="{{ lane.id }}">
   <section id="view">
     {% with no_photo = _("No photo yet. Start a new card.") %}{% include "_photo.html" %}{% endwith %}
+    <p id="match-banner" class="match-banner" hidden></p>
     <button id="btn-series" class="primary series-btn" type="button">{{ _("Series done") }}</button>
     <fieldset class="positions">
       <legend>{{ _("Position") }}</legend>

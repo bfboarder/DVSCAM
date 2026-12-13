@@ -40,6 +40,16 @@ CREATE TABLE IF NOT EXISTS series (
     holes TEXT NOT NULL DEFAULT '[]',  -- JSON list of holes that are new in this series
     meta TEXT                          -- JSON: timings, sizes, crop origin
 );
+CREATE TABLE IF NOT EXISTS matches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    started TEXT NOT NULL,
+    ended TEXT,               -- NULL while the match runs
+    lanes TEXT NOT NULL,      -- JSON: the lane ids that take part
+    series INTEGER NOT NULL DEFAULT 0,   -- number of the last series that was started
+    state TEXT NOT NULL,      -- 'between' (waiting for the next series), 'shooting', 'ended'
+    missed TEXT               -- JSON: {"lane": [series numbers without a photo]}
+);
 """
 
 MIGRATIONS = [
@@ -236,6 +246,44 @@ class Storage:
         with self._lock:
             self._db.execute("UPDATE series SET meta = ? WHERE id = ?", (json.dumps(meta), series_id))
             self._db.commit()
+
+    # ---- matches (#52) --------------------------------------------------------------------------------
+    def new_match(self, name: str | None, lanes: list[int]) -> int:
+        with self._lock:
+            cur = self._db.execute("INSERT INTO matches (name, started, lanes, series, state, missed) "
+                                   "VALUES (?, ?, ?, 0, 'between', '{}')", (name, _now(), json.dumps(lanes)))
+            self._db.commit()
+            return cur.lastrowid
+
+    def match(self, match_id: int | None = None) -> dict | None:
+        """One match, or (without an id) the newest one."""
+        row = (self._one("SELECT * FROM matches WHERE id = ?", (match_id,)) if match_id
+               else self._one("SELECT * FROM matches ORDER BY id DESC LIMIT 1"))
+        if not row:
+            return None
+        d = dict(row)
+        d["lanes"] = json.loads(d["lanes"])
+        d["missed"] = json.loads(d["missed"] or "{}")
+        return d
+
+    def matches(self) -> list[dict]:
+        return [dict(r) for r in self._all("SELECT id, name, started, ended FROM matches ORDER BY id DESC")]
+
+    def update_match(self, match_id: int, **values) -> None:
+        with self._lock:
+            for key, value in values.items():
+                if key in ("lanes", "missed"):
+                    value = json.dumps(value)
+                self._db.execute(f"UPDATE matches SET {key} = ? WHERE id = ?", (value, match_id))
+            self._db.commit()
+
+    def match_series(self, match_id: int) -> list[dict]:
+        """The series of a match (meta.match.id), with their lane; the clean cards too (number 0)."""
+        rows = self._all(
+            "SELECT s.*, c.lane_id, c.started AS card_started, c.shooter AS card_shooter "
+            "FROM series s JOIN cards c ON c.id = s.card_id "
+            "WHERE json_extract(s.meta, '$.match.id') = ? ORDER BY c.lane_id, s.id", (match_id,))
+        return [_series_dict(r) for r in rows]
 
     # ---- day report -------------------------------------------------------------------------------
     def report_days(self) -> list[str]:

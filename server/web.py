@@ -9,12 +9,13 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable
 
-from flask import abort, current_app, g, request
+from flask import abort, current_app, g, request, session
 
 from . import i18n
 from .finder import CameraFinder
 from .host import Host
 from .lanes import Lane
+from .match import Matches
 from .range import Range
 from .recorder import Recorder
 
@@ -43,6 +44,7 @@ class Site:
     host: Host
     finder: CameraFinder
     languages: i18n.Languages
+    matches: Matches
     online: Every = field(default_factory=lambda: Every(4))       # start page: which cameras answer
     signal: Every = field(default_factory=lambda: Every(1.5))     # Signal page
 
@@ -96,3 +98,9 @@ def admin_api(view):
     """An API call behind the PIN: without it, error 401."""
     view.admin = "api"
     return view
+
+
+def is_admin() -> bool:
+    """Logged in with the PIN (or no PIN set)."""
+    pin = rng().admin_pin
+    return not pin or session.get("admin") == pin

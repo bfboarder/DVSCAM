@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ _("Results") }} · {{ title }}</title>
+{% include "_head.html" %}
+</head>
+<body class="results-page">
+{% include "_brand.html" %}
+<main class="wrap">
+  <header class="top">
+    <a href="{{ url_for('pages.index') }}" class="back" aria-label="{{ _("Back to all lanes") }}">&larr;</a>
+    <h1 id="title">{{ _("Results") }}</h1>
+  </header>
+  <p id="state" class="match-state"></p>
+  <div id="results" class="results-wrap"></div>
+  <p id="none" class="muted" hidden>{{ _("No match yet.") }}</p>
+  <p class="report-filter">
+    {% if matches|length > 1 %}
+    <select id="pick" aria-label="{{ _("Match") }}">
+      {% for m in matches %}
+      <option value="{{ m.id }}" {{ "selected" if m.id == match_id }}>{{ m.started[:16].replace("T", " ") }}{{ " · " ~ m.name if m.name }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    {% if pdf %}<a id="pdf" class="button primary" href="{{ url_for('match.results_pdf', id=match_id) }}" target="_blank" hidden>{{ _("PDF") }}</a>{% endif %}
+    <button id="btn-big" type="button">{{ _("Large text") }}</button>
+  </p>
+</main>
+<script src="{{ asset('match.js') }}"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const wanted = {{ match_id|tojson }};
+
+  async function load() {
+    let s;
+    try { s = await (await fetch("/api/match" + (wanted ? `?id=${wanted}` : ""), { cache: "no-store" })).json(); }
+    catch { return; }
+    $("none").hidden = !!s;
+    if ($("pdf")) $("pdf").hidden = !s;
+    if (!s) return;
+    $("title").textContent = s.name || T("Results");
+    $("state").textContent = `${s.started.slice(0, 10)} · ` + MATCH.state(s);
+    $("state").classList.toggle("shooting", s.state === "shooting");
+    $("results").replaceChildren(MATCH.table(s));
+    if ($("pdf")) $("pdf").href = `/match/results.pdf?id=${s.id}`;
+  }
+
+  $("pick")?.addEventListener("change", (e) => { location.href = `/match/results?id=${e.target.value}`; });
+  $("btn-big").addEventListener("click", () => document.body.classList.toggle("big-screen"));
+  load();
+  setInterval(() => { if (document.visibilityState === "visible") load(); }, 4000);
+})();
+</script>
+</body>
+</html>

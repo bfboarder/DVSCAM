@@ -9,7 +9,7 @@ from datetime import date
 from flask import Blueprint, abort, current_app, jsonify, request
 
 from ..lanes import Lane
-from ..web import body, get_lane, lane_name, rng, site, tr
+from ..web import body, get_lane, is_admin, lane_name, rng, site, tr
 
 bp = Blueprint("lanes", __name__)
 
@@ -46,6 +46,18 @@ def api_disk():
                     "keep_days": rng().keep_days})
 
 
+def match_lock(lane_id: int, admin_may: bool = False) -> None:
+    """A lane in a running match: the range officer takes the photos (match page), not the shooter.
+    admin_may: the range officer (PIN) may still do this (set up the card, edit disputed holes)."""
+    if site().matches.lane_match(lane_id) and not (admin_may and is_admin()):
+        abort(409, "This lane is in a match: the range officer takes the photos")
+
+
+def lane_match(lane_id: int) -> dict | None:
+    m = site().matches.lane_match(lane_id)
+    return {"id": m["id"], "name": m["name"], "state": m["state"], "series": m["series"]} if m else None
+
+
 @bp.get("/api/lanes/<int:lane_id>")
 def api_lane(lane_id: int):
     r = rng()
@@ -74,6 +86,7 @@ def api_lane(lane_id: int):
         "target_auto": r.target_auto(info),
         "card_id": card_id,
         "busy": lane.busy,      # a photo is being taken (shown on the watch page)
+        "match": lane_match(lane_id),   # this lane is in a running match: no Series done / New card
         "series": r.storage.series_for_card(card_id) if card_id else [],
     })
 
@@ -97,6 +110,7 @@ def api_preview(lane_id: int):
 @bp.post("/api/lanes/<int:lane_id>/corners")
 def api_set_corners(lane_id: int):
     get_lane(lane_id)
+    match_lock(lane_id, admin_may=True)
     corners = body().get("corners")
     if not (isinstance(corners, list) and len(corners) == 4):
         abort(400, "Send 4 corners: top left, top right, bottom right, bottom left")
@@ -114,6 +128,7 @@ def api_target(lane_id: int):
     "framed": true comes from the warning for a wrong card: the corners already are the edges of this card,
     so no new set-up is needed, and 'Recognise automatically' stays as it was."""
     get_lane(lane_id)
+    match_lock(lane_id, admin_may=True)
     r, data = rng(), body()
     tid = data.get("target") or None
     if tid == "auto":
@@ -185,12 +200,14 @@ def api_position(lane_id: int):
 @bp.post("/api/lanes/<int:lane_id>/card")
 def api_new_card(lane_id: int):
     """New (clean) card: take the reference photo, series 0."""
+    match_lock(lane_id)
     return jsonify(site().recorder.new_card(get_lane(lane_id), body().get("shooter"), tr))
 
 
 @bp.post("/api/lanes/<int:lane_id>/series")
 def api_new_series(lane_id: int):
     """Series done: take a photo and mark the holes that are new since the previous photo."""
+    match_lock(lane_id)
     return jsonify(site().recorder.series_done(get_lane(lane_id), tr))
 
 
@@ -212,8 +229,9 @@ def api_series_remark(lane_id: int, series_id: int):
 
 @bp.post("/api/lanes/<int:lane_id>/series/<int:series_id>/holes")
 def api_series_holes(lane_id: int, series_id: int):
-    """Edit the holes of a series: remove false ones, add missed ones."""
+    """Edit the holes of a series: remove false ones, add missed ones. In a match only the range officer."""
     get_lane(lane_id)
+    match_lock(lane_id, admin_may=True)
     given = body().get("holes")
     if not isinstance(given, list):
         abort(400, "Send the holes as a list of {x_mm, y_mm}")

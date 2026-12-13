@@ -23,13 +23,18 @@ def build(rng: Range, day: str | None, lane_id: int | None, shooter: str | None)
     day = day if day in days else (days[0] if days else date.today().isoformat())
     every = rng.storage.series_on(day)
     names = sorted({shooter_of(s).get("name") for s in every} - {None}, key=str.lower)
+    chosen = [s for s in every if (not lane_id or s["lane_id"] == lane_id)
+              and (not shooter or shooter_of(s).get("name") == shooter)]
+    lanes = sorted({s["lane_id"] for s in every})
+    return {"day": day, "days": days, "lanes": lanes, "shooters": names, "cards": cards(rng, chosen)}
+
+
+def cards(rng: Range, series: list[dict]) -> list[dict]:
+    """Series (from storage.series_on or match_series, in card order) grouped per card:
+    [{lane_id, card_id, started, target, series, common, score, x_count, holes}]."""
     cards: list[dict] = []
-    for s in every:
-        if lane_id and s["lane_id"] != lane_id:
-            continue
+    for s in series:
         who = shooter_of(s)
-        if shooter and who.get("name") != shooter:
-            continue
         if not cards or cards[-1]["card_id"] != s["card_id"]:
             meta = s.get("meta") or {}
             target = rng.card_types.get(meta.get("target") or "")
@@ -44,8 +49,7 @@ def build(rng: Range, day: str | None, lane_id: int | None, shooter: str | None)
         card["score"] = sum(scored) if scored else None
         card["x_count"] = sum(s["meta"].get("x_count") or 0 for s in card["series"])
         card["holes"] = sum(len(s["holes"]) for s in card["series"])
-    lanes = sorted({s["lane_id"] for s in every})
-    return {"day": day, "days": days, "lanes": lanes, "shooters": names, "cards": cards}
+    return cards
 
 
 # ---- texts: the same lines on the page and in the PDF ------------------------------------------------

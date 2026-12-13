@@ -170,5 +170,14 @@ window.DVS = (() => {
     });
   }
 
-  return { setupQr, positionText, scoreText, cardTotalText, groupText, seriesText, captionText, setupLeafing, setupZoom, keepScreenOn };
+  // ---- match mode (#52): what the shooters on a match lane see --------------------------------
+  function matchText(m) {
+    if (!m) return "";
+    const name = m.name ? `${m.name} · ` : "";
+    if (m.state === "shooting") return name + T("Match: series {n}, shoot now", { n: m.series });
+    if (!m.series) return name + T("Match: wait for the first series");
+    return name + T("Match: series {n} done, wait for the next one", { n: m.series });
+  }
+
+  return { setupQr, positionText, matchText, scoreText, cardTotalText, groupText, seriesText, captionText, setupLeafing, setupZoom, keepScreenOn };
 })();

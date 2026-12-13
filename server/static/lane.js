@@ -12,9 +12,17 @@
       return body;
     });
 
+  let match = null;           // this lane is in a running match: the range officer takes the photos
+  function showMatch() {
+    $("match-banner").hidden = !match;
+    $("match-banner").textContent = DVS.matchText(match) + (match ? "\n" + T("The range officer takes the photos.") : "");
+    $("match-banner").classList.toggle("shooting", !!match && match.state === "shooting");
+    for (const id of ["btn-series", "btn-card", "btn-setup"]) $(id).disabled = !!match;
+  }
   const busy = (on, text) => {
     document.querySelectorAll("#view button").forEach((b) => (b.disabled = on));
     if (text !== undefined) $("result").textContent = text;
+    if (!on) showMatch();
   };
 
   let hideMarks = false;      // show the photo without the rings: to look at the holes themselves
@@ -115,9 +123,12 @@
     }
   }
 
-  let laneCard = null;
+  let laneCard = null, lastSeen = "";
   async function refresh() {
     const lane = await api("");
+    lastSeen = JSON.stringify([lane.match, lane.series.map((s) => [s.id, s.annotated_path])]);
+    match = lane.match;
+    showMatch();
     laneCard = lane.card;
     seriesList = lane.series;
     const clean = lane.series.find((s) => s.number === 0);
@@ -511,4 +522,12 @@
   refresh().catch((e) => ($("result").textContent = e.message));
   cameraStatus();
   setInterval(cameraStatus, 15000);
+  // during a match the photos come from the range officer's page: follow them (and the end of the match)
+  setInterval(async () => {
+    if (!match || document.visibilityState !== "visible" || !$("edit").hidden || !$("setup").hidden) return;
+    try {
+      const lane = await api("");
+      if (JSON.stringify([lane.match, lane.series.map((s) => [s.id, s.annotated_path])]) !== lastSeen) await refresh();
+    } catch { /* next time */ }
+  }, 4000);
 })();

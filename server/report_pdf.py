@@ -51,8 +51,7 @@ def _photo(path: Path, width: float) -> "Image | Paragraph":
     return Image(io.BytesIO(jpg.tobytes()), width=width, height=width * h / w)
 
 
-def make(rng, data: dict, tr, lane_names: dict, subtitle: str) -> bytes:
-    """data: report.build(...). Returns the PDF."""
+def _styles() -> dict:
     styles = {
         "h2": ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12.5, leading=15, textColor=colors.white),
         "shooter": ParagraphStyle("sh", fontName="Helvetica-Bold", fontSize=10, leading=13, textColor=colors.HexColor(INK)),
@@ -63,9 +62,13 @@ def make(rng, data: dict, tr, lane_names: dict, subtitle: str) -> bytes:
         "empty": ParagraphStyle("empty", fontName="Helvetica", fontSize=11, leading=14),
     }
     styles["result"] = styles["offset"] = styles["shooter_line"] = styles["line"]
+    return styles
+
+
+def _page(rng, tr, title: str, footer: str):
+    """Draws the dark band with the logo and the club's name at the top of every page, and the footer."""
     brand = rng.brand
     logo = rng.logo_path if brand.get("logo") and rng.logo_path.is_file() else None
-    title = tr("Day report") + " · " + data["day"]
 
     def page(canvas, doc):
         width, height = A4
@@ -93,18 +96,37 @@ def make(rng, data: dict, tr, lane_names: dict, subtitle: str) -> bytes:
         canvas.drawString(x, height - 16 * mm, " · ".join(p for p in (brand.get("subtitle"), title) if p))
         canvas.setFillColor(colors.HexColor(MUTED))
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(14 * mm, 9 * mm, " · ".join(p for p in (subtitle, data["day"]) if p))
+        canvas.drawString(14 * mm, 9 * mm, footer)
         canvas.drawRightString(width - 14 * mm, 9 * mm, tr("Page {n}", n=doc.page))
         canvas.restoreState()
+    return page
 
+
+def _document(rng, buf, title: str):
+    return SimpleDocTemplate(buf, pagesize=A4, leftMargin=14 * mm, rightMargin=14 * mm, topMargin=30 * mm,
+                             bottomMargin=16 * mm, title=title, author=rng.brand.get("title") or rng.title)
+
+
+def make(rng, data: dict, tr, lane_names: dict, subtitle: str) -> bytes:
+    """data: report.build(...). Returns the PDF."""
+    styles = _styles()
+    title = tr("Day report") + " · " + data["day"]
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=14 * mm, rightMargin=14 * mm, topMargin=30 * mm,
-                            bottomMargin=16 * mm, title=title, author=brand.get("title") or rng.title)
-    col = (doc.width - 6 * mm) / 2
+    doc = _document(rng, buf, title)
     story: list = []
     if not data["cards"]:
         story.append(Paragraph(_esc(tr("No series on this day.")), styles["empty"]))
-    for card in data["cards"]:
+    story += _cards(rng, data["cards"], tr, lane_names, styles, doc)
+    doc.build(story, onFirstPage=_page(rng, tr, title, " · ".join(p for p in (subtitle, data["day"]) if p)),
+              onLaterPages=_page(rng, tr, title, " · ".join(p for p in (subtitle, data["day"]) if p)))
+    return buf.getvalue()
+
+
+def _cards(rng, cards: list[dict], tr, lane_names: dict, styles: dict, doc) -> list:
+    """Per card a heading bar, the shooter and the totals, then the photo of every series, two side by side."""
+    col = (doc.width - 6 * mm) / 2
+    story: list = []
+    for card in cards:
         name = lane_names.get(card["lane_id"]) or tr("Lane {n}", n=card["lane_id"])
         heading = " · ".join(p for p in (name, tr("card of {time}", time=card["started"][11:16]),
                                          tr(card["target"]) if card["target"] else None) if p)
@@ -135,5 +157,54 @@ def make(rng, data: dict, tr, lane_names: dict, subtitle: str) -> bytes:
         story.append(KeepTogether(top))
         story.append(grid)
         story.append(Spacer(1, 6 * mm))
+    return story
+
+
+def make_match(rng, status: dict, tr, lane_names: dict, footer: str) -> bytes:
+    """The results of a match (matches.status()): the ranking with the score per series, then per lane the
+    photos of its series."""
+    styles = _styles()
+    day = status["started"][:10]
+    title = " · ".join(p for p in (tr("Match"), status["name"], day) if p)
+    buf = io.BytesIO()
+    doc = _document(rng, buf, title)
+    numbers = list(range(1, status["series"] + 1))
+    cell = ParagraphStyle("cell", fontName="Helvetica", fontSize=9, leading=11, textColor=colors.HexColor(INK))
+    bold = ParagraphStyle("cellb", parent=cell, fontName="Helvetica-Bold")
+    white = ParagraphStyle("cellw", parent=bold, textColor=colors.white)
+    scored = any(r["score"] is not None for r in status["results"])
+    head = [Paragraph(_esc(t), white) for t in ["#", tr("Lane"), tr("Shooter")]
+            + [tr("S{n}", n=n) for n in numbers] + [tr("Total") if scored else tr("Holes"), "X" if scored else ""]]
+    rows = [head]
+    for r in status["results"]:
+        per = []
+        for n in numbers:
+            s = r["series"].get(str(n))
+            per.append("" if not s else "–" if s.get("missed") else str(s["holes"]) if not scored
+                       else "" if s.get("score") is None else str(s["score"]))
+        total = (str(r["score"]) if r["score"] is not None else "") if scored else str(r["holes"])
+        rows.append([Paragraph(str(r["rank"] or ""), bold), Paragraph(_esc(lane_names.get(r["lane_id"]) or str(r["lane_id"])), cell),
+                     Paragraph(_esc(r["shooter"] or "–"), bold)] + [Paragraph(p, cell) for p in per]
+                    + [Paragraph(total, bold), Paragraph(str(r["x_count"] or "") if scored else "", cell)])
+    fixed = 9 * mm + 22 * mm + 16 * mm + 10 * mm
+    shooter_w = max(doc.width - fixed - 13 * mm * len(numbers), 35 * mm)
+    widths = [9 * mm, 22 * mm, shooter_w] + [13 * mm] * len(numbers) + [16 * mm, 10 * mm]
+    table = Table(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
+    table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(DARK)),
+                               ("LINEBELOW", (0, 0), (-1, 0), 2, colors.HexColor(ACCENT)),
+                               ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f6f4ef")]),
+                               ("LINEBELOW", (0, 1), (-1, -1), 0.4, colors.HexColor(LINE)),
+                               ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 4),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+    heading = ParagraphStyle("mh", fontName="Helvetica-Bold", fontSize=16, leading=20, textColor=colors.HexColor(INK))
+    when = tr("Started {time}", time=status["started"][11:16])
+    if status["ended"]:
+        when += " · " + tr("ended {time}", time=status["ended"][11:16])
+    story: list = [Paragraph(_esc(status["name"] or tr("Match")), heading),
+                   Paragraph(_esc(" · ".join((day, when, tr("{n} series", n=status["series"])))), styles["sum"]),
+                   Spacer(1, 4 * mm), table, Spacer(1, 8 * mm)]
+    series = [s for s in rng.storage.match_series(status["id"]) if s["number"] > 0]
+    story += _cards(rng, report.cards(rng, series), tr, lane_names, styles, doc)
+    page = _page(rng, tr, title, " · ".join(p for p in (footer, day) if p))
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return buf.getvalue()

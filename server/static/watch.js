@@ -76,6 +76,9 @@
     $("live").className = "pill ok";
     $("live").textContent = lane.busy ? T("taking photo…") : T("watching");
     $("card-info").textContent = cardInfo(lane);
+    $("match-banner").hidden = !lane.match;
+    $("match-banner").textContent = DVS.matchText(lane.match);
+    $("match-banner").classList.toggle("shooting", !!lane.match && lane.match.state === "shooting");
 
     // only redraw when something changed: a new card, a new series, or edited holes
     const state = JSON.stringify([lane.card_id, lane.series.map((s) => [s.id, s.annotated_path, sig(s)])]);

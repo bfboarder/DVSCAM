@@ -198,7 +198,7 @@ class Recorder:
         return new, "followed"
 
     # ---- New card and Series done ----------------------------------------------------------------------
-    def new_card(self, lane: Lane, shooter, tr: Translate) -> dict:
+    def new_card(self, lane: Lane, shooter, tr: Translate, extra: dict | None = None) -> dict:
         """New (clean) card: take the reference photo, series 0."""
         if not self.storage.get_corners(lane.id):
             abort(409, "Set up the card first: tap 'Set up card' and then the 4 corners.")
@@ -207,11 +207,11 @@ class Recorder:
         if not shooter:         # the name of who shoots on this lane today (lane page), for a later report
             shooter = (self.rng.lane_shooter(self.storage.lane(lane.id)) or {}).get("name")
         card_id = self.storage.new_card(lane.id, shooter)
-        result = self.capture_series(lane, card_id, 0, None, tr)
+        result = self.capture_series(lane, card_id, 0, None, tr, extra)
         self.rng.remove_old_cards()
         return result
 
-    def series_done(self, lane: Lane, tr: Translate) -> dict:
+    def series_done(self, lane: Lane, tr: Translate, extra: dict | None = None) -> dict:
         """Series done: take a photo and mark the holes that are new since the previous photo."""
         card_id = self.storage.current_card(lane.id)
         if card_id is None:
@@ -222,9 +222,11 @@ class Recorder:
         used = (previous.get("meta") or {}).get("corners")
         if used and used != self.storage.get_corners(lane.id):
             abort(409, "The card was set up again: start a new card first.")
-        return self.capture_series(lane, card_id, previous["number"] + 1, previous, tr)
+        return self.capture_series(lane, card_id, previous["number"] + 1, previous, tr, extra)
 
-    def capture_series(self, lane: Lane, card_id: int, number: int, previous: dict | None, tr: Translate) -> dict:
+    def capture_series(self, lane: Lane, card_id: int, number: int, previous: dict | None, tr: Translate,
+                       extra: dict | None = None) -> dict:
+        """extra: more for the meta of this series (the match it belongs to)."""
         rng, storage, data_dir = self.rng, self.storage, self.rng.data_dir
         lane_id = lane.id
         info = storage.lane(lane_id)
@@ -243,6 +245,7 @@ class Recorder:
         shooter = rng.lane_shooter(info)
         if shooter:
             meta["shooter"] = shooter       # who shot this series, also when the shooter changes on a card
+        meta.update(extra or {})
         t_start = time.monotonic()
 
         region = vision.card_region(corners, lane.frame_size()) if corners else None

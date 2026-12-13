@@ -12,6 +12,7 @@
   <p class="muted small">{{ _("Read only: this page follows the lane by itself.") }}</p>
 
   {% with no_photo = _("No card on this lane yet.") %}{% include "_photo.html" %}{% endwith %}
+  <p id="match-banner" class="match-banner" hidden></p>
   <p id="result" class="result" aria-live="polite"></p>
   <div class="photo-tools">
     <button id="btn-marks" type="button" class="edit-btn" hidden>{{ _("Hide marks") }}</button>

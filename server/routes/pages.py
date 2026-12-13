@@ -36,7 +36,8 @@ def invitation() -> dict:
 @bp.get("/")
 def index():
     # the wifi QR code on the start page needs no PIN: whoever sees this page is on the wifi already
-    return render_template("index.html", lanes=rng().lanes.values(), invite=invitation())
+    return render_template("index.html", lanes=rng().lanes.values(), invite=invitation(),
+                           has_match=bool(rng().storage.matches()))
 
 
 @bp.get("/help")
