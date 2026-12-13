@@ -18,7 +18,7 @@ def shooter_of(series: dict) -> dict:
 
 def build(rng: Range, day: str | None, lane_id: int | None, shooter: str | None) -> dict:
     """The report of one day: {day, days, lanes, shooters, cards: [{lane_id, card_id, started, target,
-    shooters, series, score, x_count, holes}]}. Filters: one lane, and/or one shooter's series."""
+    series, common, score, x_count, holes}]}. Filters: one lane, and/or one shooter's series."""
     days = rng.storage.report_days()
     day = day if day in days else (days[0] if days else date.today().isoformat())
     every = rng.storage.series_on(day)
@@ -34,12 +34,12 @@ def build(rng: Range, day: str | None, lane_id: int | None, shooter: str | None)
             meta = s.get("meta") or {}
             target = rng.card_types.get(meta.get("target") or "")
             cards.append({"lane_id": s["lane_id"], "card_id": s["card_id"], "started": s["card_started"],
-                          "target": target.name if target else None, "series": [], "shooters": []})
-        card = cards[-1]
-        card["series"].append({**s, "shooter": who})
-        if who and who not in card["shooters"]:
-            card["shooters"].append(who)
+                          "target": target.name if target else None, "series": []})
+        cards[-1]["series"].append({**s, "shooter": who})
     for card in cards:
+        # what all series of this card share goes at the top; each series shows what differs from it
+        details = [s["shooter"] for s in card["series"]]
+        card["common"] = {k: v for k, v in details[0].items() if all(d.get(k) == v for d in details)} if details else {}
         scored = [s["meta"]["score"] for s in card["series"] if s["meta"].get("score") is not None]
         card["score"] = sum(scored) if scored else None
         card["x_count"] = sum(s["meta"].get("x_count") or 0 for s in card["series"])
@@ -52,11 +52,15 @@ def build(rng: Range, day: str | None, lane_id: int | None, shooter: str | None)
 POSITIONS = {"prone": "Prone", "sitting": "Sitting", "kneeling": "Kneeling", "standing": "Standing"}
 
 
-def who(sh: dict) -> str:
-    return ", ".join(sh.get(k) for k in ("name", "firearm", "optic", "ammo", "member") if sh.get(k))
+def who(sh: dict, tr) -> str:
+    """'Jan · Firearm: Tikka T3x · Ammunition: Lapua 155': the name, then every other detail with its label."""
+    labels = {"firearm": tr("Firearm"), "optic": tr("Optic"), "ammo": tr("Ammunition"), "member": tr("Member")}
+    parts = [sh["name"]] if sh.get("name") else []
+    parts += [f"{labels[k]}: {sh[k]}" for k in labels if sh.get(k)]
+    return " · ".join(parts)
 
 
-def series_lines(s: dict, tr, several_shooters: bool) -> list[tuple[str, str]]:
+def series_lines(s: dict, tr, common: dict) -> list[tuple[str, str]]:
     """Lines under the photo of a series, as (kind, text): kind 'head', 'result', 'offset', 'shooter', 'note'."""
     m = s.get("meta") or {}
     head = [tr("Series {n}", n=s["number"]), s["created"][11:16]]
@@ -83,17 +87,18 @@ def series_lines(s: dict, tr, several_shooters: bool) -> list[tuple[str, str]]:
                                  else tr("Group centre {up} mm low", up="%.0f" % abs(up))) + ", " +
                       (tr("{right} mm right of the bull.", right="%.0f" % abs(right)) if right >= 0
                        else tr("{right} mm left of the bull.", right="%.0f" % abs(right)))))
-    if several_shooters and s.get("shooter"):
-        lines.append(("shooter", who(s["shooter"])))
+    own = {k: v for k, v in (s.get("shooter") or {}).items() if common.get(k) != v}
+    if own:                    # another shooter, or the same shooter with another firearm, optic or ammunition
+        lines.append(("shooter", who(own, tr)))
     if m.get("remark"):
         lines.append(("note", tr("Note: {note}", note=m["remark"])))
     return lines
 
 
 def card_lines(card: dict, tr) -> tuple[str, str]:
-    """The summary of a card and the shooter (when it is one shooter)."""
+    """The summary of a card, and the shooter's details that are the same in all its series."""
     n, holes = len(card["series"]), card["holes"]
     parts = [tr("1 series") if n == 1 else tr("{n} series", n=n), tr("1 hole") if holes == 1 else tr("{n} holes", n=holes)]
     if card["score"] is not None:
         parts.append(tr("total score {n}", n=card["score"]) + (f" ({card['x_count']}x)" if card["x_count"] else ""))
-    return " · ".join(parts), (who(card["shooters"][0]) if len(card["shooters"]) == 1 else "")
+    return " · ".join(parts), who(card["common"], tr)

@@ -150,7 +150,7 @@ def test_day_report(anon):
     s1 = anon.get("/api/lanes/1").json["series"][1]
     anon.post(f"/api/lanes/1/series/{s1['id']}/remark", json={"remark": "gusty wind"})
     page = anon.get("/report?lane=1", headers={"Accept-Language": "en"}).get_data(as_text=True)
-    assert "Jan, Tikka" in page and "Prone, supported" in page and "Note: gusty wind" in page
+    assert "Jan · Firearm: Tikka" in page and "Prone, supported" in page and "Note: gusty wind" in page
     assert page.count("<figure>") == 2 and "2 new holes" in page and "5 new holes" in page
     assert "<figure>" not in anon.get("/report?shooter=Piet").get_data(as_text=True)
     assert "<figure>" not in anon.get("/report?lane=2").get_data(as_text=True)
@@ -159,6 +159,12 @@ def test_day_report(anon):
     assert r.status_code == 200 and r.mimetype == "application/pdf" and r.data.startswith(b"%PDF")
     assert "dvscam-" in r.headers["Content-Disposition"] and "lane1" in r.headers["Content-Disposition"]
     assert anon.get("/report.pdf?shooter=Piet").data.startswith(b"%PDF")    # no series: one page that says so
+    # the same shooter changes ammunition on this card: the card keeps what is shared, the series show the change
+    anon.post("/api/lanes/1/shooter", json={"name": "Jan", "firearm": "Tikka", "ammo": "Lapua 155"})
+    anon.post("/api/lanes/1/series", json={})
+    page = anon.get("/report?lane=1", headers={"Accept-Language": "en"}).get_data(as_text=True)
+    head = page.split('class="report-shooter">')[1].split("<")[0]
+    assert head == "Jan · Firearm: Tikka" and page.count("Ammunition: Lapua 155") == 1
 
 
 def test_new_card_starts_again(anon):

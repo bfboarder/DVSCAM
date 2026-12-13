@@ -87,7 +87,7 @@ def report_page():
     return render_template("report.html", r=data, lane=lane, shooter=request.args.get("shooter") or "",
                            lane_names=names, pdf=report_pdf.available(),
                            card_lines=lambda card: report.card_lines(card, tr),
-                           series_lines=lambda s, several: report.series_lines(s, tr, several))
+                           series_lines=lambda s, common: report.series_lines(s, tr, common))
 
 
 @bp.get("/report.pdf")

@@ -53,7 +53,7 @@
       <figure>
         <img src="{{ url_for('pages.files', filename=s.annotated_path or s.raw_path) }}" alt="{{ _("Series {n}", n=s.number) }}">
         <figcaption>
-          {% for kind, text in series_lines(s, card.shooters | length > 1) %}
+          {% for kind, text in series_lines(s, card.common) %}
           {% if kind == "head" %}<strong>{{ text }}</strong>{% elif kind == "note" %}<br><em>{{ text }}</em>{% else %}<br>{{ text }}{% endif %}
           {% endfor %}
         </figcaption>

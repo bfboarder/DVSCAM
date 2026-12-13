@@ -117,11 +117,10 @@ def make(rng, data: dict, tr, lane_names: dict, subtitle: str) -> bytes:
         if one:
             top.append(Paragraph(_esc(one), styles["shooter"]))
         top += [Paragraph(_esc(summary), styles["sum"]), Spacer(1, 3 * mm)]
-        several = len(card["shooters"]) > 1
         cells = []
         for s in card["series"]:
             parts = [_photo(rng.data_dir / (s["annotated_path"] or s["raw_path"]), col - 8), Spacer(1, 2 * mm)]
-            for kind, text in report.series_lines(s, tr, several):
+            for kind, text in report.series_lines(s, tr, card["common"]):
                 parts.append(Paragraph(_esc(text), styles["head" if kind == "head" else "note" if kind == "note" else "line"]))
             cells.append(parts)
         rows = [cells[i:i + 2] + [""] * (2 - len(cells[i:i + 2])) for i in range(0, len(cells), 2)]
