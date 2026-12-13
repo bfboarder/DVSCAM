@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 from flask import Blueprint, abort, current_app, jsonify, request
 
@@ -16,8 +17,12 @@ bp = Blueprint("lanes", __name__)
 @bp.get("/api/lanes")
 def api_lanes():
     storage = rng().storage
-    return jsonify([{"id": lane.id, "name": lane_name(lane), "calibrated": storage.get_corners(lane.id) is not None}
-                    for lane in rng().lanes.values()])
+    lanes = []
+    for lane in rng().lanes.values():
+        info = storage.lane(lane.id)
+        lanes.append({"id": lane.id, "name": lane_name(lane), "calibrated": info["corners"] is not None,
+                      "shooter": (rng().lane_shooter(info) or {}).get("name")})
+    return jsonify(lanes)
 
 
 @bp.get("/api/online")
@@ -58,6 +63,7 @@ def api_lane(lane_id: int):
         "card": {**(info["card"] or {}), "px_per_mm": info["px_per_mm"]},
         "hole_mm": info["hole_mm"],
         "calibre": info.get("calibre"),
+        "shooter": r.lane_shooter(info),
         "distance_m": info.get("distance_m"),
         "camera_distance": r.camera_distance(lane_id, info),
         "rotate": lane.camera.rotate,
@@ -144,6 +150,20 @@ def api_calibre(lane_id: int):
     name = str(data.get("name") or "").strip()[:40] or None    # None = own size in mm
     rng().storage.set_calibre(lane_id, hole, name)
     return jsonify({"hole_mm": hole, "name": name})
+
+
+@bp.post("/api/lanes/<int:lane_id>/shooter")
+def api_shooter(lane_id: int):
+    """Who shoots on this lane (lane page): name, firearm, optic, ammunition, club or member number.
+    Kept for today; stored with every series from the next one. All fields empty: nobody."""
+    get_lane(lane_id)
+    data = body()
+    shooter = {k: str(data.get(k) or "").strip()[:60] for k in rng().SHOOTER_FIELDS}
+    shooter = {k: v for k, v in shooter.items() if v}
+    if shooter and not shooter.get("name"):
+        abort(400, "Fill in a name")
+    rng().storage.set_shooter(lane_id, {**shooter, "day": date.today().isoformat()} if shooter else None)
+    return jsonify({"shooter": shooter or None})
 
 
 # ---- New card, Series done, Edit holes -------------------------------------------------------------

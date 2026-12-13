@@ -125,6 +125,18 @@ details.panel summary { cursor: pointer; min-height: 44px; display: flex; align-
   border: 1px solid var(--line); }
 .small { font-size: 13px; margin: 4px 0 0; min-height: 1.2em; }
 
+/* lane page: who is shooting, closed it shows only the name */
+.shooter-box { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 0 12px; }
+.shooter-box summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.shooter-box summary::before { content: "▸"; }
+.shooter-box[open] summary::before { content: "▾"; }
+.shooter-box[open] { padding-bottom: 12px; }
+.shooter-fields { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
+.shooter-fields label { font-weight: 600; }
+.shooter-fields input { min-width: 0; min-height: 44px; font-size: 16px; padding: 0 8px; border-radius: 8px;
+  border: 1px solid var(--line); }
+.lane-btn .lane-shooter { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+
 /* start page: admin block, closed by default */
 details.system summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted);
   font-size: 14px; }

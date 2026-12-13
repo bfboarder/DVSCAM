@@ -90,6 +90,29 @@ def test_calibre_changes_hole_size(anon):
     assert anon.post("/api/lanes/1/calibre", json={"hole_mm": 40}).status_code == 400
 
 
+def test_shooter_is_kept_for_today_and_stored_with_each_series(anon, app):
+    set_up(anon)
+    assert anon.post("/api/lanes/1/shooter", json={"firearm": "Tikka"}).status_code == 400     # no name
+    r = anon.post("/api/lanes/1/shooter", json={"name": " Jan ", "firearm": "Tikka T3x", "optic": "", "x": "y"})
+    assert r.status_code == 200 and r.json["shooter"] == {"name": "Jan", "firearm": "Tikka T3x"}
+    assert anon.get("/api/lanes/1").json["shooter"] == {"name": "Jan", "firearm": "Tikka T3x"}
+    assert [l["shooter"] for l in anon.get("/api/lanes").json] == ["Jan", None]
+    series = play_card(anon)
+    assert all(s["meta"]["shooter"]["name"] == "Jan" for s in series)
+    # another shooter on the same card: from the next series on
+    anon.post("/api/lanes/1/shooter", json={"name": "Piet"})
+    assert anon.post("/api/lanes/1/series", json={}).json["meta"]["shooter"] == {"name": "Piet"}
+    # nobody: empty fields
+    assert anon.post("/api/lanes/1/shooter", json={}).json["shooter"] is None
+    assert "shooter" not in anon.post("/api/lanes/1/series", json={}).json["meta"]
+
+
+def test_shooter_of_yesterday_no_longer_counts(anon, app):
+    from server.range import Range
+    assert Range.lane_shooter({"shooter": {"name": "Jan", "day": "2000-01-01"}}) is None
+    assert Range.lane_shooter({"shooter": None}) is None
+
+
 def test_new_card_starts_again(anon):
     set_up(anon)
     first = play_card(anon)

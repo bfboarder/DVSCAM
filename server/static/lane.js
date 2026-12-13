@@ -123,6 +123,7 @@
     wrongCard = (clean && clean.meta && clean.meta.wrong_card) || null;
     showTarget(lane.target, lane.card, lane.target_auto);
     showCalibre(lane.hole_mm, lane.calibre);
+    showShooter(lane.shooter);
     const last = lane.series[lane.series.length - 1];
     if (last) showSeries({ ...last, annotated: last.annotated_path, raw: last.raw_path });
     if (!lane.corners) $("caption").textContent = T("Card not set up yet: tap Set up card.");
@@ -412,6 +413,52 @@
     const w = Number($("target-w").value), h = Number($("target-h").value);
     if (!w || !h) { $("target-msg").textContent = T("Fill in the width and height."); return; }
     saveTarget({ target: null, width_mm: w, height_mm: h });
+  });
+
+  // ---- who is shooting: kept on the lane for today, stored with every series ----------------
+  // This phone remembers its shooter's details and fills them in on a lane where nobody is set yet.
+  const SHOOTER_KEY = "dvscam-shooter";
+  const FIELDS = ["name", "firearm", "optic", "ammo", "member"];
+  const field = (k) => $(`sh-${k}`);
+  const mine = () => { try { return JSON.parse(localStorage.getItem(SHOOTER_KEY)) || null; } catch { return null; } };
+  let filledIn = false;           // only once per visit: 'Someone else' must not bring the details back
+  function shooterLine(sh) {
+    return sh ? T("Shooter: {name}", { name: [sh.name, sh.firearm].filter(Boolean).join(" · ") })
+              : T("Shooter: who is shooting?");
+  }
+  function showShooter(sh) {
+    $("shooter-summary").textContent = shooterLine(sh);
+    if (!$("shooter-box").open) FIELDS.forEach((k) => (field(k).value = (sh && sh[k]) || ""));
+    if (!sh && !filledIn && mine() && mine().name) {
+      filledIn = true;
+      saveShooter(mine(), T("Your details from this phone are filled in."));
+    }
+    filledIn = true;
+  }
+  async function saveShooter(details, done) {
+    try {
+      const r = await api("/shooter", { method: "POST", body: JSON.stringify(details) });
+      if (r.shooter) localStorage.setItem(SHOOTER_KEY, JSON.stringify(r.shooter));
+      $("shooter-box").open = false;
+      showShooter(r.shooter);
+      $("shooter-msg").textContent = done || (r.shooter ? T("Saved: from the next series on.") : "");
+    } catch (e) { $("shooter-msg").textContent = e.message; }
+  }
+  $("btn-shooter-save").addEventListener("click", () => {
+    const details = Object.fromEntries(FIELDS.map((k) => [k, field(k).value.trim()]));
+    if (!details.name) { $("shooter-msg").textContent = T("Fill in a name"); field("name").focus(); return; }
+    saveShooter(details);
+  });
+  $("btn-shooter-clear").addEventListener("click", async () => {
+    localStorage.removeItem(SHOOTER_KEY);       // a shared phone or the screen at the firing line
+    FIELDS.forEach((k) => (field(k).value = ""));
+    try {
+      await api("/shooter", { method: "POST", body: "{}" });
+      $("shooter-summary").textContent = shooterLine(null);
+      $("shooter-msg").textContent = T("Cleared: fill in who shoots now.");
+      $("shooter-box").open = true;
+      field("name").focus();
+    } catch (e) { $("shooter-msg").textContent = e.message; }
   });
 
   refresh().catch((e) => ($("result").textContent = e.message));

@@ -282,5 +282,17 @@
   "There are no cards in this file": "Er staan geen kaarten in dit bestand",
   "At most {n} own cards": "Maximaal {n} eigen kaarten",
   "Set up card first": "Stel eerst de kaart in",
-  "The camera distance must be between 0.5 and 10 m": "De afstand van de camera moet tussen 0,5 en 10 m liggen"
+  "The camera distance must be between 0.5 and 10 m": "De afstand van de camera moet tussen 0,5 en 10 m liggen",
+  "Shooter: who is shooting?": "Schutter: wie schiet er?",
+  "Firearm": "Wapen",
+  "make and model": "merk en model",
+  "Optic": "Optiek",
+  "Ammunition": "Munitie",
+  "Club or member no.": "Vereniging of lidnr.",
+  "Someone else": "Iemand anders",
+  "Kept on this lane for today and stored with every series. This phone remembers your details for the next time.": "Blijft vandaag op deze baan staan en wordt bij elke serie bewaard. Deze telefoon onthoudt je gegevens voor de volgende keer.",
+  "Shooter: {name}": "Schutter: {name}",
+  "Your details from this phone are filled in.": "Je gegevens van deze telefoon zijn ingevuld.",
+  "Saved: from the next series on.": "Opgeslagen: vanaf de volgende serie.",
+  "Cleared: fill in who shoots now.": "Gewist: vul in wie er nu schiet."
 }

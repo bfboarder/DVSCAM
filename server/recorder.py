@@ -204,6 +204,8 @@ class Recorder:
             abort(409, "Set up the card first: tap 'Set up card' and then the 4 corners.")
         if hasattr(lane.camera, "restart"):  # test folder: start again at the first photo
             lane.camera.restart()
+        if not shooter:         # the name of who shoots on this lane today (lane page), for a later report
+            shooter = (self.rng.lane_shooter(self.storage.lane(lane.id)) or {}).get("name")
         card_id = self.storage.new_card(lane.id, shooter)
         result = self.capture_series(lane, card_id, 0, None, tr)
         self.rng.remove_old_cards()
@@ -234,6 +236,9 @@ class Recorder:
         target = rng.lane_target(info)
         if target:
             meta["target"] = target.id
+        shooter = rng.lane_shooter(info)
+        if shooter:
+            meta["shooter"] = shooter       # who shot this series, also when the shooter changes on a card
         t_start = time.monotonic()
 
         region = vision.card_region(corners, lane.frame_size()) if corners else None

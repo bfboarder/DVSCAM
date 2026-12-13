@@ -21,6 +21,27 @@
       <button id="btn-marks" type="button" class="edit-btn" hidden>{{ _("Hide marks") }}</button>
       <button id="btn-edit" type="button" class="edit-btn" hidden>{{ _("Edit holes") }}</button>
     </div>
+    <details id="shooter-box" class="shooter-box">
+      <summary id="shooter-summary">{{ _("Shooter: who is shooting?") }}</summary>
+      <div class="shooter-fields">
+        <label for="sh-name">{{ _("Name") }}</label>
+        <input id="sh-name" maxlength="60" autocomplete="name">
+        <label for="sh-firearm">{{ _("Firearm") }}</label>
+        <input id="sh-firearm" maxlength="60" placeholder="{{ _("make and model") }}">
+        <label for="sh-optic">{{ _("Optic") }}</label>
+        <input id="sh-optic" maxlength="60">
+        <label for="sh-ammo">{{ _("Ammunition") }}</label>
+        <input id="sh-ammo" maxlength="60">
+        <label for="sh-member">{{ _("Club or member no.") }}</label>
+        <input id="sh-member" maxlength="60">
+      </div>
+      <div class="actions">
+        <button id="btn-shooter-save" class="primary" type="button">{{ _("Save") }}</button>
+        <button id="btn-shooter-clear" type="button">{{ _("Someone else") }}</button>
+      </div>
+      <p class="muted small">{{ _("Kept on this lane for today and stored with every series. This phone remembers your details for the next time.") }}</p>
+    </details>
+    <p id="shooter-msg" class="muted small" aria-live="polite"></p>
     <div class="calibre-row">
       <label for="target">{{ _("Card") }}</label>
       <select id="target">

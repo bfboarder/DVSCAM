@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from datetime import date
 from pathlib import Path
 
 import cv2
@@ -135,6 +136,18 @@ class Range:
     def lane_target(self, info: dict) -> targets.Target | None:
         """The card type chosen on this lane, or None (a card of a free size: no score)."""
         return self.card_types.get(info.get("target_id") or "")
+
+    # fields of the shooter on a lane (lane page): name, firearm, optic, ammunition, club or member number
+    SHOOTER_FIELDS = ("name", "firearm", "optic", "ammo", "member")
+
+    @staticmethod
+    def lane_shooter(info: dict) -> dict | None:
+        """Who shoots on this lane today, or None. Details from an earlier day no longer count: the next
+        shooter must not get the name of yesterday's."""
+        s = info.get("shooter")
+        if not s or s.get("day") != date.today().isoformat():
+            return None
+        return {k: s[k] for k in Range.SHOOTER_FIELDS if s.get(k)}
 
     @staticmethod
     def target_auto(info: dict) -> bool:

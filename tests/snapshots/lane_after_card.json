@@ -46,6 +46,7 @@
  "id": 1,
  "name": "Lane 1",
  "rotate": "none",
+ "shooter": null,
  "target": null,
  "target_auto": true,
  "target_name": null

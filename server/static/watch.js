@@ -52,6 +52,8 @@
 
   function cardInfo(lane) {
     const parts = [];
+    const sh = lane.shooter;          // who shoots on this lane today
+    if (sh) parts.push([sh.name, sh.firearm, sh.optic].filter(Boolean).join(", "));
     if (lane.target_name) parts.push(lane.target_name);
     else if (lane.card && lane.card.width_mm) parts.push(T("Card {w} × {h} cm", { w: lane.card.width_mm / 10, h: lane.card.height_mm / 10 }));
     if (lane.calibre || lane.hole_mm) parts.push(lane.calibre || `${lane.hole_mm} mm`);

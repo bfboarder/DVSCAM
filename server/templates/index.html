@@ -13,7 +13,7 @@
   <nav class="lanes">
     {% for lane in lanes %}
     <a class="lane-btn" data-lane="{{ lane.id }}" href="{{ url_for('pages.lane_page', lane_id=lane.id) }}">
-      {{ lane_name(lane) }}<span class="lane-state">{{ _("checking…") }}</span></a>
+      {{ lane_name(lane) }}<span class="lane-shooter"></span><span class="lane-state">{{ _("checking…") }}</span></a>
     {% endfor %}
   </nav>
   <section id="pc-check" class="pc-check" hidden>
@@ -69,6 +69,14 @@ async function refresh() {
       btn.querySelector(".lane-state").textContent = ok ? T("online") : T("offline");
     });
   } catch (e) { /* server busy or restarting: try again next time */ }
+  try {
+    // who shoots on each lane today (filled in on the lane page)
+    const lanes = await fetch("/api/lanes", { cache: "no-store" }).then((r) => r.json());
+    for (const lane of lanes) {
+      const el = document.querySelector(`.lane-btn[data-lane="${lane.id}"] .lane-shooter`);
+      if (el) el.textContent = lane.shooter || "";
+    }
+  } catch (e) { /* try again next time */ }
 }
 refresh();
 setInterval(refresh, 5000);

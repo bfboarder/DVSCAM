@@ -57,6 +57,7 @@ MIGRATIONS = [
     ("lanes", "rotate", "TEXT"),
     ("lanes", "camera_url", "TEXT"),
     ("lanes", "lens_scale", "REAL"),
+    ("lanes", "shooter", "TEXT"),
     ("series", "dark_path", "TEXT"),
     ("series", "meta", "TEXT"),
 ]
@@ -107,7 +108,7 @@ class Storage:
     def lane(self, lane_id: int) -> dict:
         row = self._one("SELECT * FROM lanes WHERE id = ?", (lane_id,))
         d = dict(row)
-        for key in ("corners", "exposure", "dark_exposure", "card", "bulls", "camera_url"):
+        for key in ("corners", "exposure", "dark_exposure", "card", "bulls", "camera_url", "shooter"):
             d[key] = json.loads(d[key]) if d[key] else None
         return d
 
@@ -148,6 +149,10 @@ class Storage:
         with self._lock:
             self._db.execute("UPDATE lanes SET hole_mm = ?, calibre = ? WHERE id = ?", (hole_mm, name, lane_id))
             self._db.commit()
+
+    def set_shooter(self, lane_id: int, shooter: dict | None) -> None:
+        """Who shoots on this lane (name, firearm, optic, ammunition, member), with the day it was set; None = nobody."""
+        self._update(lane_id, shooter=shooter)
 
     def set_lens_scale(self, lane_id: int, scale: float | None) -> None:
         """frame_scale x the camera distance measured with a laser (m): turns a scale into a distance."""
