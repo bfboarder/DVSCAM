@@ -137,6 +137,10 @@ class Range:
         """The card type chosen on this lane, or None (a card of a free size: no score)."""
         return self.card_types.get(info.get("target_id") or "")
 
+    # shooting positions a shooter can choose on the lane page (the words and pictures are in the page);
+    # 'supported' (rest, bipod, sandbag) is a separate tick that goes with any of them
+    POSITIONS = ("prone", "sitting", "kneeling", "standing")
+
     # fields of the shooter on a lane (lane page): name, firearm, optic, ammunition, club or member number
     SHOOTER_FIELDS = ("name", "firearm", "optic", "ammo", "member")
 

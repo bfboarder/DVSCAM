@@ -58,6 +58,8 @@ MIGRATIONS = [
     ("lanes", "camera_url", "TEXT"),
     ("lanes", "lens_scale", "REAL"),
     ("lanes", "shooter", "TEXT"),
+    ("lanes", "position", "TEXT"),
+    ("lanes", "supported", "INTEGER"),
     ("series", "dark_path", "TEXT"),
     ("series", "meta", "TEXT"),
 ]
@@ -154,6 +156,14 @@ class Storage:
         """Who shoots on this lane (name, firearm, optic, ammunition, member), with the day it was set; None = nobody."""
         self._update(lane_id, shooter=shooter)
 
+    def set_position(self, lane_id: int, position: str | None, supported: bool) -> None:
+        """Shooting position on this lane (prone, sitting, ...) and whether the firearm rests on something
+        (rest, bipod, sandbag); kept until changed, stored with every series."""
+        with self._lock:
+            self._db.execute("UPDATE lanes SET position = ?, supported = ? WHERE id = ?",
+                             (position, 1 if supported else 0, lane_id))
+            self._db.commit()
+
     def set_lens_scale(self, lane_id: int, scale: float | None) -> None:
         """frame_scale x the camera distance measured with a laser (m): turns a scale into a distance."""
         with self._lock:
@@ -221,6 +231,11 @@ class Storage:
             )
             self._db.commit()
             return cur.lastrowid
+
+    def set_series_meta(self, series_id: int, meta: dict) -> None:
+        with self._lock:
+            self._db.execute("UPDATE series SET meta = ? WHERE id = ?", (json.dumps(meta), series_id))
+            self._db.commit()
 
     def update_series_holes(self, series_id: int, holes: list[dict], meta: dict) -> None:
         with self._lock:

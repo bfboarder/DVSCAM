@@ -294,5 +294,20 @@
   "Shooter: {name}": "Schutter: {name}",
   "Your details from this phone are filled in.": "Je gegevens van deze telefoon zijn ingevuld.",
   "Saved: from the next series on.": "Opgeslagen: vanaf de volgende serie.",
-  "Cleared: fill in who shoots now.": "Gewist: vul in wie er nu schiet."
+  "Cleared: fill in who shoots now.": "Gewist: vul in wie er nu schiet.",
+  "Note with this series": "Opmerking bij deze serie",
+  "Note with this series (wind, light, a flyer…)": "Opmerking bij deze serie (wind, licht, een uitschieter…)",
+  "Position": "Houding",
+  "Prone": "Liggend",
+  "Sitting": "Zittend",
+  "Kneeling": "Knielend",
+  "Standing": "Staand",
+  "Next series: {position}.": "Volgende serie: {position}.",
+  "Note saved.": "Opmerking opgeslagen.",
+  "Note removed.": "Opmerking verwijderd.",
+  "Note: {text}": "Opmerking: {text}",
+  "Unknown position": "Onbekende houding",
+  "Supported (rest, bipod, sandbag)": "Opgelegd (steun, bipod, zandzak)",
+  "{position}, supported": "{position}, opgelegd",
+  "Supported": "Opgelegd"
 }

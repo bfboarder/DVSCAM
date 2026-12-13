@@ -34,11 +34,19 @@ window.DVS = (() => {
       (s.meta && s.meta.edited ? " " + T("(edited)") : "") +
       cardTotalText(s, seriesList);
   }
+  // shooting position and the note of a series (lane page: position only, the note is in its field)
+  const POSITION = () => ({ prone: T("Prone"), sitting: T("Sitting"), kneeling: T("Kneeling"), standing: T("Standing") });
+  function positionText(m) {
+    const pos = (m && POSITION()[m.position]) || "";
+    if (!m || !m.supported) return pos;
+    return pos ? T("{position}, supported", { position: pos }) : T("Supported");
+  }
   // name under the photo; with several calibres on this card also the calibre of the series
   function captionText(s, seriesList) {
     const calName = (m) => (m && m.hole_mm ? (m.calibre || `${m.hole_mm} mm`) : null);
     const calibres = new Set(seriesList.filter((x) => x.number > 0).map((x) => calName(x.meta)).filter(Boolean));
-    return T("Series {n}", { n: s.number }) + (calibres.size > 1 && calName(s.meta) ? ` · ${calName(s.meta)}` : "");
+    return T("Series {n}", { n: s.number }) + (calibres.size > 1 && calName(s.meta) ? ` · ${calName(s.meta)}` : "") +
+      (positionText(s.meta) ? ` · ${positionText(s.meta)}` : "");
   }
 
   // ---- leaf through the series of this card: swipe over the photo, the arrows, or the arrow keys ----
@@ -162,5 +170,5 @@ window.DVS = (() => {
     });
   }
 
-  return { setupQr, scoreText, cardTotalText, groupText, seriesText, captionText, setupLeafing, setupZoom, keepScreenOn };
+  return { setupQr, positionText, scoreText, cardTotalText, groupText, seriesText, captionText, setupLeafing, setupZoom, keepScreenOn };
 })();

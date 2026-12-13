@@ -236,6 +236,10 @@ class Recorder:
         target = rng.lane_target(info)
         if target:
             meta["target"] = target.id
+        if info.get("position"):
+            meta["position"] = info["position"]
+        if info.get("supported"):
+            meta["supported"] = True
         shooter = rng.lane_shooter(info)
         if shooter:
             meta["shooter"] = shooter       # who shot this series, also when the shooter changes on a card
@@ -433,6 +437,18 @@ class Recorder:
         rect, dark, mask = self.load_series_images(info, card, series)
         old = [vision.Hole(**h) for s in all_series if s["number"] < series["number"] for h in s["holes"]] if with_old else []
         return vision.encode_jpeg(vision.annotate(self.display_image(rect, dark, mask), [], old, card))
+
+    def set_remark(self, lane_id: int, series_id: int, remark: str) -> dict:
+        """A short note with a series (wind, light, a flyer, 2 clicks up); empty removes it."""
+        series, _ = self.card_series(lane_id, series_id)
+        meta = dict(series["meta"] or {})
+        remark = " ".join(remark.split())[:200]
+        if remark:
+            meta["remark"] = remark
+        else:
+            meta.pop("remark", None)
+        self.storage.set_series_meta(series_id, meta)
+        return {**series, "meta": meta}
 
     def edit_holes(self, lane_id: int, series_id: int, given: list, tr: Translate) -> dict:
         """Edit the holes of a series: remove false ones, add missed ones. The group, the scope clicks and

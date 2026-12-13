@@ -39,6 +39,7 @@
     showCorrection();
     updateLeafing();
     $("btn-edit").hidden = !(s.number > 0 && s.id && s.rect_path);
+    showRemark(s);
   }
 
   $("btn-marks").addEventListener("click", () => {
@@ -124,6 +125,7 @@
     showTarget(lane.target, lane.card, lane.target_auto);
     showCalibre(lane.hole_mm, lane.calibre);
     showShooter(lane.shooter);
+    showPosition(lane.position, lane.supported);
     const last = lane.series[lane.series.length - 1];
     if (last) showSeries({ ...last, annotated: last.annotated_path, raw: last.raw_path });
     if (!lane.corners) $("caption").textContent = T("Card not set up yet: tap Set up card.");
@@ -414,6 +416,51 @@
     if (!w || !h) { $("target-msg").textContent = T("Fill in the width and height."); return; }
     saveTarget({ target: null, width_mm: w, height_mm: h });
   });
+
+  // ---- shooting position: kept on the lane, stored with every series from the next one ----
+  // four buttons with a picture (tap the chosen one again: none) and a tick for supported
+  let position = null;
+  function showPosition(pos, supported) {
+    position = pos || null;
+    document.querySelectorAll("#positions .pos").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.pos === position)));
+    $("supported").checked = !!supported;
+  }
+  async function savePosition(pos) {
+    try {
+      const r = await api("/position", { method: "POST",
+        body: JSON.stringify({ position: pos, supported: $("supported").checked }) });
+      showPosition(r.position, r.supported);
+      const text = DVS.positionText(r);
+      $("position-msg").textContent = text ? T("Next series: {position}.", { position: text }) : "";
+    } catch (e) { $("position-msg").textContent = e.message; }
+  }
+  document.querySelectorAll("#positions .pos").forEach((b) =>
+    b.addEventListener("click", () => savePosition(b.dataset.pos === position ? null : b.dataset.pos)));
+  $("supported").addEventListener("change", () => savePosition(position));
+
+  // ---- a note with the series on screen: also later, while leafing through this card ----
+  function showRemark(s) {
+    const can = s.number > 0 && s.id && s.rect_path;
+    $("remark-row").hidden = !can;
+    $("remark-msg").hidden = true;
+    if (can && document.activeElement !== $("remark")) $("remark").value = (s.meta && s.meta.remark) || "";
+  }
+  async function saveRemark() {
+    if (!shown || !shown.id) return;
+    const id = shown.id;
+    try {
+      const r = await api(`/series/${id}/remark`, { method: "POST", body: JSON.stringify({ remark: $("remark").value }) });
+      const s = seriesList.find((x) => x.id === id);
+      if (s) s.meta = r.meta;
+      if (shown.id === id) shown.meta = r.meta;
+      $("remark-msg").textContent = r.meta.remark ? T("Note saved.") : T("Note removed.");
+    } catch (e) { $("remark-msg").textContent = e.message; }
+    $("remark-msg").hidden = false;
+    $("remark").blur();
+  }
+  $("btn-remark").addEventListener("click", saveRemark);
+  $("remark").addEventListener("keydown", (ev) => { if (ev.key === "Enter") saveRemark(); });
 
   // ---- who is shooting: kept on the lane for today, stored with every series ----------------
   // This phone remembers its shooter's details and fills them in on a lane where nobody is set yet.

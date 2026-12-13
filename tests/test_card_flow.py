@@ -113,6 +113,34 @@ def test_shooter_of_yesterday_no_longer_counts(anon, app):
     assert Range.lane_shooter({"shooter": None}) is None
 
 
+def test_position_and_note_per_series(anon):
+    set_up(anon)
+    assert anon.post("/api/lanes/1/position", json={"position": "lying"}).status_code == 400
+    assert anon.post("/api/lanes/1/position", json={"position": "bench"}).status_code == 400
+    r = anon.post("/api/lanes/1/position", json={"position": "prone", "supported": True})
+    assert r.json == {"position": "prone", "supported": True}
+    lane = anon.get("/api/lanes/1").json
+    assert lane["position"] == "prone" and lane["supported"] is True
+    played = play_card(anon)
+    assert all(s["meta"]["position"] == "prone" and s["meta"]["supported"] for s in played[1:])
+    card, s1, s2 = anon.get("/api/lanes/1").json["series"]
+    # a note, later too; empty removes it; the holes stay as they were
+    r = anon.post(f"/api/lanes/1/series/{s1['id']}/remark", json={"remark": "  wind  from the left "})
+    assert r.status_code == 200 and r.json["meta"]["remark"] == "wind from the left"
+    lane = anon.get("/api/lanes/1").json
+    assert lane["series"][1]["meta"]["remark"] == "wind from the left" and len(lane["series"][1]["holes"]) == 2
+    # Edit holes keeps the note and the position
+    holes = lane["series"][1]["holes"]
+    edited = anon.post(f"/api/lanes/1/series/{s1['id']}/holes", json={"holes": holes}).json
+    assert edited["meta"]["remark"] == "wind from the left" and edited["meta"]["position"] == "prone"
+    r = anon.post(f"/api/lanes/1/series/{s1['id']}/remark", json={"remark": ""})
+    assert "remark" not in r.json["meta"]
+    assert anon.post(f"/api/lanes/1/series/{card['id']}/remark", json={"remark": "x"}).status_code == 409   # clean card
+    anon.post("/api/lanes/1/position", json={"position": ""})
+    meta = anon.post("/api/lanes/1/series", json={}).json["meta"]
+    assert "position" not in meta and "supported" not in meta
+
+
 def test_new_card_starts_again(anon):
     set_up(anon)
     first = play_card(anon)

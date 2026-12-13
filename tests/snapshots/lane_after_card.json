@@ -45,8 +45,10 @@
  "hole_mm": 4.5,
  "id": 1,
  "name": "Lane 1",
+ "position": null,
  "rotate": "none",
  "shooter": null,
+ "supported": false,
  "target": null,
  "target_auto": true,
  "target_name": null

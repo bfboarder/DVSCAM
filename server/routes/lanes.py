@@ -64,6 +64,8 @@ def api_lane(lane_id: int):
         "hole_mm": info["hole_mm"],
         "calibre": info.get("calibre"),
         "shooter": r.lane_shooter(info),
+        "position": info.get("position"),
+        "supported": bool(info.get("supported")),
         "distance_m": info.get("distance_m"),
         "camera_distance": r.camera_distance(lane_id, info),
         "rotate": lane.camera.rotate,
@@ -166,6 +168,19 @@ def api_shooter(lane_id: int):
     return jsonify({"shooter": shooter or None})
 
 
+@bp.post("/api/lanes/<int:lane_id>/position")
+def api_position(lane_id: int):
+    """Shooting position on this lane, and supported or not; applies from the next series. Empty: not given."""
+    get_lane(lane_id)
+    data = body()
+    position = data.get("position") or None
+    if position and position not in rng().POSITIONS:
+        abort(400, "Unknown position")
+    supported = bool(data.get("supported"))
+    rng().storage.set_position(lane_id, position, supported)
+    return jsonify({"position": position, "supported": supported})
+
+
 # ---- New card, Series done, Edit holes -------------------------------------------------------------
 @bp.post("/api/lanes/<int:lane_id>/card")
 def api_new_card(lane_id: int):
@@ -186,6 +201,13 @@ def api_series_clean(lane_id: int, series_id: int):
     get_lane(lane_id)
     jpeg = site().recorder.clean_photo(lane_id, series_id, request.args.get("old") != "0")
     return current_app.response_class(jpeg, mimetype="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@bp.post("/api/lanes/<int:lane_id>/series/<int:series_id>/remark")
+def api_series_remark(lane_id: int, series_id: int):
+    """A note with a series, also later while leafing through the series of this card."""
+    get_lane(lane_id)
+    return jsonify(site().recorder.set_remark(lane_id, series_id, str(body().get("remark") or "")))
 
 
 @bp.post("/api/lanes/<int:lane_id>/series/<int:series_id>/holes")

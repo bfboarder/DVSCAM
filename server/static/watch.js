@@ -36,6 +36,7 @@
     $("caption").textContent = s.number === 0 ? T("Clean card (no shots yet)") : DVS.captionText(s, series);
     $("result").textContent = s.number === 0 ? "" : DVS.seriesText(s, series);
     $("offset").textContent = offsetText(s);
+    $("remark").textContent = s.number > 0 && s.meta && s.meta.remark ? T("Note: {text}", { text: s.meta.remark }) : "";
     updateLeafing();
   }
 
@@ -87,7 +88,7 @@
       $("photo").hidden = true;
       $("btn-marks").hidden = $("btn-latest").hidden = true;
       $("caption").textContent = T("No card on this lane yet.");
-      $("result").textContent = $("offset").textContent = "";
+      $("result").textContent = $("offset").textContent = $("remark").textContent = "";
       updateLeafing();
       return;
     }
