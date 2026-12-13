@@ -37,6 +37,8 @@ for the travel router. The laptop is usually already there. Six lanes then cost 
 - 🃏 **Recognises the card** that hangs there, and warns when another card is chosen. [Add your own cards](#your-own-cards) on the website.
 - 📱 **Any phone, no app:** the shooter taps **Series done**; friends follow along on a read-only **watch page** with a QR code.
 - ✏️ **Edit holes** by hand when needed, swipe back through the series of a card.
+- 👤 **Shooter, position and notes:** the shooter's name (and firearm, optic, ammunition), the position (prone, sitting, kneeling, standing, supported) and a note are stored with every series.
+- 📄 **Day report as a PDF:** all series of a day with their photos, score and group, per lane or per shooter.
 - 🌍 English and Dutch, and [easy to translate](#languages).
 - 🔋 **Nothing changes on the range:** no cables, no rails; the cameras run on AA NiMH batteries (no lithium).
 
@@ -64,9 +66,10 @@ for the travel router. The laptop is usually already there. Six lanes then cost 
 <img src="docs/img/screen_start.png" width="30%" alt="Start page: choose your lane, green is online, red is offline">
 </p>
 
-The start page shows every lane, green when its camera is online. On the lane page the shooter only needs
-**Series done**, **New card** and **Set up card**, plus the card type and the calibre (which can change between
-series). **Hide marks** shows the bare photo. **Invite someone** on the start page shows a QR code for the wifi
+The start page shows every lane, green when its camera is online, with the name of whoever shoots there. On the
+lane page the shooter only needs **Series done**, **New card** and **Set up card**, plus their name, the card type,
+the calibre (which can change between series) and their position. A **day report** with every series and its photo
+can be saved as a PDF. **Hide marks** shows the bare photo. **Invite someone** on the start page shows a QR code for the wifi
 and one for the site, and there is a printable **poster** with both. A guide for shooters is at **/help**.
 
 ### For the range officer

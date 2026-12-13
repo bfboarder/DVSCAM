@@ -281,7 +281,7 @@ Spaces at the start of a line matter; do not use tabs. The settings you are most
 | `title`, `subtitle` | name of the site, and for example the name of your club |
 | `admin_pin` | PIN for the admin pages. **Set this**: without it every shooter can change the cameras |
 | `wifi:` `ssid`, `password`, `site` | for the QR codes on the start page and the poster. This does not change the wifi itself. Everyone who can open the site can see this password |
-| `keep_days` | cards older than this are deleted (30); the current card of a lane is always kept; 0 = never delete |
+| `keep_days` | cards older than this are deleted (30), also from the day report; the current card of a lane is always kept; 0 = never delete |
 | `hole_mm` | calibre to start with; the shooter chooses on the lane page |
 | `lanes` | one entry per lane |
 
@@ -382,8 +382,12 @@ For a club kit in a case there is a printable [range guide](kit/range_guide.md) 
 4. On every lane: **New card** with a clean card. Does it ask for it? Tap **Set up card** first.
 5. Hang up the poster: start page → **Admin** → **Poster**. It has QR codes for the wifi and the site.
 
-**During:** shooters do everything themselves. Others can follow a lane with the links under *Just watching?*, for example
-on a big screen. That page cannot change anything.
+**During:** shooters do everything themselves: their name on the lane, position, calibre, **New card**, **Series done**.
+Others can follow a lane with the links under *Just watching?*, for example on a big screen. That page cannot change anything.
+
+**Day report:** the start page, lane page and watch page link to the **Day report**: all series of a day with their
+photos, score, group, position and notes, for one lane or one shooter, as a PDF to save, share or print. Anyone on
+the wifi can open it. Make it on the day itself (or before `keep_days` has passed): older cards are deleted.
 
 **After**
 

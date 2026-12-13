@@ -40,15 +40,15 @@ header p { margin: 3px 0 0; }
 h1 { display: none; }
 h2 { font-size: 14pt; border-bottom: 2px solid #f08a3c; padding-bottom: 3px; margin: 20px 0 8px; break-after: avoid; }
 h3 { font-size: 11.5pt; margin: 14px 0 4px; break-after: avoid; }
-p, ul, ol { margin: 6px 0; } li { margin: 3px 0; }
+p, ul, ol { margin: 6px 0; } li { margin: 2px 0; }
 p:has(+ul), p:has(+ol), p:has(+table) { break-after: avoid; }
 table { border-collapse: collapse; width: 100%; margin: 8px 0; }
-td, th { border: 1px solid #cfd4d8; padding: 5px 8px; text-align: left; vertical-align: top; }
+td, th { border: 1px solid #cfd4d8; padding: 4px 8px; text-align: left; vertical-align: top; }
 th { background: #eef0f1; -webkit-print-color-adjust: exact; }
 tr, li, img { break-inside: avoid; }
 td:first-child { width: 32%; }
 code { font: 9pt Consolas, monospace; background: #f1f2f2; padding: 0 2px; -webkit-print-color-adjust: exact; }
-img { max-width: 100%; max-height: 90mm; display: block; margin: 8px auto; }
+img { max-width: 100%; max-height: 80mm; display: block; margin: 8px auto; }
 a { color: inherit; text-decoration: none; }
 """
 

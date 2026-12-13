@@ -42,8 +42,8 @@ The base unit makes the wifi network **DVSCAM** for the cameras and the phones.
 
 1. Put the USB wifi adapter in a USB port of the base unit, if it is not in yet.
 2. Where:
-   - **Range up to about 50 m:** at the firing line.
-   - **100 m range:** about **a third down the range** (33 m), against the side wall, **out of the line of fire**,
+    - **Range up to about 50 m:** at the firing line.
+    - **100 m range:** about **a third down the range** (33 m), against the side wall, **out of the line of fire**,
      as high as you can (a ledge or a chair). The power bank is a lithium battery in the range: keep it with the base
      unit in a closed box, and agree this with the range officer.
 3. Connect the power bank. The red light comes on; the green light blinks while it starts up.
@@ -107,11 +107,11 @@ Did you move a camera later? Do steps 5 and 6 again for that lane.
 
 1. Hang the poster at the firing line, so shooters can join the wifi and open the site with their phone.
 2. Every shooter chooses their lane on the start page and does the rest themselves:
-   - **New card** after hanging up a clean card;
-   - **Series done** after every series: the new holes are marked, numbered and scored;
-   - **Edit holes** if a hole was missed or a mark is wrong.
-3. Others can follow a lane on their own phone (*Just watching?* on the start page) or on a big screen. Nothing can be
-   changed on that page.
+    - their name under **Shooter**, and **New card** after hanging up a clean card;
+    - **Series done** after every series: the new holes are marked, numbered and scored;
+    - **Edit holes** if a hole was missed or a mark is wrong.
+3. Others follow a lane (read only) on their phone or a big screen: *Just watching?* on the start page.
+4. At the end, every shooter saves their **Day report** as a PDF (at the bottom of the lane page).
 
 The guide for shooters is on the site: **How does it work?** on the start page.
 
