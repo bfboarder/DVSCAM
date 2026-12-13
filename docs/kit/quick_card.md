@@ -24,7 +24,7 @@
 
 ## Shooting
 
-9. Hang the poster. Shooters do the rest: **New card**, **Series done**, **Day report** (PDF).
+9. Hang the poster; shooters do the rest. A match: **Admin** → **Match**.
 
 ## Packing up
 

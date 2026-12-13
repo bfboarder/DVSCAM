@@ -39,6 +39,7 @@ for the travel router. The laptop is usually already there. Six lanes then cost 
 - ✏️ **Edit holes** by hand when needed, swipe back through the series of a card.
 - 👤 **Shooter, position and notes:** the shooter's name (and firearm, optic, ammunition), the position (prone, sitting, kneeling, standing, supported) and a note are stored with every series.
 - 📄 **Day report as a PDF:** all series of a day with their photos, score and group, per lane or per shooter.
+- 🏆 **Match mode:** the range officer starts and stops the series of the chosen lanes, all photos at once; live results per shooter, a review when a shooter disputes a series, and the results as a PDF.
 - 🌍 English and Dutch, and [easy to translate](#languages).
 - 🔋 **Nothing changes on the range:** no cables, no rails; the cameras run on AA NiMH batteries (no lithium).
 
@@ -77,6 +78,12 @@ and one for the site, and there is a printable **poster** with both. A guide for
 **Camera test** and **Focus** (behind a PIN) show the signal strength, exposure, test photos, a live view with a
 sharpness score and the live camera-to-card distance. Cameras get new firmware over wifi; a new camera is
 flashed from the browser, with the board in the USB of the PC or the Pi. The [guide](docs/guide.md) explains it all.
+
+For a **match**, **Admin → Match** starts it on the chosen lanes. The range officer starts and stops every series;
+at Stop all match lanes take their photo at the same time, and the shooters' lanes are locked meanwhile. The results
+update live at **/match/results** (also for a big screen), with the photos of all lanes at **/match/watch**. A shooter
+can ask for a review of a series and mark on the photo what is wrong. The guide for the range officer is at
+**/match/help**.
 
 ## Installation and admin
 

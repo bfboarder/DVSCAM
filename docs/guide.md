@@ -389,6 +389,13 @@ Others can follow a lane with the links under *Just watching?*, for example on a
 photos, score, group, position and notes, for one lane or one shooter, as a PDF to save, share or print. Anyone on
 the wifi can open it. Make it on the day itself (or before `keep_days` has passed): older cards are deleted.
 
+**Match:** start page → **Admin** → **Match** (a PIN must be set). Tick the lanes, optionally the number of series
+and shots, and **Start match**. The range officer starts and stops every series; at Stop all match lanes take their
+photo at the same time. Match lanes are locked for the shooters and have a 🏆 label on the start page; the other lanes
+work as usual. Live results at **/match/results**, the photos of all lanes at **/match/watch**, and the results with
+photos as a PDF. Shooters can ask for a review and mark on the photo what is wrong; the range officer edits the holes
+and accepts or rejects. The step-by-step guide for the range officer is at **/match/help** (link on the match page).
+
 **After**
 
 1. Switch off the cameras (and the router) and charge the batteries.

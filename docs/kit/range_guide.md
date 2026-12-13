@@ -113,7 +113,7 @@ Did you move a camera later? Do steps 5 and 6 again for that lane.
 3. Others follow a lane (read only) on their phone or a big screen: *Just watching?* on the start page.
 4. At the end, every shooter saves their **Day report** as a PDF (at the bottom of the lane page).
 
-The guide for shooters is on the site: **How does it work?** on the start page.
+The guide for shooters is on the site: **How does it work?** on the start page. For a match: **Admin** → **Match**.
 
 ## 8. Packing up
 
