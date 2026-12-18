@@ -75,10 +75,10 @@ Do this for every lane you use, and only when the range is safe.
 
 **Place it**
 
-- Put the camera on the floor in front of the card, about **50 cm to the left** of the middle of the lane, with the **lens 2.5 m from
-  the middle of the card**. Measure it with the **laser distance meter**: hold it against the front of the camera, next
-  to the lens, and aim at the middle of the card. Along the floor that is about 2.1 m, because the card hangs higher.
-  The distance matters: at 3 m the photos are clearly less sharp.
+- Put the camera on the floor in front of the card, about **50 cm to the left** of the middle of the lane, with the **lens 3 m from
+  the bull** (the middle of the card). Measure it with the **laser distance meter**: hold it against the front of the camera, next
+  to the lens, and aim at the middle of the card. Along the floor that is about 2.7 m, because the card hangs higher.
+  The distance matters: the lens is only sharp at 3 m.
 - Aim the lens at the **middle of the card** and tighten the ring: the last ¾ turn clamps the ball.
 - Make sure the camera cannot be knocked over, and mark its place on the floor with tape for next time.
 - Light on the card from the front works best. Avoid bright light behind the card.
@@ -137,7 +137,7 @@ The guide for shooters is on the site: **How does it work?** on the start page.
 | Many false holes at once | Something moved: **Set up card**, then **New card** |
 | A hole is missed | Add it with **Edit holes** |
 | Wrong scores | Is the right card chosen under *Card*? Is the right calibre chosen? |
-| The photos are not sharp | Is the camera at 2.5 m? Look at the camera distance on **Focus** |
+| The photos are not sharp | Is the camera at 3 m? Look at the camera distance on **Focus** |
 | You do not know the PIN | Ask the person who looks after the kit |
 
 Still stuck? Write down what you did and what you saw, and tell the person who looks after the kit.

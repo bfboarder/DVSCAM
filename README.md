@@ -44,8 +44,8 @@ for the travel router. The laptop is usually already there. Six lanes then cost 
 
 ![Cameras at the cards send photos over wifi to the base unit, which shows the new holes on phones and a screen at the firing line](docs/img/overview.svg)
 
-1. **Camera** (ESP32-S3 with OV5640, 12 mm lens): on the floor ~2.5 m in front of the card, beside the line of fire.
-   It takes a 5 MP greyscale photo when asked, ~3 px per mm on the card, and sleeps in between.
+1. **Camera** (ESP32-S3 with OV5640, 12 mm lens): on the floor, the lens 3 m from the bull, beside the line of fire.
+   It takes a 5 MP greyscale photo when asked, ~2.5 px per mm on the card, and sleeps in between.
 2. **Base unit:** a **Windows laptop** with a small travel router, or a **Raspberry Pi** with its own wifi network.
    It finds the card in the photo, straightens it, compares it with the previous photo and marks the new holes.
 3. **Phone or screen:** the shooter opens the site, picks their lane and taps **Series done**. A few seconds later

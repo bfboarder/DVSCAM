@@ -47,6 +47,14 @@ def test_own_card_must_be_valid(admin):
     assert r.status_code == 400
 
 
+def test_camera_focus_distance(app, admin):
+    """The lenses are focused for 3 m, unless config.yaml says otherwise."""
+    r = app.extensions["dvscam"].range
+    assert r.focus_m == 3.0
+    assert r.camera_distance(1, {"frame_scale": 2.5})["m"] == 3.0
+    assert "(3.0 m)" in admin.get("/lane/1/camera").text
+
+
 def test_distance_and_rotation(admin):
     assert admin.post("/api/lanes/1/distance", json={"distance_m": 100}).status_code == 200
     assert admin.get("/api/lanes/1").json["distance_m"] == 100

@@ -10,7 +10,7 @@
    Antennas up, battery box on, after the base unit.
 3. **Cameras** (camera 1 = lane 1): ring one turn on the cup, click the ball in, **antenna on**, battery holder on
    (rechargeable NiMH only).
-   On the floor, **50 cm left** of the middle of the lane, aimed at the middle of the card, **lens 2.5 m from the middle of the card**
+   On the floor, **50 cm left** of the middle of the lane, aimed at the middle of the card, **lens 3 m from the bull**
    (measure with the laser).
    Tighten the ring. Switch it on last.
 
