@@ -58,7 +58,7 @@
 
   <section class="panel">
     <h2>Camera distance and focus</h2>
-    <p class="muted">The lens is only sharp at one distance (2.5 m). <a href="{{ url_for('pages.focus_page', lane_id=lane.id) }}">Focus</a>
+    <p class="muted">The lens is only sharp at one distance ({{ focus_m }} m). <a href="{{ url_for('pages.focus_page', lane_id=lane.id) }}">Focus</a>
       shows live how far the camera is from the card, and how sharp the image is.</p>
   </section>
 

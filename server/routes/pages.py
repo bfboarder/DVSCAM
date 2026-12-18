@@ -81,7 +81,7 @@ def watch_qr(lane_id: int):
 @bp.get("/lane/<int:lane_id>/camera")
 @admin_page
 def camera_page(lane_id: int):
-    return render_template("camera.html", lane=get_lane(lane_id))
+    return render_template("camera.html", lane=get_lane(lane_id), focus_m=rng().focus_m)
 
 
 @bp.get("/lane/<int:lane_id>/focus")

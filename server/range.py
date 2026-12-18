@@ -18,7 +18,7 @@ from .lanes import Lane
 from .storage import Storage
 
 log = logging.getLogger("dvscam")
-LENS_SCALE = 7.5             # px/mm on the card x camera distance in m: 3.0 px/mm at 2.5 m (12 mm lens, OV5640, 2560 px)
+LENS_SCALE = 7.5             # px/mm on the card x camera distance in m: 2.5 px/mm at 3 m (12 mm lens, OV5640, 2560 px)
 
 
 class Range:
@@ -33,7 +33,7 @@ class Range:
         self.data_dir: Path = config["data_dir"]
         self.storage = Storage(self.data_dir)
         self.keep_days = int(config.get("keep_days", 30))
-        self.focus_m = float(config.get("camera_focus_m", 2.5))       # the distance the lenses are focused for
+        self.focus_m = float(config.get("camera_focus_m", 3.0))       # the distance the lenses are focused for
         self.firmware_dir = Path(self.data_dir) / "firmware"
         self.wifi: dict = config.get("wifi") or {}
         self.title: str = config.get("title", "DVS CAM")
